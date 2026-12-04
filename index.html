@@ -3195,20 +3195,22 @@
 
     // ==================== SEKTIONEN (START / TAGESABLAUF / ENDE) ====================
     function estimateBlockHeight(block) {
-      const chromeUnits = 64;
-      const taskUnits = block.tasks.reduce((sum, task) => {
-        const lines = Math.max(1, Math.ceil(task.label.length / 44));
-        return sum + lines * 24 + 8;
+      const chromeUnits = 62;
+      const taskUnits = (block.tasks || []).reduce((sum, task) => {
+        const lines = Math.max(1, Math.ceil((task.label || '').length / 46));
+        return sum + lines * 22 + 7;
       }, 0);
       return chromeUnits + taskUnits;
     }
 
     function estimateSectionHeight(secGroup) {
-      const headingH = 26;
-      if (secGroup.blocks.length === 0) {
-        return headingH + 40;
+      const headingH = secGroup.showHeader === false ? 0 : 24;
+      if (!secGroup.blocks || secGroup.blocks.length === 0) {
+        return headingH + 36;
       }
-      const blocksH = secGroup.blocks.reduce((sum, b) => sum + estimateBlockHeight(b), 0) + Math.max(0, secGroup.blocks.length - 1) * 12;
+      const blocksH =
+        secGroup.blocks.reduce((sum, b) => sum + estimateBlockHeight(b), 0) +
+        Math.max(0, secGroup.blocks.length - 1) * 12;
       return headingH + blocksH;
     }
 
@@ -3246,19 +3248,20 @@
       const tagesablaufGroup = sectionGroups[1];
       const endeGroup = sectionGroups[2];
 
-      const startCount = startGroup.blocks.length;
-      const taCount = tagesablaufGroup.blocks.length;
-      const preEndeCount = startCount + taCount;
       const totalCards = day.blocks.length;
+      const totalTasksCount = day.blocks.reduce((sum, b) => sum + (b.tasks ? b.tasks.length : 0), 0);
       const totalHeight = sectionGroups.reduce((sum, sg) => sum + estimateSectionHeight(sg), 0);
 
       const leftCol = document.getElementById('left-column');
       const rightCol = document.getElementById('right-column');
 
+      // Treppen- & Bündel-Schwelle: Erst ab >= 5 Karten oder hohem Gesamtgewicht/vielen To-Dos in zwei Spalten wechseln,
+      // damit Start -> Tagesablauf (inkl. Test/Fokus-Karten) möglichst lange als geschlossenes Bündel links bleibt
+      // und der Browser-Scrollbalken so schonend wie möglich entsteht.
       const shouldStaySingleColumn =
-        totalCards <= 3 ||
-        (preEndeCount <= 3 && totalHeight <= 500) ||
-        (preEndeCount < 4 && totalHeight <= 430);
+        totalCards < 5 &&
+        totalTasksCount <= 7 &&
+        totalHeight <= 560;
 
       if (shouldStaySingleColumn) {
         rightCol.classList.add('hidden');
@@ -3267,30 +3270,36 @@
       } else {
         rightCol.classList.remove('hidden');
 
-        let bestSplit = taCount;
-        let minDiff = Infinity;
+        // Start (typisch 1–2 Karten) bleibt links, Tagesablauf füllt links zuerst auf und
+        // wechselt erst dann in die rechte Spalte, wenn links genug Gewicht zusammenkommt
+        // (bzw. wenn Start selbst schon sehr schwer ist), während Ende rechts das saubere Bündel bildet.
+        const startH = estimateSectionHeight(startGroup);
+        const endeH = estimateSectionHeight(endeGroup);
+        const taBlocks = tagesablaufGroup.blocks;
 
-        for (let i = 1; i <= taCount; i++) {
-          const leftTaBlocks = tagesablaufGroup.blocks.slice(0, i);
-          const rightTaBlocks = tagesablaufGroup.blocks.slice(i);
+        let leftTaCount = taBlocks.length;
+        if (taBlocks.length > 1) {
+          // Standardmäßig möglichst viele Tagesablauf-Karten links halten, außer Ende wäre sonst völlig übergewichtig
+          // oder Start ist schon sehr hoch.
+          let candidateLeftCount = 1;
+          for (let i = 1; i <= taBlocks.length; i++) {
+            const leftTaH = estimateSectionHeight({ name: 'Tagesablauf', blocks: taBlocks.slice(0, i) });
+            const rightTaH = estimateSectionHeight({ name: 'Tagesablauf', blocks: taBlocks.slice(i) });
+            const leftBundleH = startH + leftTaH;
+            const rightBundleH = rightTaH + endeH;
 
-          const leftH =
-            estimateSectionHeight(startGroup) +
-            estimateSectionHeight({ name: 'Tagesablauf', blocks: leftTaBlocks });
-          const rightH =
-            (rightTaBlocks.length > 0 ? estimateSectionHeight({ name: 'Tagesablauf', blocks: rightTaBlocks }) : 0) +
-            estimateSectionHeight(endeGroup);
-
-          const balancePenalty = rightTaBlocks.length === 0 && leftH < rightH * 1.18 ? 65 : 0;
-          const diff = Math.abs(leftH - rightH) + balancePenalty;
-          if (diff < minDiff) {
-            minDiff = diff;
-            bestSplit = i;
+            // Bevorzuge ein klares Treppen-/Bündelbild: links mindestens auf Augenhöhe mit rechts,
+            // aber wenn rechts schon durch Ende + Rest-Tagesablauf deutlich schwerer ist, nimm noch eine Karte links dazu.
+            candidateLeftCount = i;
+            if (leftBundleH >= rightBundleH * 0.85) {
+              break;
+            }
           }
+          leftTaCount = candidateLeftCount;
         }
 
-        const leftTaSlice = tagesablaufGroup.blocks.slice(0, bestSplit);
-        const rightTaSlice = tagesablaufGroup.blocks.slice(bestSplit);
+        const leftTaSlice = taBlocks.slice(0, leftTaCount);
+        const rightTaSlice = taBlocks.slice(leftTaCount);
 
         const leftSections = [
           startGroup,
