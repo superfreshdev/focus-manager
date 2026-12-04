@@ -19,8 +19,11 @@
       --top-text: #f9fafb;
       --top-muted: #9ca3af;
       --accent: #4f46e5;
-      --top-accent-bg: rgba(99, 102, 241, 0.24);
+      --top-accent-bg: rgba(99, 102, 241, 0.22);
       --top-accent-border: #6366f1;
+      --top-selected-bg: rgba(99, 102, 241, 0.16);
+      --top-selected-border: rgba(129, 140, 248, 0.65);
+      --focus-bolt-color: #6366f1;
     }
 
     [data-theme="emerald-focus"] {
@@ -31,8 +34,11 @@
       --top-text: #f8fafc;
       --top-muted: #94a3b8;
       --accent: #059669;
-      --top-accent-bg: rgba(16, 185, 129, 0.24);
+      --top-accent-bg: rgba(16, 185, 129, 0.22);
       --top-accent-border: #10b981;
+      --top-selected-bg: rgba(16, 185, 129, 0.16);
+      --top-selected-border: rgba(52, 211, 153, 0.65);
+      --focus-bolt-color: #10b981;
     }
 
     [data-theme="graphite-mono"] {
@@ -43,8 +49,56 @@
       --top-text: #fafafa;
       --top-muted: #a1a1aa;
       --accent: #18181b;
-      --top-accent-bg: rgba(255, 255, 255, 0.16);
+      --top-accent-bg: rgba(255, 255, 255, 0.14);
       --top-accent-border: #e4e4e7;
+      --top-selected-bg: rgba(244, 244, 245, 0.12);
+      --top-selected-border: rgba(212, 212, 216, 0.65);
+      --focus-bolt-color: #475569;
+    }
+
+    [data-theme="lady-focus"] {
+      --top-bg: #4a1535;
+      --top-surface: #651d49;
+      --top-surface-hover: #7b2459;
+      --top-border: #963270;
+      --top-text: #fdf2f8;
+      --top-muted: #f5c2df;
+      --accent: #db2777;
+      --top-accent-bg: rgba(236, 72, 153, 0.25);
+      --top-accent-border: #f472b6;
+      --top-selected-bg: rgba(244, 114, 182, 0.18);
+      --top-selected-border: rgba(249, 168, 212, 0.72);
+      --focus-bolt-color: #db2777;
+    }
+
+    [data-theme="ocean-ocean-drive"] {
+      --top-bg: #0c3b4a;
+      --top-surface: #125166;
+      --top-surface-hover: #18647d;
+      --top-border: #237994;
+      --top-text: #f0fdfa;
+      --top-muted: #99f6e4;
+      --accent: #0d9488;
+      --top-accent-bg: rgba(20, 184, 166, 0.24);
+      --top-accent-border: #2dd4bf;
+      --top-selected-bg: rgba(45, 212, 191, 0.17);
+      --top-selected-border: rgba(94, 234, 212, 0.72);
+      --focus-bolt-color: #0d9488;
+    }
+
+    [data-theme="oranjo-mango"] {
+      --top-bg: #5c270b;
+      --top-surface: #7c3510;
+      --top-surface-hover: #964114;
+      --top-border: #b8531c;
+      --top-text: #fff7ed;
+      --top-muted: #fed7aa;
+      --accent: #ea580c;
+      --top-accent-bg: rgba(249, 115, 22, 0.24);
+      --top-accent-border: #fb923c;
+      --top-selected-bg: rgba(251, 146, 60, 0.18);
+      --top-selected-border: rgba(253, 186, 116, 0.75);
+      --focus-bolt-color: #ea580c;
     }
 
     body {
@@ -70,6 +124,25 @@
 
     .top-tile:hover {
       background-color: var(--top-surface-hover);
+    }
+
+    .top-tile.is-selected-day {
+      background-color: var(--top-selected-bg);
+      border-color: var(--top-selected-border);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .skin-category-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 4px;
+      background-color: rgba(248, 250, 252, 0.75);
+      padding: 0.625rem;
+    }
+
+    .focus-start-badge {
+      color: var(--focus-bolt-color);
+      border-color: rgba(100, 116, 139, 0.35);
+      background-color: rgba(255, 255, 255, 0.65);
     }
 
     /* Hervorgehobene Kalender-Kachel */
@@ -294,6 +367,146 @@
       animation: slideDownFade 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
+    /* ==================== KARTENTYP: TO-DO VS. INFO ==================== */
+    .card-type-switch {
+      display: inline-flex;
+      align-items: center;
+      background-color: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .card-type-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #475569;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+
+    .card-type-pill.is-active {
+      background-color: #4f46e5;
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(79, 70, 229, 0.28);
+    }
+
+    .info-bullet-list {
+      list-style: none;
+      padding-left: 0;
+      margin: 0.15rem 0;
+    }
+
+    .info-bullet-item {
+      padding: 0.3rem 0.25rem 0.3rem 0;
+      border-radius: 3px;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .info-item-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.25rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .info-drag-grip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 0.875rem;
+      height: 1.25rem;
+      color: #cbd5e1;
+      cursor: grab;
+      user-select: none;
+      font-size: 0.75rem;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: color 0.15s ease;
+    }
+
+    .info-bullet-item:hover .info-drag-grip {
+      color: #64748b;
+    }
+
+    .info-drag-grip:active {
+      cursor: grabbing;
+    }
+
+    /* Exakt vertikal mittig auf Höhe des ⋮⋮-Glyphs ausgerichtetes Sternchen in dezentem Grau */
+    .info-subtle-star {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 0.875rem;
+      height: 1.25rem;
+      margin-right: 0.25rem;
+      color: #94a3b8;
+      font-size: 0.9rem;
+      line-height: 1;
+      font-weight: 500;
+      flex-shrink: 0;
+      user-select: none;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .info-subtle-star-glyph {
+      display: inline-block;
+      line-height: 1;
+      transform: translateY(0.14em);
+    }
+
+    .info-bullet-item:hover .info-subtle-star {
+      color: #64748b;
+      transform: scale(1.08);
+    }
+
+    .info-bullet-item:hover {
+      background-color: #f8fafc;
+    }
+
+    .info-bullet-item.task-dragging {
+      opacity: 0.45;
+      background-color: #e0e7ff;
+    }
+
+    .info-bullet-item.task-drop-above {
+      border-top: 2px solid #4f46e5;
+    }
+
+    .info-bullet-item.task-drop-below {
+      border-bottom: 2px solid #4f46e5;
+    }
+
+    /* ==================== KALENDER QUARTALS- & MONATSANSICHT ==================== */
+    .cal-day-pill {
+      border-radius: 6px;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+    }
+
+    .cal-day-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    .cal-today-ring {
+      position: relative;
+    }
+
+    .cal-today-ring::after {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 9999px;
+      border: 2px solid #f59e0b;
+      pointer-events: none;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.22);
+    }
+
     .dev-footer {
       background-color: var(--top-bg);
       border-top: 1px solid var(--top-border);
@@ -373,7 +586,7 @@
             id="btn-jump-today-week"
             type="button"
             onclick="jumpBackToCurrentWeek()"
-            title="Zurück in die aktuelle Woche springen"
+            title="Zurück zum heutigen Tag springen"
             class="hidden top-tile px-2.5 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-200 border-amber-400/50 cursor-pointer"
           >
             <span>↺ Heute</span>
@@ -417,12 +630,12 @@
               </div>
               <ul class="space-y-2 text-xs">
                 <li class="index-subbox p-2.5">
-                  <p class="font-semibold text-slate-900">⏱ Individuelle To-Do-Zeit &amp; HH:MM:SS Flow</p>
-                  <p class="text-slate-600 mt-0.5">Lege im Karten-Editor pro Checkbox-To-Do eigene Minuten/Stunden fest und starte im Locked-In-Modus inklusive minimierbarem Karten-Overlay.</p>
+                  <p class="font-semibold text-slate-900">📅 Quartals- &amp; Jahreskalender (4 × 3)</p>
+                  <p class="text-slate-600 mt-0.5">Wechsle zwischen 2026, 2027 und Archiv (2025), erkenne „Heute“ am Kringel und springe per Klick auf jeden Kalendertag direkt in den Tagesplan.</p>
                 </li>
                 <li class="index-subbox p-2.5">
-                  <p class="font-semibold text-slate-900">⠿ Karteikarten flexibel einfügen</p>
-                  <p class="text-slate-600 mt-0.5">Ziehe Karteikarten über den Griff ⠿ oder per Gedrückthalten oberhalb oder unterhalb in jeden Bereich (Start, Tagesablauf, Ende).</p>
+                  <p class="font-semibold text-slate-900">⏱ Individuelle To-Do-Zeit &amp; HH:MM:SS Flow</p>
+                  <p class="text-slate-600 mt-0.5">Lege im Karten-Editor pro Checkbox-To-Do eigene Minuten/Stunden fest und starte im Locked-In-Modus inklusive minimierbarem Karten-Overlay.</p>
                 </li>
               </ul>
             </div>
@@ -472,23 +685,41 @@
 
         <!-- 2. Tages-Statuskarte -->
         <div class="index-card overflow-hidden mb-5">
-          <div class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-white">
-            <div class="flex items-center gap-2.5">
-              <span class="text-xs sm:text-sm font-bold text-slate-900">
-                <span id="active-day-prefix">Heute</span> · <span id="active-day-title" class="text-indigo-700">Donnerstag, 03.12.2026</span>
-              </span>
-              <span id="active-week-indicator" class="text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-slate-100 text-slate-600 border border-slate-200">
+          <div class="px-4 py-3 flex items-center justify-between gap-3 bg-white">
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <span id="active-week-indicator" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 KW 49
               </span>
+              <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+                <span id="active-day-weekday" class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                  Freitag
+                </span>
+                <span id="active-day-date" class="text-xs sm:text-sm font-medium text-slate-500">
+                  04.12.2026
+                </span>
+              </div>
             </div>
-            <div class="flex items-center gap-3 text-xs">
+            <div class="flex items-center gap-3 text-xs shrink-0">
               <span class="hidden md:inline text-[11px] text-slate-400">Karteikarten am Griff ⠿ ziehen oder gedrückt halten zum Einordnen</span>
               <span class="text-slate-500 hidden sm:inline">Tagesfortschritt:</span>
-              <span id="day-progress-pill" class="font-bold px-2 py-0.5 rounded-[3px] bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span id="day-progress-pill" class="font-bold px-2.5 py-1 rounded-[3px] bg-emerald-50 text-emerald-700 border border-emerald-200">
                 0/3 erledigt
               </span>
             </div>
           </div>
+        </div>
+
+        <!-- Fokus-Start-Trenner mit aufwärts gerichtetem Blitz-Icon -->
+        <div class="relative mt-2 mb-4 flex items-center justify-center" aria-hidden="true">
+          <div class="w-full border-t border-dashed border-slate-300"></div>
+          <div class="focus-start-badge relative z-10 mx-3 px-2.5 py-1 rounded-full border flex items-center gap-1.5 shadow-2xs">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M12 20L15 13.5H10.5L13.5 5" />
+              <path d="M10.5 8L13.5 4.5L16.5 8" />
+            </svg>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Fokus</span>
+          </div>
+          <div class="w-full border-t border-dashed border-slate-300"></div>
         </div>
 
         <!-- 3. To-Do-Karteikarten (Start / Tagesablauf / Ende) -->
@@ -640,7 +871,7 @@
                   </span>
                   <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-900 truncate flex items-center gap-2">
                     <span>Fazit vom Tag</span>
-                    <span id="reflection-date-label" class="text-slate-600 font-normal normal-case">(03.12.2026)</span>
+                    <span id="reflection-date-label" class="text-slate-600 font-normal normal-case">(04.12.2026)</span>
                   </h2>
                 </div>
 
@@ -742,88 +973,83 @@
         </section>
       </div>
 
-      <!-- ANSICHT B: INLINE-KALENDERANSICHT -->
+      <!-- ANSICHT B: GROSSE QUARTALS- & MONATSAUSWAHL (4 × 3) -->
       <div id="calendar-view-panel" class="hidden">
         <div class="index-card p-4 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <!-- Kalender-Header: Links Jahr, Rechts Jahresauswahl (2026 / 2027 / Archiv -> 2025) & Zurück-Button -->
+          <div class="flex flex-wrap items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[3px] bg-amber-100 text-amber-800 border border-amber-300">
-                Jahres- &amp; Archivübersicht
-              </span>
-              <h2 class="text-lg sm:text-xl font-bold mt-1.5 text-slate-900">Kalender – 2026</h2>
-            </div>
-
-            <button
-              type="button"
-              onclick="returnFromCalendarToDay()"
-              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shadow-sm"
-            >
-              <span>←</span>
-              <span>Zurück zum Tagesplan</span>
-            </button>
-          </div>
-
-          <div id="month-detail-section" class="mt-4 pb-5 border-b border-slate-200">
-            <div class="flex items-center justify-between mb-2.5">
-              <div>
-                <h3 id="month-detail-title" class="text-sm sm:text-base font-bold text-slate-900">Monatsansicht – Dezember 2026</h3>
-                <p class="text-xs text-slate-500">Klicke auf einen Tag (Mo–So), um oben die Woche &amp; den Tag zu laden</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[3px] bg-amber-100 text-amber-800 border border-amber-300">
+                  Jahres- &amp; Quartalsübersicht
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                  <span class="inline-block w-3.5 h-3.5 rounded-full border-2 border-amber-500 bg-amber-50"></span>
+                  <span>Heute (<span id="calendar-today-text">04.12.2026</span>)</span>
+                </span>
               </div>
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-indigo-50 text-indigo-700 border border-indigo-200">4 Wochen-Raster</span>
+              <h2 id="calendar-year-heading" class="text-lg sm:text-xl font-bold mt-1.5 text-slate-900">Kalender – 2026</h2>
             </div>
 
-            <div id="month-weeks-container" class="space-y-2.5"></div>
-          </div>
-
-          <div class="mt-5">
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">2026 · Monatsauswahl (4 × 3)</h3>
-              <span class="text-xs text-slate-500">Monat wählen für die Wochenübersicht</span>
-            </div>
-
-            <div id="calendar-months-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div>
-          </div>
-
-          <div class="mt-4 index-subbox overflow-hidden">
-            <button
-              type="button"
-              onclick="toggleAccordion('cal-2027-body', 'cal-2027-arrow')"
-              class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-100 transition cursor-pointer"
-            >
-              <div class="flex items-center gap-2.5">
-                <span class="text-xs font-bold text-slate-900">2027</span>
-                <span class="text-xs text-slate-500">Zukünftige Monate &amp; Ziele vorplanen</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Jahres- & Archiv-Steuerung rechts -->
+              <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="group" aria-label="Jahr auswählen">
+                <button
+                  id="cal-year-btn-2026"
+                  type="button"
+                  onclick="selectCalendarYear(2026)"
+                  class="px-2.5 py-1 rounded-[3px] text-xs font-bold transition cursor-pointer"
+                >
+                  2026
+                </button>
+                <button
+                  id="cal-year-btn-2027"
+                  type="button"
+                  onclick="selectCalendarYear(2027)"
+                  class="px-2.5 py-1 rounded-[3px] text-xs font-bold transition cursor-pointer"
+                >
+                  2027
+                </button>
+                <button
+                  id="cal-year-btn-archive"
+                  type="button"
+                  onclick="toggleCalendarArchiveDrawer()"
+                  class="px-2.5 py-1 rounded-[3px] text-xs font-bold transition cursor-pointer inline-flex items-center gap-1"
+                >
+                  <span>Archiv</span>
+                  <span id="cal-archive-caret" class="text-[10px] opacity-75">▾</span>
+                </button>
               </div>
-              <span id="cal-2027-arrow" class="text-xs text-slate-500">▼</span>
-            </button>
-            <div id="cal-2027-body" class="hidden px-3.5 pb-3.5 pt-1 border-t border-slate-200">
-              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-2" id="cal-2027-months"></div>
+
+              <!-- Kompakte Archiv-Auswahl für genau 1 Jahr zurück (2025) -->
+              <div id="cal-archive-year-pill" class="hidden inline-flex items-center gap-1 bg-amber-50 border border-amber-300 rounded-[4px] px-2 py-0.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-800">Archivjahr:</span>
+                <button
+                  id="cal-year-btn-2025"
+                  type="button"
+                  onclick="selectCalendarYear(2025)"
+                  class="px-2 py-0.5 rounded-[3px] text-xs font-bold transition cursor-pointer"
+                >
+                  2025
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onclick="returnFromCalendarToDay()"
+                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shadow-sm"
+              >
+                <span>←</span>
+                <span>Zurück zum Tagesplan</span>
+              </button>
             </div>
           </div>
 
-          <div class="mt-2.5 index-subbox overflow-hidden">
-            <button
-              type="button"
-              onclick="toggleAccordion('cal-past-body', 'cal-past-arrow')"
-              class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-100 transition cursor-pointer"
-            >
-              <div class="flex items-center gap-2.5">
-                <span class="text-xs font-bold text-slate-900">Vergangenheit</span>
-                <span class="text-xs text-slate-500">Archiv der letzten 3 Jahre (2025, 2024, 2023)</span>
-              </div>
-              <span id="cal-past-arrow" class="text-xs text-slate-500">▼</span>
-            </button>
-            <div id="cal-past-body" class="hidden px-3.5 pb-3.5 pt-2 border-t border-slate-200 space-y-2">
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" onclick="selectArchiveYear(2025)" class="px-3 py-1 rounded-[4px] bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold cursor-pointer">2025</button>
-                <button type="button" onclick="selectArchiveYear(2024)" class="px-3 py-1 rounded-[4px] bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold cursor-pointer">2024</button>
-                <button type="button" onclick="selectArchiveYear(2023)" class="px-3 py-1 rounded-[4px] bg-white hover:bg-slate-100 border border-slate-300 text-xs font-semibold cursor-pointer">2023</button>
-              </div>
-              <p id="archive-year-info" class="text-xs text-slate-600">Wähle ein Archivjahr aus, um abgeschlossene Wochen &amp; Reflexionen einzusehen.</p>
-            </div>
-          </div>
+          <!-- Große Quartals- & Monatsansicht (Quartal 1/4 bis 4/4, je 3 Monate nebeneinander) -->
+          <div id="calendar-quarters-container" class="mt-5 space-y-6"></div>
 
-          <div class="mt-5 pt-3 border-t border-slate-200 flex justify-start">
+          <div class="mt-6 pt-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-slate-500">Klicke auf einen beliebigen Tag, um direkt in diese Woche &amp; den Tagesplan zu springen.</span>
             <button
               type="button"
               onclick="returnFromCalendarToDay()"
@@ -853,30 +1079,57 @@
   <!-- ==================== POP-UP: KARTE ERSTELLEN & BEARBEITEN ==================== -->
   <div id="card-editor-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6">
     <div class="bg-white text-slate-900 border border-slate-300 rounded-[4px] max-w-lg w-full p-5 shadow-2xl my-auto max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between pb-3.5 border-b border-slate-200 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span id="card-editor-color-preview" class="w-3.5 h-8 rounded-[3px] bg-indigo-600 shrink-0 border border-black/15"></span>
-          <div>
-            <h2 id="card-editor-modal-title" class="text-base font-bold text-slate-900">Neue Karteikarte erstellen</h2>
-            <p id="card-editor-modal-subtitle" class="text-xs text-slate-500">Header, Dauer, Checkbox-To-Dos mit eigener Fokuszeit, Farbe &amp; Kategorie festlegen</p>
+      <div class="pb-3.5 border-b border-slate-200 shrink-0 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Kartentyp</span>
+          <div class="card-type-switch" role="tablist" aria-label="Kartentyp wählen">
+            <button
+              id="btn-card-type-todo"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              onclick="selectCardEditorType('todo')"
+              class="card-type-pill is-active"
+            >
+              To-Do
+            </button>
+            <button
+              id="btn-card-type-info"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              onclick="selectCardEditorType('info')"
+              class="card-type-pill"
+            >
+              Info
+            </button>
           </div>
         </div>
-        <button
-          type="button"
-          onclick="closeCardEditorModal()"
-          aria-label="Karten-Editor schließen"
-          class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition"
-        >
-          ✕
-        </button>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span id="card-editor-color-preview" class="w-4 h-12 rounded-[3px] bg-indigo-600 shrink-0 border border-black/15 shadow-2xs"></span>
+            <div>
+              <h2 id="card-editor-modal-title" class="text-base font-bold text-slate-900">Neue Karteikarte erstellen</h2>
+              <p id="card-editor-modal-subtitle" class="text-xs text-slate-500">Header, Checkbox-To-Dos mit Zeit, Farbe &amp; Bereich festlegen</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="closeCardEditorModal()"
+            aria-label="Karten-Editor schließen"
+            class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
-      <div class="overflow-y-auto pr-1 py-4 space-y-4 flex-1">
+      <div class="overflow-y-auto pr-1 py-4 space-y-3.5 flex-1">
         <div id="card-editor-error" class="hidden px-3 py-2 rounded-[4px] bg-rose-50 border border-rose-300 text-xs font-semibold text-rose-700"></div>
 
         <!-- 1. Karten-Header -->
-        <div>
-          <label for="card-editor-title" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+        <div class="border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
+          <label for="card-editor-title" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
             Karten-Header / Titel
           </label>
           <input
@@ -884,104 +1137,78 @@
             type="text"
             placeholder="z. B. Deep Work Session 1, Morgenroutine, Abendroutine..."
             onkeydown="if(event.key === 'Enter'){ event.preventDefault(); document.getElementById('card-editor-new-task').focus(); }"
-            class="w-full bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
+            class="w-full bg-white border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
           />
         </div>
 
-        <!-- 2. Dauer / Flow-Zeit + Checkbox-To-Dos per Plus-Button -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="card-editor-new-task" class="text-xs font-bold uppercase tracking-wider text-slate-700">
+        <!-- 2. To-Dos / Info-Punkte & Automatische Gesamtzeit -->
+        <div class="border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label id="card-editor-items-label" for="card-editor-new-task" class="text-xs font-bold uppercase tracking-wider text-slate-700">
               Checkbox-To-Dos
             </label>
-            <span id="card-editor-task-counter" class="text-[11px] font-semibold text-slate-500">0 To-Dos</span>
-          </div>
-
-          <div class="mb-2.5">
-            <label for="card-editor-duration-amount" class="block text-[11px] font-semibold text-slate-600 mb-1">
-              Dauer / Flow-Zeit der Karte
-            </label>
-            <div class="flex items-center gap-2">
-              <input
-                id="card-editor-duration-amount"
-                type="number"
-                min="1"
-                step="any"
-                placeholder="30"
-                oninput="syncDurationUnitButtons()"
-                class="w-24 bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-1.5 text-xs sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
-              />
-              <div class="inline-flex rounded-[4px] bg-slate-100 border border-slate-300 p-0.5" role="group" aria-label="Zeiteinheit wählen">
-                <button
-                  id="btn-duration-unit-minutes"
-                  type="button"
-                  onclick="selectCardEditorDurationUnit('minutes')"
-                  class="px-3 py-1 rounded-[3px] text-xs font-semibold transition cursor-pointer"
-                >
-                  Minuten
-                </button>
-                <button
-                  id="btn-duration-unit-hours"
-                  type="button"
-                  onclick="selectCardEditorDurationUnit('hours')"
-                  class="px-3 py-1 rounded-[3px] text-xs font-semibold transition cursor-pointer"
-                >
-                  Stunden
-                </button>
-              </div>
+            <div class="flex items-center gap-1.5">
+              <span id="card-editor-auto-duration-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-[3px] bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums-timer" title="Automatisch berechnete Gesamtdauer dieser Karte">
+                0m
+              </span>
+              <span id="card-editor-day-budget-hint" class="text-[11px] font-medium text-slate-400 tabular-nums-timer" title="Verplante Tageszeit im Verhältnis zum 24h-Tag">
+                max 24h
+              </span>
+              <span class="text-slate-300">·</span>
+              <span id="card-editor-task-counter" class="text-[11px] font-semibold text-slate-500">0 To-Dos</span>
             </div>
           </div>
 
-          <!-- To-Do-Text + optionale Fokus-Zeit (nur im Locked-In-Modus sichtbar) -->
-          <div class="space-y-1.5 mb-2.5">
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-              <input
-                id="card-editor-new-task"
-                type="text"
-                placeholder="z. B. Morgenroutine & Wasser, Angular Module lernen..."
-                onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addDraftTaskToEditor(); }"
-                class="flex-1 min-w-[160px] bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
-              />
-              <div class="flex items-center gap-1 shrink-0" title="Optionale Fokuszeit für diesen Task (wird erst im Locked-In-Modus angezeigt)">
+          <!-- Vollbreite Textarea (2 Zeilen) + darunter links Hinweis, rechts Zeit & Plus-Button -->
+          <div class="space-y-2 mb-3">
+            <textarea
+              id="card-editor-new-task"
+              rows="2"
+              placeholder="To-Do formulieren (2 Zeilen sichtbar, unten rechts dynamisch vergrößerbar)..."
+              onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); addDraftTaskToEditor(); }"
+              class="w-full min-h-[54px] bg-white border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-y leading-snug"
+            ></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <p id="card-editor-items-helper" class="text-[11px] text-slate-400">
+                Zeiten summieren sich automatisch zur Kartendauer.
+              </p>
+              <div class="flex items-center gap-1.5 shrink-0" title="Zeit für diesen Eintrag festlegen und hinzufügen">
                 <input
                   id="card-editor-new-task-duration"
                   type="number"
                   min="1"
                   step="any"
-                  placeholder="Zeit"
+                  placeholder="45"
                   onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addDraftTaskToEditor(); }"
-                  class="w-16 bg-slate-50 border border-slate-300 rounded-[4px] px-2 py-2 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 text-center"
+                  class="w-16 bg-white border border-slate-300 rounded-[4px] px-2 py-1.5 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 text-center"
                 />
                 <select
                   id="card-editor-new-task-unit"
-                  aria-label="Zeiteinheit für To-Do"
-                  class="bg-slate-100 border border-slate-300 rounded-[4px] px-2 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  aria-label="Zeiteinheit für Eintrag"
+                  class="bg-white border border-slate-300 rounded-[4px] px-2 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
                 >
                   <option value="minutes">Min</option>
                   <option value="hours">Std</option>
                 </select>
+                <button
+                  type="button"
+                  onclick="addDraftTaskToEditor()"
+                  title="Eintrag hinzufügen"
+                  aria-label="Eintrag hinzufügen"
+                  class="px-3.5 py-1.5 rounded-[4px] text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0"
+                >
+                  +
+                </button>
               </div>
-              <button
-                type="button"
-                onclick="addDraftTaskToEditor()"
-                title="Checkbox-To-Do hinzufügen"
-                aria-label="Checkbox-To-Do hinzufügen"
-                class="px-3.5 py-2 rounded-[4px] text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0"
-              >
-                +
-              </button>
             </div>
-            <p class="text-[11px] text-slate-400">
-              Optional: Rechts neben dem To-Do eine Zeit (Min/Std) angeben — diese erscheint erst beim Start im <span class="font-semibold text-slate-500">Locked-In-Modus</span>.
-            </p>
           </div>
 
           <div id="card-editor-tasks-list" class="space-y-1.5"></div>
         </div>
 
         <!-- 3. Farbauswahl (Standardfarben geschützt, eigene Farben hinzufügbar & löschbar) -->
-        <div class="relative">
-          <div class="flex items-center justify-between gap-2 mb-1.5">
+        <div class="relative border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
+          <div class="flex items-center justify-between gap-2 mb-2">
             <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">
               Kartenfarbe
             </span>
@@ -990,7 +1217,7 @@
                 id="btn-toggle-swatch-delete-mode"
                 type="button"
                 onclick="toggleSwatchDeleteMode()"
-                class="px-2.5 py-1 rounded-[4px] text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+                class="px-2.5 py-1 rounded-[4px] text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition cursor-pointer"
               >
                 Bearbeiten
               </button>
@@ -998,7 +1225,7 @@
                 id="btn-toggle-custom-palette"
                 type="button"
                 onclick="toggleCustomColorPalette()"
-                class="px-2.5 py-1 rounded-[4px] text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer"
+                class="px-2.5 py-1 rounded-[4px] text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition cursor-pointer"
               >
                 Customize
               </button>
@@ -1006,7 +1233,7 @@
           </div>
 
           <div id="card-editor-color-swatches" class="flex flex-wrap items-center gap-2"></div>
-          <p id="swatch-delete-hint" class="hidden mt-1 text-[11px] text-slate-500">
+          <p id="swatch-delete-hint" class="hidden mt-1.5 text-[11px] text-slate-500">
             Standardfarben sind geschützt. Klicke auf <span class="font-bold text-rose-600">×</span> an eigenen Farben zum Löschen.
           </p>
 
@@ -1046,8 +1273,8 @@
         </div>
 
         <!-- 4. Ziel-Kategorie (Start / Tagesablauf / Ende) -->
-        <div>
-          <span class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+        <div class="border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
+          <span class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
             Kategorie / Bereich
           </span>
           <div class="grid grid-cols-3 gap-2" id="card-editor-section-buttons">
@@ -1093,7 +1320,7 @@
 
           <div id="card-delete-confirm-row" class="hidden bg-rose-50 border border-rose-300 rounded-[4px] p-3 space-y-2">
             <p class="text-xs font-semibold text-rose-900">
-              Diese Karteikarte inklusive aller To-Dos wirklich löschen?
+              Diese Karteikarte inklusive aller Einträge wirklich löschen?
             </p>
             <div class="flex items-center justify-end gap-2">
               <button
@@ -1205,29 +1432,63 @@
         </div>
 
         <div class="pb-4 border-b border-slate-200">
-          <p class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">Akzent-Skin wählen</p>
-          <div class="space-y-1.5">
-            <button type="button" onclick="setTheme('indigo-pro')" class="w-full flex items-center justify-between px-3 py-2 rounded-[4px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium cursor-pointer">
-              <span class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-indigo-600"></span>
-                Indigo Slate (Standard)
-              </span>
-              <span id="check-indigo-pro" class="text-indigo-600 font-bold">✓</span>
-            </button>
-            <button type="button" onclick="setTheme('emerald-focus')" class="w-full flex items-center justify-between px-3 py-2 rounded-[4px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium cursor-pointer">
-              <span class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-600"></span>
-                Emerald Focus
-              </span>
-              <span id="check-emerald-focus" class="text-emerald-600 font-bold hidden">✓</span>
-            </button>
-            <button type="button" onclick="setTheme('graphite-mono')" class="w-full flex items-center justify-between px-3 py-2 rounded-[4px] bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium cursor-pointer">
-              <span class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-[2px] bg-zinc-800"></span>
-                Graphite Minimal
-              </span>
-              <span id="check-graphite-mono" class="text-zinc-800 font-bold hidden">✓</span>
-            </button>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">Akzent-Skin wählen</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <!-- Linke Spalte: Clean Looks -->
+            <div class="skin-category-box space-y-1.5">
+              <div class="flex items-center justify-between pb-1.5 mb-1 border-b border-dashed border-slate-300">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Clean Looks</span>
+              </div>
+              <button type="button" onclick="setTheme('indigo-pro')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-indigo-600 shrink-0"></span>
+                  <span class="truncate">Indigo Slate</span>
+                </span>
+                <span id="check-indigo-pro" class="text-indigo-600 font-bold ml-1.5">✓</span>
+              </button>
+              <button type="button" onclick="setTheme('emerald-focus')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-emerald-600 shrink-0"></span>
+                  <span class="truncate">Emerald Focus</span>
+                </span>
+                <span id="check-emerald-focus" class="text-emerald-600 font-bold hidden ml-1.5">✓</span>
+              </button>
+              <button type="button" onclick="setTheme('graphite-mono')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-zinc-800 shrink-0"></span>
+                  <span class="truncate">Graphite Minimal</span>
+                </span>
+                <span id="check-graphite-mono" class="text-zinc-800 font-bold hidden ml-1.5">✓</span>
+              </button>
+            </div>
+
+            <!-- Rechte Spalte: Creative Looks -->
+            <div class="skin-category-box space-y-1.5">
+              <div class="flex items-center justify-between pb-1.5 mb-1 border-b border-dashed border-slate-300">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Creative Looks</span>
+              </div>
+              <button type="button" onclick="setTheme('ocean-ocean-drive')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-teal-600 shrink-0"></span>
+                  <span class="truncate">Ocean Drive</span>
+                </span>
+                <span id="check-ocean-ocean-drive" class="text-teal-600 font-bold hidden ml-1.5">✓</span>
+              </button>
+              <button type="button" onclick="setTheme('oranjo-mango')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-orange-600 shrink-0"></span>
+                  <span class="truncate">Orange-O-Mango</span>
+                </span>
+                <span id="check-oranjo-mango" class="text-orange-600 font-bold hidden ml-1.5">✓</span>
+              </button>
+              <button type="button" onclick="setTheme('lady-focus')" class="w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-[2px] bg-pink-600 shrink-0"></span>
+                  <span class="truncate">Lady Fokus</span>
+                </span>
+                <span id="check-lady-focus" class="text-pink-600 font-bold hidden ml-1.5">✓</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1306,14 +1567,14 @@
         </div>
       </div>
 
-      <div class="mt-3 flex flex-col sm:flex-row gap-2 shrink-0">
-        <input
+      <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-end gap-2 shrink-0">
+        <textarea
           id="modal-note-input"
-          type="text"
+          rows="2"
           placeholder="Neue Notiz hinzufügen..."
-          onkeydown="if(event.key === 'Enter') addNoteFromModal()"
-          class="flex-1 bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
-        />
+          onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); addNoteFromModal(); }"
+          class="flex-1 min-h-[54px] bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 resize-y leading-snug"
+        ></textarea>
         <button
           type="button"
           onclick="addNoteFromModal()"
@@ -1412,12 +1673,70 @@
 
   <!-- ==================== JAVASCRIPT LOGIK & STATE ==================== -->
   <script>
-    const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v4';
+    const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
     const QUOTES_STORAGE_KEY = 'my_focus_manager_quotes_v1';
-    const CURRENT_WEEK_ID = 'kw49';
-    const CURRENT_TODAY_DAY_ID = 'do';
     const SECTION_ORDER = ['Start', 'Tagesablauf', 'Ende'];
     const DEFAULT_LOCKED_IN_SECONDS = 25 * 60;
+
+    const dayOrder = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
+    const dayShortNames = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
+    const dayTwoLetterUpper = ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'];
+    const dayFullNames = {
+      mo: 'Montag',
+      di: 'Dienstag',
+      mi: 'Mittwoch',
+      do: 'Donnerstag',
+      fr: 'Freitag',
+      sa: 'Samstag',
+      so: 'Sonntag'
+    };
+    const monthNames = [
+      'Januar', 'Februar', 'März', 'April',
+      'Mai', 'Juni', 'Juli', 'August',
+      'September', 'Oktober', 'November', 'Dezember'
+    ];
+
+    /* Dynamische Berechnung des heutigen Datums & seiner ISO-Kalenderwoche */
+    function getTodayDateParts() {
+      const now = new Date();
+      return {
+        year: now.getFullYear(),
+        monthIndex: now.getMonth(),
+        day: now.getDate()
+      };
+    }
+
+    function getIsoWeekInfoForDate(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const jsDay = d.getDay(); // 0 (So) .. 6 (Sa)
+      const mondayOffset = jsDay === 0 ? -6 : 1 - jsDay;
+      const monday = new Date(d);
+      monday.setDate(d.getDate() + mondayOffset);
+
+      const thursday = new Date(monday);
+      thursday.setDate(monday.getDate() + 3);
+      const isoYear = thursday.getFullYear();
+      const yearStart = new Date(isoYear, 0, 1);
+      const kwNumber = Math.ceil(((thursday - yearStart) / 86400000 + 1) / 7);
+      const weekId = `${isoYear}-kw${kwNumber}`;
+      const dayIdx = jsDay === 0 ? 6 : jsDay - 1;
+      const dayKey = dayOrder[dayIdx];
+
+      return {
+        weekId,
+        isoYear,
+        kwNumber,
+        monday,
+        dayKey
+      };
+    }
+
+    const INITIAL_TODAY_PARTS = getTodayDateParts();
+    const INITIAL_TODAY_WEEK_INFO = getIsoWeekInfoForDate(
+      new Date(INITIAL_TODAY_PARTS.year, INITIAL_TODAY_PARTS.monthIndex, INITIAL_TODAY_PARTS.day)
+    );
+    const CURRENT_WEEK_ID = INITIAL_TODAY_WEEK_INFO.weekId;
+    const CURRENT_TODAY_DAY_ID = INITIAL_TODAY_WEEK_INFO.dayKey;
 
     function parseDurationToParts(rawValue) {
       if (rawValue !== null && typeof rawValue === 'object') {
@@ -1443,12 +1762,58 @@
       };
     }
 
-    function buildDurationBadgeText(amount, unit) {
-      const cleanAmount = String(amount ?? '').trim() || '30';
-      if (unit === 'hours') {
-        return `${cleanAmount}h`;
+    function formatMinutesCompact(totalMinutes) {
+      const mins = Math.max(0, Math.round((Number(totalMinutes) || 0) * 100) / 100);
+      if (mins === 0) return '0m';
+      if (mins < 60) {
+        const cleanMin = Number.isInteger(mins) ? String(mins) : String(mins).replace('.', ',');
+        return `${cleanMin}m`;
       }
-      return `${cleanAmount} min`;
+      const hours = Math.round((mins / 60) * 100) / 100;
+      const cleanHrs = Number.isInteger(hours) ? String(hours) : String(hours).replace('.', ',');
+      return `${cleanHrs}h`;
+    }
+
+    function getTaskDurationInMinutes(task) {
+      if (!task) return 0;
+      let durObj = null;
+      if (task.focusDuration && typeof task.focusDuration === 'object') {
+        durObj = normalizeTaskFocusDuration(task.focusDuration.amount, task.focusDuration.unit);
+      } else if (typeof task.focusMinutes === 'number' && task.focusMinutes > 0) {
+        durObj = { amount: String(task.focusMinutes), unit: 'minutes' };
+      } else {
+        durObj = inferTaskDurationFromLabel(task.label);
+      }
+      if (!durObj) return 0;
+      const val = parseFloat(durObj.amount);
+      if (!Number.isFinite(val) || val <= 0) return 0;
+      return durObj.unit === 'hours' ? val * 60 : val;
+    }
+
+    function calculateBlockTotalMinutes(tasks, fallbackRawDuration = null) {
+      const list = Array.isArray(tasks) ? tasks : [];
+      const sumFromTasks = list.reduce((acc, t) => acc + getTaskDurationInMinutes(t), 0);
+      if (sumFromTasks > 0) {
+        return sumFromTasks;
+      }
+      if (fallbackRawDuration) {
+        const parsed = parseDurationToParts(fallbackRawDuration);
+        const val = parseFloat(String(parsed.amount).replace(',', '.'));
+        if (Number.isFinite(val) && val > 0) {
+          return parsed.unit === 'hours' ? val * 60 : val;
+        }
+      }
+      return 0;
+    }
+
+    function buildDurationBadgeText(amount, unit) {
+      const cleanAmount = String(amount ?? '').trim().replace(',', '.') || '30';
+      const val = parseFloat(cleanAmount);
+      if (Number.isFinite(val) && val > 0) {
+        const mins = unit === 'hours' ? val * 60 : val;
+        return formatMinutesCompact(mins);
+      }
+      return unit === 'hours' ? `${cleanAmount.replace('.', ',')}h` : `${cleanAmount.replace('.', ',')}m`;
     }
 
     function formatCompactDuration(rawValue) {
@@ -1456,7 +1821,12 @@
       return buildDurationBadgeText(amount, unit);
     }
 
-    /* Hilfsfunktionen für optionale Zeit-Zuteilung pro Checkbox-To-Do */
+    function getBlockDisplayDuration(block) {
+      if (!block) return '0m';
+      const totalMins = calculateBlockTotalMinutes(block.tasks, block.duration || block.badge);
+      return formatMinutesCompact(totalMins);
+    }
+
     function normalizeTaskFocusDuration(rawAmount, rawUnit) {
       const cleanStr = String(rawAmount ?? '').trim().replace(',', '.');
       if (!cleanStr) return null;
@@ -1522,7 +1892,9 @@
     function formatTaskDurationChip(focusDuration) {
       const norm = focusDuration ? normalizeTaskFocusDuration(focusDuration.amount, focusDuration.unit) : null;
       if (!norm) return '';
-      return norm.unit === 'hours' ? `${norm.amount} Std.` : `${norm.amount} Min.`;
+      const val = parseFloat(norm.amount);
+      const mins = norm.unit === 'hours' ? val * 60 : val;
+      return formatMinutesCompact(mins);
     }
 
     function formatHMS(totalSeconds) {
@@ -1613,29 +1985,13 @@
       ['#fce7f3', '#f9a8d4', '#ec4899', '#be185d', '#831843']
     ];
 
-    const dayOrder = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
-    const dayShortNames = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
-    const dayFullNames = {
-      mo: 'Montag',
-      di: 'Dienstag',
-      mi: 'Mittwoch',
-      do: 'Donnerstag',
-      fr: 'Freitag',
-      sa: 'Samstag',
-      so: 'Sonntag'
-    };
-    const monthNames = [
-      'Januar', 'Februar', 'März', 'April',
-      'Mai', 'Juni', 'Juli', 'August',
-      'September', 'Oktober', 'November', 'Dezember'
-    ];
-
     const initialKw49Days = {
       mo: {
         id: 'mo',
         short: 'Mo',
         date: '30.11.',
         fullDate: 'Montag, 30.11.2026',
+        isoDate: '2026-11-30',
         planned: true,
         reflection: {
           draft: '',
@@ -1686,6 +2042,7 @@
         short: 'Di',
         date: '01.12.',
         fullDate: 'Dienstag, 01.12.2026',
+        isoDate: '2026-12-01',
         planned: true,
         reflection: {
           draft: '',
@@ -1736,6 +2093,7 @@
         short: 'Mi',
         date: '02.12.',
         fullDate: 'Mittwoch, 02.12.2026',
+        isoDate: '2026-12-02',
         planned: true,
         reflection: {
           draft: '',
@@ -1786,6 +2144,7 @@
         short: 'Do',
         date: '03.12.',
         fullDate: 'Donnerstag, 03.12.2026',
+        isoDate: '2026-12-03',
         planned: true,
         reflection: { draft: '', entries: [] },
         todayNotes: [],
@@ -1828,7 +2187,8 @@
         short: 'Fr',
         date: '04.12.',
         fullDate: 'Freitag, 04.12.2026',
-        planned: false,
+        isoDate: '2026-12-04',
+        planned: true,
         reflection: { draft: '', entries: [] },
         todayNotes: [],
         blocks: [
@@ -1839,7 +2199,7 @@
             barColor: '#10b981',
             duration: '30 Minuten',
             badge: '30 Minuten',
-            tasks: [{ id: 'fr-t1', label: '30m – Morgenroutine & Wochenabschluss planen', done: false }]
+            tasks: [{ id: 'fr-t1', label: 'Morgenroutine & Wochenabschluss planen', focusDuration: { amount: '30', unit: 'minutes' }, done: false }]
           },
           {
             id: 'fr-l2',
@@ -1848,7 +2208,7 @@
             barColor: '#4f46e5',
             duration: '2 Stunden',
             badge: '2 Stunden',
-            tasks: [{ id: 'fr-t2', label: '2h – Offene Sprint-Tickets finalisieren', done: false }]
+            tasks: [{ id: 'fr-t2', label: 'Offene Sprint-Tickets finalisieren', focusDuration: { amount: '2', unit: 'hours' }, done: false }]
           },
           {
             id: 'fr-r1',
@@ -1858,7 +2218,7 @@
             duration: '30 Minuten',
             badge: '30 Minuten',
             isEvening: true,
-            tasks: [{ id: 'fr-t3', label: 'Wochen-Review & digitales Abschalten', done: false }]
+            tasks: [{ id: 'fr-t3', label: 'Wochen-Review & digitales Abschalten', focusDuration: { amount: '30', unit: 'minutes' }, done: false }]
           }
         ]
       },
@@ -1867,6 +2227,7 @@
         short: 'Sa',
         date: '05.12.',
         fullDate: 'Samstag, 05.12.2026',
+        isoDate: '2026-12-05',
         planned: false,
         reflection: { draft: '', entries: [] },
         todayNotes: [],
@@ -1897,6 +2258,7 @@
         short: 'So',
         date: '06.12.',
         fullDate: 'Sonntag, 06.12.2026',
+        isoDate: '2026-12-06',
         planned: false,
         reflection: { draft: '', entries: [] },
         todayNotes: [],
@@ -1930,8 +2292,10 @@
     };
 
     const appState = {
-      currentYear: 2026,
-      currentMonthIndex: 11,
+      currentYear: INITIAL_TODAY_PARTS.year,
+      calendarViewYear: INITIAL_TODAY_PARTS.year,
+      isCalendarArchiveOpen: false,
+      currentMonthIndex: INITIAL_TODAY_PARTS.monthIndex,
       activeMainView: 'day',
       activeWeekId: CURRENT_WEEK_ID,
       selectedDayId: CURRENT_TODAY_DAY_ID,
@@ -1948,8 +2312,8 @@
         { id: 4, text: 'Blaulichtbrille ab 21:30 Uhr konsequent aufsetzen', createdAt: '02.12.2026' }
       ],
       weeksStore: {
-        kw49: {
-          weekId: 'kw49',
+        '2026-kw49': {
+          weekId: '2026-kw49',
           kwNumber: 49,
           year: 2026,
           monthIndex: 11,
@@ -1961,6 +2325,7 @@
 
     let cardEditorState = {
       mode: 'create',
+      cardType: 'todo',
       editingBlockId: null,
       title: '',
       duration: '',
@@ -1974,6 +2339,50 @@
       isCustomPaletteOpen: false,
       isSwatchDeleteMode: false
     };
+
+    function selectCardEditorType(type) {
+      cardEditorState.cardType = type === 'info' ? 'info' : 'todo';
+      syncCardEditorTypeUi();
+      renderCardEditorTasksList();
+    }
+
+    function syncCardEditorTypeUi() {
+      const isInfo = cardEditorState.cardType === 'info';
+      const btnTodo = document.getElementById('btn-card-type-todo');
+      const btnInfo = document.getElementById('btn-card-type-info');
+      const subtitleEl = document.getElementById('card-editor-modal-subtitle');
+      const itemsLabelEl = document.getElementById('card-editor-items-label');
+      const inputEl = document.getElementById('card-editor-new-task');
+      const helperEl = document.getElementById('card-editor-items-helper');
+
+      if (btnTodo) {
+        btnTodo.classList.toggle('is-active', !isInfo);
+        btnTodo.setAttribute('aria-selected', String(!isInfo));
+      }
+      if (btnInfo) {
+        btnInfo.classList.toggle('is-active', isInfo);
+        btnInfo.setAttribute('aria-selected', String(isInfo));
+      }
+
+      if (subtitleEl) {
+        subtitleEl.textContent = isInfo
+          ? 'Infokarte mit Bullet Points (ohne Checkboxen), Zeit, Farbe & Bereich festlegen'
+          : 'Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen';
+      }
+      if (itemsLabelEl) {
+        itemsLabelEl.textContent = isInfo ? 'Info-Punkte (Bullet Points)' : 'Checkbox-To-Dos';
+      }
+      if (inputEl) {
+        inputEl.placeholder = isInfo
+          ? 'z. B. Zähneputzen, Stoßlüften, 15 Minuten Gymnastik machen...'
+          : 'To-Do formulieren (2 Zeilen sichtbar, unten rechts dynamisch vergrößerbar)...';
+      }
+      if (helperEl) {
+        helperEl.textContent = isInfo
+          ? 'Gilt als dauerhafte Info ohne Checkbox – Zeitangaben optional.'
+          : 'Zeiten summieren sich automatisch zur Kartendauer.';
+      }
+    }
 
     function selectCardEditorDurationUnit(unit) {
       cardEditorState.durationUnit = unit === 'hours' ? 'hours' : 'minutes';
@@ -2011,20 +2420,22 @@
 
     window.onload = function () {
       loadPersistedState();
-      ensureMonthWeeksInStore(2026, 11);
+      ensureWeekInStoreForDate(
+        new Date(INITIAL_TODAY_PARTS.year, INITIAL_TODAY_PARTS.monthIndex, INITIAL_TODAY_PARTS.day)
+      );
       renderQuoteBanner();
       renderQuotesSettingsList();
       renderWeekStrip();
       renderDayContent();
       updateHeaderNoteBadge();
-      renderCalendarMonths();
-      renderMonthWeeks(appState.currentMonthIndex);
+      renderCalendarQuarterView(appState.calendarViewYear);
     };
 
     function persistFullState() {
       try {
         const snapshot = {
           currentYear: appState.currentYear,
+          calendarViewYear: appState.calendarViewYear,
           currentMonthIndex: appState.currentMonthIndex,
           activeWeekId: appState.activeWeekId,
           selectedDayId: appState.selectedDayId,
@@ -2059,6 +2470,9 @@
         if (typeof parsed.currentMonthIndex === 'number') {
           appState.currentMonthIndex = parsed.currentMonthIndex;
         }
+        if (typeof parsed.calendarViewYear === 'number') {
+          appState.calendarViewYear = parsed.calendarViewYear;
+        }
         if (parsed.activeNoteTab === 'today' || parsed.activeNoteTab === 'general') {
           appState.activeNoteTab = parsed.activeNoteTab;
         }
@@ -2075,113 +2489,111 @@
         .replace(/"/g, '&quot;');
     }
 
-    // ==================== WOCHENDATEN IM STORE ====================
-    function ensureMonthWeeksInStore(year, monthIdx) {
-      const firstOfMonth = new Date(year, monthIdx, 1);
-      const jsDay = firstOfMonth.getDay();
-      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
-      const firstMonday = new Date(year, monthIdx, 1 + diffToMonday);
-      const weekIds = [];
+    // ==================== WOCHENDATEN IM STORE (FÜR JEDES BELIEBIGE DATUM) ====================
+    function toIsoDateString(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
 
-      for (let w = 0; w < 4; w++) {
-        const weekMonday = new Date(firstMonday);
-        weekMonday.setDate(firstMonday.getDate() + w * 7);
+    function ensureWeekInStoreForDate(targetDateObj) {
+      const info = getIsoWeekInfoForDate(targetDateObj);
+      const { weekId, isoYear, kwNumber, monday } = info;
 
-        const thursday = new Date(weekMonday);
-        thursday.setDate(weekMonday.getDate() + 3);
-        const yearStart = new Date(thursday.getFullYear(), 0, 1);
-        const kwNumber = Math.ceil(((thursday - yearStart) / 86400000 + 1) / 7);
-        const weekId = `kw${kwNumber}`;
-        weekIds.push(weekId);
+      if (!appState.weeksStore[weekId]) {
+        const daysObj = {};
+        dayOrder.forEach((key, idx) => {
+          const d = new Date(monday);
+          d.setDate(monday.getDate() + idx);
+          const dd = String(d.getDate()).padStart(2, '0');
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const yyyy = d.getFullYear();
+          const isWeekend = key === 'sa' || key === 'so';
 
-        if (!appState.weeksStore[weekId]) {
-          const daysObj = {};
-          dayOrder.forEach((key, idx) => {
-            const d = new Date(weekMonday);
-            d.setDate(weekMonday.getDate() + idx);
-            const dd = String(d.getDate()).padStart(2, '0');
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = d.getFullYear();
-            const isWeekend = key === 'sa' || key === 'so';
-
-            daysObj[key] = {
-              id: key,
-              short: dayShortNames[key],
-              date: `${dd}.${mm}.`,
-              fullDate: `${dayFullNames[key]}, ${dd}.${mm}.${yyyy}`,
-              planned: false,
-              reflection: { draft: '', entries: [] },
-              todayNotes: [],
-              blocks: isWeekend
-                ? [
-                    {
-                      id: `${weekId}-${key}-b1`,
-                      section: 'Start',
-                      title: 'Wochenend-Fokus & Erholung',
-                      barColor: '#10b981',
-                      duration: '1 Stunde',
-                      badge: '1 Stunde',
-                      tasks: [{ id: `${weekId}-${key}-t1`, label: '45m – Wochenrückblick & eigene Projekte', done: false }]
-                    },
-                    {
-                      id: `${weekId}-${key}-b2`,
-                      section: 'Ende',
-                      title: 'Abendroutine (22:00–01:30)',
-                      barColor: '#7c3aed',
-                      duration: '30 Minuten',
-                      badge: '30 Minuten',
-                      isEvening: true,
-                      tasks: [{ id: `${weekId}-${key}-t2`, label: 'Digitales Abschalten & Schlafvorbereitung', done: false }]
-                    }
-                  ]
-                : [
-                    {
-                      id: `${weekId}-${key}-b1`,
-                      section: 'Start',
-                      title: 'Morgenroutine',
-                      barColor: '#10b981',
-                      duration: '30 Minuten',
-                      badge: '30 Minuten',
-                      tasks: [{ id: `${weekId}-${key}-t1`, label: '30m – Morgenroutine & Fokus-Ziele festlegen', done: false }]
-                    },
-                    {
-                      id: 'do-custom-seed',
-                      section: 'Tagesablauf',
-                      title: 'Deep Work Session 1/2',
-                      barColor: '#4f46e5',
-                      duration: '2 Stunden',
-                      badge: '2 Stunden',
-                      tasks: [{ id: `${weekId}-${key}-t2`, label: '2h – Hauptaufgabe konzentriert umsetzen', done: false }]
-                    },
-                    {
-                      id: `${weekId}-${key}-b3`,
-                      section: 'Ende',
-                      title: 'Abendroutine (22:00–02:00)',
-                      barColor: '#7c3aed',
-                      duration: '30 Minuten',
-                      badge: '30 Minuten',
-                      isEvening: true,
-                      tasks: [{ id: `${weekId}-${key}-t3`, label: 'To-Dos abhaken, Blaulichtbrille 30m, Handy weg', done: false }]
-                    }
-                  ]
-            };
-          });
-
-          appState.weeksStore[weekId] = {
-            weekId,
-            kwNumber,
-            year,
-            monthIndex: monthIdx,
-            label: `Woche ${w + 1}/4`,
-            days: daysObj
+          daysObj[key] = {
+            id: key,
+            short: dayShortNames[key],
+            date: `${dd}.${mm}.`,
+            fullDate: `${dayFullNames[key]}, ${dd}.${mm}.${yyyy}`,
+            isoDate: toIsoDateString(d),
+            planned: false,
+            reflection: { draft: '', entries: [] },
+            todayNotes: [],
+            blocks: isWeekend
+              ? [
+                  {
+                    id: `${weekId}-${key}-b1`,
+                    section: 'Start',
+                    title: 'Wochenend-Fokus & Erholung',
+                    barColor: '#10b981',
+                    duration: '1 Stunde',
+                    badge: '1 Stunde',
+                    tasks: [{ id: `${weekId}-${key}-t1`, label: '45m – Wochenrückblick & eigene Projekte', done: false }]
+                  },
+                  {
+                    id: `${weekId}-${key}-b2`,
+                    section: 'Ende',
+                    title: 'Abendroutine (22:00–01:30)',
+                    barColor: '#7c3aed',
+                    duration: '30 Minuten',
+                    badge: '30 Minuten',
+                    isEvening: true,
+                    tasks: [{ id: `${weekId}-${key}-t2`, label: 'Digitales Abschalten & Schlafvorbereitung', done: false }]
+                  }
+                ]
+              : [
+                  {
+                    id: `${weekId}-${key}-b1`,
+                    section: 'Start',
+                    title: 'Morgenroutine',
+                    barColor: '#10b981',
+                    duration: '30 Minuten',
+                    badge: '30 Minuten',
+                    tasks: [{ id: `${weekId}-${key}-t1`, label: '30m – Morgenroutine & Fokus-Ziele festlegen', done: false }]
+                  },
+                  {
+                    id: `${weekId}-${key}-b2`,
+                    section: 'Tagesablauf',
+                    title: 'Deep Work Session 1/2',
+                    barColor: '#4f46e5',
+                    duration: '2 Stunden',
+                    badge: '2 Stunden',
+                    tasks: [{ id: `${weekId}-${key}-t2`, label: '2h – Hauptaufgabe konzentriert umsetzen', done: false }]
+                  },
+                  {
+                    id: `${weekId}-${key}-b3`,
+                    section: 'Ende',
+                    title: 'Abendroutine (22:00–02:00)',
+                    barColor: '#7c3aed',
+                    duration: '30 Minuten',
+                    badge: '30 Minuten',
+                    isEvening: true,
+                    tasks: [{ id: `${weekId}-${key}-t3`, label: 'To-Dos abhaken, Blaulichtbrille 30m, Handy weg', done: false }]
+                  }
+                ]
           };
-        }
+        });
+
+        appState.weeksStore[weekId] = {
+          weekId,
+          kwNumber,
+          year: isoYear,
+          monthIndex: targetDateObj.getMonth(),
+          label: `KW ${kwNumber}`,
+          days: daysObj
+        };
       }
 
-      return weekIds.map((id) => appState.weeksStore[id]);
+      return info;
     }
 
     function getActiveWeekRecord() {
+      if (!appState.weeksStore[appState.activeWeekId]) {
+        ensureWeekInStoreForDate(
+          new Date(INITIAL_TODAY_PARTS.year, INITIAL_TODAY_PARTS.monthIndex, INITIAL_TODAY_PARTS.day)
+        );
+      }
       return appState.weeksStore[appState.activeWeekId] || appState.weeksStore[CURRENT_WEEK_ID];
     }
 
@@ -2192,8 +2604,7 @@
           b.section = lastKnownSection;
         }
         lastKnownSection = b.section;
-        const rawDur = b.duration || b.badge || '30 min';
-        const compactDur = formatCompactDuration(rawDur);
+        const compactDur = getBlockDisplayDuration(b);
         b.duration = compactDur;
         b.badge = compactDur;
       });
@@ -2201,7 +2612,7 @@
 
     function getActiveDayRecord(dayKey = appState.selectedDayId) {
       const week = getActiveWeekRecord();
-      const day = week.days[dayKey] || week.days[CURRENT_TODAY_DAY_ID];
+      const day = week.days[dayKey] || week.days[CURRENT_TODAY_DAY_ID] || week.days.mo;
       normalizeDayBlocks(day);
       if (!day.reflection || typeof day.reflection !== 'object') {
         day.reflection = { draft: '', entries: [] };
@@ -2216,6 +2627,14 @@
         day.todayNotes = [];
       }
       return day;
+    }
+
+    function getActiveDayYear(day, week) {
+      if (day && day.fullDate) {
+        const match = day.fullDate.match(/(\d{4})/);
+        if (match) return match[1];
+      }
+      return String(week.year);
     }
 
     // ==================== MY QUOTE ====================
@@ -2527,9 +2946,15 @@
       container.innerHTML = '';
 
       const activeWeek = getActiveWeekRecord();
+      const todayNow = getTodayDateParts();
+      const todayInfo = getIsoWeekInfoForDate(new Date(todayNow.year, todayNow.monthIndex, todayNow.day));
+
+      const isNotOnToday =
+        activeWeek.weekId !== todayInfo.weekId || appState.selectedDayId !== todayInfo.dayKey;
+
       const jumpTodayBtn = document.getElementById('btn-jump-today-week');
       if (jumpTodayBtn) {
-        jumpTodayBtn.classList.toggle('hidden', activeWeek.weekId === CURRENT_WEEK_ID);
+        jumpTodayBtn.classList.toggle('hidden', !isNotOnToday);
       }
 
       const isCalendarActive = appState.activeMainView === 'calendar';
@@ -2538,21 +2963,19 @@
         const day = activeWeek.days[dayKey];
         const isSelected = !isCalendarActive && dayKey === appState.selectedDayId;
 
-        const allTasks = day.blocks.flatMap((b) => b.tasks);
-        const completedCount = allTasks.filter((t) => t.done).length;
-        const isFullyDone = allTasks.length > 0 && completedCount === allTasks.length;
+        const todoTasks = day.blocks
+          .filter((b) => (b.cardType || 'todo') !== 'info')
+          .flatMap((b) => b.tasks);
+        const completedCount = todoTasks.filter((t) => t.done).length;
+        const isFullyDone = todoTasks.length > 0 && completedCount === todoTasks.length;
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.onclick = () => selectDay(dayKey);
         btn.className = `
           top-tile flex-1 min-w-[92px] px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer
-          ${isSelected ? 'ring-1 ring-white border-white bg-slate-800' : 'opacity-85 hover:opacity-100'}
+          ${isSelected ? 'is-selected-day' : 'opacity-85 hover:opacity-100'}
         `;
-        if (isSelected) {
-          btn.style.backgroundColor = 'var(--top-accent-bg)';
-          btn.style.borderColor = 'var(--top-accent-border)';
-        }
 
         const statusIndicator = isFullyDone
           ? `<span class="w-4 h-4 rounded-[3px] bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold" title="Komplett erledigt">✓</span>`
@@ -2574,14 +2997,14 @@
       const calBtn = document.createElement('button');
       calBtn.type = 'button';
       calBtn.onclick = () => switchToCalendarView();
-      calBtn.title = 'Jahres- & Monatskalender anzeigen';
+      calBtn.title = 'Jahres- & Quartalskalender anzeigen';
       calBtn.className = `calendar-tile-highlight flex-1 min-w-[96px] px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer ${
         isCalendarActive ? 'ring-2 ring-amber-300 border-amber-300 shadow-md' : ''
       }`;
       calBtn.innerHTML = `
         <div>
           <div class="text-xs font-bold text-amber-200">Kalender</div>
-          <div class="text-[11px] text-amber-300/80 font-medium">2026</div>
+          <div class="text-[11px] text-amber-300/80 font-medium">${appState.calendarViewYear}</div>
         </div>
         <span class="w-5 h-5 rounded-[3px] bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -2593,12 +3016,19 @@
     }
 
     function jumpBackToCurrentWeek() {
-      appState.activeWeekId = CURRENT_WEEK_ID;
-      appState.currentMonthIndex = 11;
+      const todayNow = getTodayDateParts();
+      const todayDate = new Date(todayNow.year, todayNow.monthIndex, todayNow.day);
+      const info = ensureWeekInStoreForDate(todayDate);
+
+      appState.activeWeekId = info.weekId;
+      appState.currentYear = todayNow.year;
+      appState.calendarViewYear = todayNow.year;
+      appState.currentMonthIndex = todayNow.monthIndex;
+      appState.isCalendarArchiveOpen = false;
       persistFullState();
-      renderCalendarMonths();
-      renderMonthWeeks(11);
-      selectDay(CURRENT_TODAY_DAY_ID, true);
+
+      renderCalendarQuarterView(appState.calendarViewYear);
+      selectDay(info.dayKey, true);
     }
 
     function switchToCalendarView() {
@@ -2611,7 +3041,7 @@
 
       appState.activeMainView = 'calendar';
       renderWeekStrip();
-      renderMonthWeeks(appState.currentMonthIndex);
+      renderCalendarQuarterView(appState.calendarViewYear);
 
       stage.classList.remove('animate-swipe-out-left', 'animate-swipe-out-right', 'animate-swipe-in-right', 'animate-swipe-in-left');
       void stage.offsetWidth;
@@ -2698,80 +3128,96 @@
     function renderDayContent() {
       const activeWeek = getActiveWeekRecord();
       const day = getActiveDayRecord(appState.selectedDayId);
+      const displayYear = getActiveDayYear(day, activeWeek);
 
-      const isActualToday = activeWeek.weekId === CURRENT_WEEK_ID && day.id === CURRENT_TODAY_DAY_ID;
-      const prefixEl = document.getElementById('active-day-prefix');
-      if (prefixEl) {
-        prefixEl.textContent = isActualToday ? 'Heute' : 'Tagesplan';
+      const weekdayEl = document.getElementById('active-day-weekday');
+      const dateEl = document.getElementById('active-day-date');
+      if (weekdayEl) {
+        weekdayEl.textContent = dayFullNames[day.id] || day.fullDate.split(',')[0] || '';
       }
-
-      document.getElementById('active-day-title').textContent = day.fullDate;
+      if (dateEl) {
+        dateEl.textContent = `${day.date}${displayYear}`;
+      }
       document.getElementById('active-week-indicator').textContent = `KW ${activeWeek.kwNumber}`;
-      document.getElementById('reflection-date-label').textContent = `(${day.date}${activeWeek.year})`;
+      document.getElementById('reflection-date-label').textContent = `(${day.date}${displayYear})`;
 
-      const allTasks = day.blocks.flatMap((b) => b.tasks);
-      const doneCount = allTasks.filter((t) => t.done).length;
-      document.getElementById('day-progress-pill').textContent = `${doneCount}/${allTasks.length} erledigt`;
+      const todoTasks = day.blocks
+        .filter((b) => (b.cardType || 'todo') !== 'info')
+        .flatMap((b) => b.tasks);
+      const doneCount = todoTasks.filter((t) => t.done).length;
+      document.getElementById('day-progress-pill').textContent = `${doneCount}/${todoTasks.length} erledigt`;
 
       const sectionGroups = buildSectionGroups(day);
-      const totalTasks = allTasks.length;
+      const startGroup = sectionGroups[0];
+      const tagesablaufGroup = sectionGroups[1];
+      const endeGroup = sectionGroups[2];
+
+      const startCount = startGroup.blocks.length;
+      const taCount = tagesablaufGroup.blocks.length;
+      const preEndeCount = startCount + taCount;
+      const totalCards = day.blocks.length;
       const totalHeight = sectionGroups.reduce((sum, sg) => sum + estimateSectionHeight(sg), 0);
 
       const leftCol = document.getElementById('left-column');
       const rightCol = document.getElementById('right-column');
 
-      if (day.blocks.length <= 3 && totalTasks <= 4 && totalHeight <= 420) {
+      const shouldStaySingleColumn =
+        totalCards <= 3 ||
+        (preEndeCount <= 3 && totalHeight <= 500) ||
+        (preEndeCount < 4 && totalHeight <= 430);
+
+      if (shouldStaySingleColumn) {
         rightCol.classList.add('hidden');
         leftCol.innerHTML = sectionGroups.map((sg) => renderSectionGroup(sg)).join('');
         rightCol.innerHTML = '';
       } else {
         rightCol.classList.remove('hidden');
 
-        const startGroup = sectionGroups[0];
-        const tagesablaufGroup = sectionGroups[1];
-        const endeGroup = sectionGroups[2];
+        let bestSplit = taCount;
+        let minDiff = Infinity;
 
-        if (tagesablaufGroup.blocks.length >= 2) {
-          let bestSplit = 1;
-          let minDiff = Infinity;
+        for (let i = 1; i <= taCount; i++) {
+          const leftTaBlocks = tagesablaufGroup.blocks.slice(0, i);
+          const rightTaBlocks = tagesablaufGroup.blocks.slice(i);
 
-          for (let i = 1; i <= tagesablaufGroup.blocks.length; i++) {
-            const leftTaBlocks = tagesablaufGroup.blocks.slice(0, i);
-            const rightTaBlocks = tagesablaufGroup.blocks.slice(i);
+          const leftH =
+            estimateSectionHeight(startGroup) +
+            estimateSectionHeight({ name: 'Tagesablauf', blocks: leftTaBlocks });
+          const rightH =
+            (rightTaBlocks.length > 0 ? estimateSectionHeight({ name: 'Tagesablauf', blocks: rightTaBlocks }) : 0) +
+            estimateSectionHeight(endeGroup);
 
-            const leftH =
-              estimateSectionHeight(startGroup) +
-              (leftTaBlocks.length > 0 ? estimateSectionHeight({ name: 'Tagesablauf', blocks: leftTaBlocks }) : 0);
-            const rightH =
-              (rightTaBlocks.length > 0 ? estimateSectionHeight({ name: 'Tagesablauf', blocks: rightTaBlocks }) : 0) +
-              estimateSectionHeight(endeGroup);
-
-            const diff = Math.abs(leftH - rightH);
-            if (diff < minDiff) {
-              minDiff = diff;
-              bestSplit = i;
-            }
+          const balancePenalty = rightTaBlocks.length === 0 && leftH < rightH * 1.18 ? 65 : 0;
+          const diff = Math.abs(leftH - rightH) + balancePenalty;
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestSplit = i;
           }
+        }
 
-          const leftTaSlice = tagesablaufGroup.blocks.slice(0, bestSplit);
-          const rightTaSlice = tagesablaufGroup.blocks.slice(bestSplit);
+        const leftTaSlice = tagesablaufGroup.blocks.slice(0, bestSplit);
+        const rightTaSlice = tagesablaufGroup.blocks.slice(bestSplit);
 
-          const leftSections = [
-            startGroup,
-            { name: 'Tagesablauf', blocks: leftTaSlice, showHeader: true }
-          ];
+        const leftSections = [
+          startGroup,
+          { name: 'Tagesablauf', blocks: leftTaSlice, showHeader: true }
+        ];
 
-          const rightSections = [];
-          if (rightTaSlice.length > 0) {
-            rightSections.push({ name: 'Tagesablauf', blocks: rightTaSlice, showHeader: false, alignTopSpacer: true });
-          }
+        const rightSections = [];
+        if (rightTaSlice.length > 0) {
+          rightSections.push({ name: 'Tagesablauf', blocks: rightTaSlice, showHeader: false, alignTopSpacer: true });
+        }
+        if (endeGroup.blocks.length > 0) {
           rightSections.push(endeGroup);
+        }
 
+        if (rightSections.length === 0) {
+          rightCol.classList.add('hidden');
+          leftCol.innerHTML = leftSections.map((sg) => renderSectionGroup(sg)).join('');
+          rightCol.innerHTML = '';
+        } else {
           leftCol.innerHTML = leftSections.map((sg) => renderSectionGroup(sg)).join('');
           rightCol.innerHTML = rightSections.map((sg) => renderSectionGroup(sg)).join('');
-        } else {
-          leftCol.innerHTML = [startGroup, tagesablaufGroup].map((sg) => renderSectionGroup(sg)).join('');
-          rightCol.innerHTML = [endeGroup].map((sg) => renderSectionGroup(sg)).join('');
         }
       }
 
@@ -2819,7 +3265,7 @@
     }
 
     function renderTaskBlock(block) {
-      const durationText = formatCompactDuration(block.duration || block.badge || '30 min');
+      const durationText = getBlockDisplayDuration(block);
       const activeWeek = getActiveWeekRecord();
       const isMinimizedFocusCard =
         Boolean(activeLockedTask) &&
@@ -2835,7 +3281,6 @@
             title="Klicken, um wieder in den Locked-In-Modus zu wechseln"
             class="locked-in-card-overlay absolute inset-0 z-20 rounded-[4px] p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg"
           >
-            <!-- Obere dezente Kontext-Zeile: Karten-Titel & aktive Aufgabe -->
             <div class="flex items-center justify-between gap-2 min-w-0">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="relative flex h-2 w-2 shrink-0">
@@ -2851,7 +3296,6 @@
               </span>
             </div>
 
-            <!-- Hauptbereich: Links große Live-Zeit (HH:MM:SS), rechts Pause & Back to Locked-In -->
             <div class="flex flex-wrap items-center justify-between gap-3 my-auto">
               <div class="min-w-0">
                 <div
@@ -2886,48 +3330,99 @@
         `
         : '';
 
-      const tasksHtml = block.tasks
-        .map((task) => `
-          <div
-            class="task-row-item group flex items-start justify-between gap-2 py-1.5 pr-1 pl-0.5 rounded-[3px] hover:bg-slate-50/90"
-            data-block-id="${block.id}"
-            data-task-id="${task.id}"
-            draggable="true"
-            ondragstart="handleTaskDragStart(event, '${block.id}', '${task.id}')"
-            ondragover="handleTaskDragOver(event)"
-            ondragleave="handleTaskDragLeave(event)"
-            ondrop="handleTaskDrop(event, '${block.id}', '${task.id}')"
-            ondragend="handleTaskDragEnd(event)"
-          >
-            <div class="flex items-start gap-2 flex-1 min-w-0">
-              <span
-                class="mt-0.5 text-slate-300 group-hover:text-slate-500 cursor-grab active:cursor-grabbing select-none text-xs leading-none shrink-0"
-                title="Aufgabe ziehen, um sie neu einzuordnen"
-              >⋮⋮</span>
-              <label class="flex items-start gap-2 cursor-pointer flex-1 select-none m-0">
-                <input
-                  type="checkbox"
-                  ${task.done ? 'checked' : ''}
-                  onchange="toggleTask('${block.id}', '${task.id}')"
-                  class="mt-0.5 w-4 h-4 rounded-[2px] border-slate-400 accent-indigo-600 cursor-pointer shrink-0"
-                />
-                <span class="text-xs sm:text-sm leading-snug ${task.done ? 'line-through text-slate-400' : 'text-slate-800'}">
-                  ${escapeHtml(task.label)}
-                </span>
-              </label>
-            </div>
+      const isInfoCard = (block.cardType || 'todo') === 'info';
 
-            <button
-              type="button"
-              onclick="openLockedInModal('${block.id}', '${task.id}')"
-              title="Locked In: Aktuell an dieser Aufgabe arbeiten"
-              class="opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 px-2 py-0.5 rounded-[3px] text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition shrink-0 cursor-pointer"
-            >
-              🔒 Locked In
-            </button>
-          </div>
-        `)
-        .join('');
+      const tasksHtml = isInfoCard
+        ? `<ul class="info-bullet-list space-y-1 text-slate-800">
+            ${block.tasks
+              .map((task) => {
+                const taskMins = getTaskDurationInMinutes(task);
+                const taskCompactDur = taskMins > 0 ? formatMinutesCompact(taskMins) : '';
+                return `
+                <li
+                  class="info-bullet-item group flex items-start justify-between gap-2.5"
+                  data-block-id="${block.id}"
+                  data-task-id="${task.id}"
+                  draggable="true"
+                  ondragstart="handleTaskDragStart(event, '${block.id}', '${task.id}')"
+                  ondragover="handleTaskDragOver(event)"
+                  ondragleave="handleTaskDragLeave(event)"
+                  ondrop="handleTaskDrop(event, '${block.id}', '${task.id}')"
+                  ondragend="handleTaskDragEnd(event)"
+                >
+                  <div class="info-item-row">
+                    <span
+                      class="info-drag-grip"
+                      title="Info-Punkt ziehen, um ihn nach oben oder unten zu schieben"
+                    >⋮⋮</span>
+                    <span class="info-subtle-star" aria-hidden="true"><span class="info-subtle-star-glyph">*</span></span>
+                    <span class="text-xs sm:text-sm leading-snug break-words text-slate-800">
+                      ${escapeHtml(task.label)}
+                    </span>
+                  </div>
+                  ${
+                    taskCompactDur
+                      ? `<span class="text-[11px] font-medium text-slate-400 tabular-nums-timer select-none shrink-0" title="Zeitangabe">${escapeHtml(taskCompactDur)}</span>`
+                      : ''
+                  }
+                </li>
+              `;
+              })
+              .join('')}
+          </ul>`
+        : block.tasks
+            .map((task) => {
+              const taskMins = getTaskDurationInMinutes(task);
+              const taskCompactDur = taskMins > 0 ? formatMinutesCompact(taskMins) : '';
+              return `
+              <div
+                class="task-row-item group flex items-start justify-between gap-2.5 py-1.5 pr-1 pl-0.5 rounded-[3px] hover:bg-slate-50/90"
+                data-block-id="${block.id}"
+                data-task-id="${task.id}"
+                draggable="true"
+                ondragstart="handleTaskDragStart(event, '${block.id}', '${task.id}')"
+                ondragover="handleTaskDragOver(event)"
+                ondragleave="handleTaskDragLeave(event)"
+                ondrop="handleTaskDrop(event, '${block.id}', '${task.id}')"
+                ondragend="handleTaskDragEnd(event)"
+              >
+                <div class="flex items-start gap-2 flex-1 min-w-0">
+                  <span
+                    class="mt-0.5 text-slate-300 group-hover:text-slate-500 cursor-grab active:cursor-grabbing select-none text-xs leading-none shrink-0"
+                    title="Aufgabe ziehen, um sie neu einzuordnen"
+                  >⋮⋮</span>
+                  <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0 select-none m-0">
+                    <input
+                      type="checkbox"
+                      ${task.done ? 'checked' : ''}
+                      onchange="toggleTask('${block.id}', '${task.id}')"
+                      class="mt-0.5 w-4 h-4 rounded-[2px] border-slate-400 accent-indigo-600 cursor-pointer shrink-0"
+                    />
+                    <span class="text-xs sm:text-sm leading-snug break-words ${task.done ? 'line-through text-slate-400' : 'text-slate-800'}">
+                      ${escapeHtml(task.label)}
+                    </span>
+                  </label>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0 pt-0.5">
+                  ${
+                    taskCompactDur
+                      ? `<span class="text-[11px] font-medium text-slate-400 tabular-nums-timer select-none" title="Geplante Fokuszeit">${escapeHtml(taskCompactDur)}</span>`
+                      : ''
+                  }
+                  <button
+                    type="button"
+                    onclick="openLockedInModal('${block.id}', '${task.id}')"
+                    title="Locked In: Aktuell an dieser Aufgabe arbeiten"
+                    class="opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 px-2 py-0.5 rounded-[3px] text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition shrink-0 cursor-pointer"
+                  >
+                    🔒 Locked In
+                  </button>
+                </div>
+              </div>
+            `;
+            })
+            .join('');
 
       return `
         <div
@@ -3343,7 +3838,7 @@
 
     function handleTaskDragEnd() {
       draggedTaskInfo = null;
-      document.querySelectorAll('.task-row-item').forEach((el) => {
+      document.querySelectorAll('.task-row-item, .info-bullet-item').forEach((el) => {
         el.classList.remove('task-dragging', 'task-drop-above', 'task-drop-below');
       });
       clearDropVisuals();
@@ -3363,36 +3858,57 @@
       persistFullState();
       renderWeekStrip();
       renderDayContent();
-      renderMonthWeeks(appState.currentMonthIndex);
+      if (appState.activeMainView === 'calendar') {
+        renderCalendarQuarterView(appState.calendarViewYear);
+      }
     }
 
     // ==================== KARTE ERSTELLEN & BEARBEITEN POP-UP ====================
+    function updateCardEditorAutoDurationDisplay() {
+      const badgeEl = document.getElementById('card-editor-auto-duration-badge');
+      const budgetEl = document.getElementById('card-editor-day-budget-hint');
+      const cardMins = calculateBlockTotalMinutes(cardEditorState.tasks);
+      if (badgeEl) {
+        badgeEl.textContent = formatMinutesCompact(cardMins);
+      }
+      if (budgetEl) {
+        const day = getActiveDayRecord(appState.selectedDayId);
+        const otherCardsMins = day.blocks
+          .filter((b) => b.id !== cardEditorState.editingBlockId)
+          .reduce((sum, b) => sum + calculateBlockTotalMinutes(b.tasks, b.duration || b.badge), 0);
+        const totalDayMins = otherCardsMins + cardMins;
+        const maxDayMins = 24 * 60;
+        const remainingMins = Math.max(0, maxDayMins - totalDayMins);
+        budgetEl.textContent = `frei: ${formatMinutesCompact(remainingMins)} / max 24h`;
+      }
+    }
+
     function openCreateCardModal() {
       cardEditorState = {
         mode: 'create',
+        cardType: 'todo',
         editingBlockId: null,
         title: '',
-        duration: '30 min',
-        durationAmount: '30',
+        duration: '0m',
+        durationAmount: '0',
         durationUnit: 'minutes',
         barColor: '#4f46e5',
         candidateColor: '#4f46e5',
         section: 'Tagesablauf',
         tasks: [],
         editingDraftTaskId: null,
-        isCustomPaletteOpen: false
+        isCustomPaletteOpen: false,
+        isSwatchDeleteMode: false
       };
 
+      syncCardEditorTypeUi();
       document.getElementById('card-editor-modal-title').textContent = 'Neue Karteikarte erstellen';
-      document.getElementById('card-editor-modal-subtitle').textContent = 'Header, Dauer, Checkbox-To-Dos mit eigener Fokuszeit, Farbe & Kategorie festlegen';
       document.getElementById('card-editor-submit-btn').textContent = 'Karte hinzufügen';
       document.getElementById('card-editor-delete-zone').classList.add('hidden');
       document.getElementById('card-editor-error').classList.add('hidden');
       document.getElementById('card-custom-palette-popover').classList.add('hidden');
 
       document.getElementById('card-editor-title').value = '';
-      document.getElementById('card-editor-duration-amount').value = '30';
-      syncDurationUnitButtons();
       document.getElementById('card-editor-new-task').value = '';
       document.getElementById('card-editor-new-task-duration').value = '';
       document.getElementById('card-editor-new-task-unit').value = 'minutes';
@@ -3415,6 +3931,7 @@
       const parsedDur = parseDurationToParts(block.duration || block.badge || '30 min');
       cardEditorState = {
         mode: 'edit',
+        cardType: block.cardType === 'info' ? 'info' : 'todo',
         editingBlockId: block.id,
         title: block.title || '',
         duration: buildDurationBadgeText(parsedDur.amount, parsedDur.unit),
@@ -3423,18 +3940,23 @@
         barColor: block.barColor || '#4f46e5',
         candidateColor: block.barColor || '#4f46e5',
         section: SECTION_ORDER.includes(block.section) ? block.section : 'Tagesablauf',
-        tasks: block.tasks.map((t) => ({
-          id: t.id,
-          label: t.label,
-          done: Boolean(t.done),
-          focusDuration: t.focusDuration ? normalizeTaskFocusDuration(t.focusDuration.amount, t.focusDuration.unit) : null
-        })),
+        tasks: block.tasks.map((t) => {
+          const explicitDur = t.focusDuration ? normalizeTaskFocusDuration(t.focusDuration.amount, t.focusDuration.unit) : null;
+          const inferredDur = !explicitDur ? inferTaskDurationFromLabel(t.label) : null;
+          return {
+            id: t.id,
+            label: t.label,
+            done: Boolean(t.done),
+            focusDuration: explicitDur || inferredDur
+          };
+        }),
         editingDraftTaskId: null,
-        isCustomPaletteOpen: false
+        isCustomPaletteOpen: false,
+        isSwatchDeleteMode: false
       };
 
+      syncCardEditorTypeUi();
       document.getElementById('card-editor-modal-title').textContent = 'Karteikarte bearbeiten';
-      document.getElementById('card-editor-modal-subtitle').textContent = 'Änderungen speichern oder Karte weiter unten löschen';
       document.getElementById('card-editor-submit-btn').textContent = 'Änderungen speichern';
       document.getElementById('card-editor-delete-zone').classList.remove('hidden');
       document.getElementById('card-delete-initial-row').classList.remove('hidden');
@@ -3443,8 +3965,6 @@
       document.getElementById('card-custom-palette-popover').classList.add('hidden');
 
       document.getElementById('card-editor-title').value = cardEditorState.title;
-      document.getElementById('card-editor-duration-amount').value = cardEditorState.durationAmount;
-      syncDurationUnitButtons();
       document.getElementById('card-editor-new-task').value = '';
       document.getElementById('card-editor-new-task-duration').value = '';
       document.getElementById('card-editor-new-task-unit').value = 'minutes';
@@ -3549,15 +4069,16 @@
     function renderCardEditorTasksList() {
       const listEl = document.getElementById('card-editor-tasks-list');
       const counterEl = document.getElementById('card-editor-task-counter');
+      updateCardEditorAutoDurationDisplay();
       if (!listEl) return;
 
       const count = cardEditorState.tasks.length;
       if (counterEl) {
-        counterEl.textContent = `${count} ${count === 1 ? 'To-Do' : 'To-Dos'}`;
+        counterEl.textContent = cardEditorState.cardType === 'info' ? `${count} ${count === 1 ? 'Info-Punkt' : 'Info-Punkte'}` : `${count} ${count === 1 ? 'To-Do' : 'To-Dos'}`;
       }
 
       if (count === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-1">Noch keine Checkbox-To-Dos hinzugefügt. Oben Text eingeben und auf „+“ klicken.</p>`;
+        listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-1">${cardEditorState.cardType === 'info' ? 'Noch keine Info-Punkte hinzugefügt. Oben Text eingeben und auf „+“ klicken.' : 'Noch keine Checkbox-To-Dos hinzugefügt. Oben Text eingeben und auf „+“ klicken.'}</p>`;
         return;
       }
 
@@ -3619,13 +4140,17 @@
           return `
             <div class="index-subbox px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
               <div class="flex items-center gap-2 min-w-0">
-                <input
-                  type="checkbox"
-                  ${task.done ? 'checked' : ''}
-                  disabled
-                  class="w-3.5 h-3.5 rounded-[2px] border-slate-400 accent-indigo-600 shrink-0"
-                />
-                <span class="text-slate-800 truncate ${task.done ? 'line-through text-slate-400' : ''}">${escapeHtml(task.label)}</span>
+                ${
+                  cardEditorState.cardType === 'info'
+                    ? `<span class="w-3.5 inline-flex items-center justify-center text-slate-400 text-xs font-semibold shrink-0 select-none" aria-hidden="true"><span class="info-subtle-star-glyph">*</span></span>`
+                    : `<input
+                        type="checkbox"
+                        ${task.done ? 'checked' : ''}
+                        disabled
+                        class="w-3.5 h-3.5 rounded-[2px] border-slate-400 accent-indigo-600 shrink-0"
+                      />`
+                }
+                <span class="text-slate-800 truncate ${cardEditorState.cardType !== 'info' && task.done ? 'line-through text-slate-400' : ''}">${escapeHtml(task.label)}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${
@@ -3874,12 +4399,13 @@
       persistFullState();
       renderWeekStrip();
       renderDayContent();
-      renderMonthWeeks(appState.currentMonthIndex);
+      if (appState.activeMainView === 'calendar') {
+        renderCalendarQuarterView(appState.calendarViewYear);
+      }
     }
 
     function saveCardFromEditor() {
       const titleInput = document.getElementById('card-editor-title');
-      const durationAmountInput = document.getElementById('card-editor-duration-amount');
       const pendingNewTaskInput = document.getElementById('card-editor-new-task');
       const pendingNewTaskDurInput = document.getElementById('card-editor-new-task-duration');
       const pendingNewTaskUnitSelect = document.getElementById('card-editor-new-task-unit');
@@ -3913,15 +4439,13 @@
       hideCardEditorError();
 
       const day = getActiveDayRecord(appState.selectedDayId);
-      const rawAmount = durationAmountInput && String(durationAmountInput.value).trim() !== ''
-        ? String(durationAmountInput.value).trim()
-        : (cardEditorState.durationAmount || '30');
-      const activeUnit = cardEditorState.durationUnit === 'hours' ? 'hours' : 'minutes';
-      const durationVal = buildDurationBadgeText(rawAmount, activeUnit);
+      const totalMins = calculateBlockTotalMinutes(cardEditorState.tasks);
+      const durationVal = formatMinutesCompact(totalMins);
 
       if (cardEditorState.mode === 'create') {
         const newBlock = {
           id: `${day.id}-card-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          cardType: cardEditorState.cardType || 'todo',
           section: cardEditorState.section,
           title: titleVal,
           barColor: cardEditorState.barColor,
@@ -3949,6 +4473,7 @@
         const existingBlock = day.blocks.find((b) => b.id === cardEditorState.editingBlockId);
         if (existingBlock) {
           const sectionChanged = existingBlock.section !== cardEditorState.section;
+          existingBlock.cardType = cardEditorState.cardType || 'todo';
           existingBlock.title = titleVal;
           existingBlock.barColor = cardEditorState.barColor;
           existingBlock.duration = durationVal;
@@ -3985,7 +4510,9 @@
       persistFullState();
       renderWeekStrip();
       renderDayContent();
-      renderMonthWeeks(appState.currentMonthIndex);
+      if (appState.activeMainView === 'calendar') {
+        renderCalendarQuarterView(appState.calendarViewYear);
+      }
     }
 
     // ==================== NOTIZEN ====================
@@ -4148,11 +4675,12 @@
 
       const activeWeek = getActiveWeekRecord();
       const day = getActiveDayRecord(appState.selectedDayId);
+      const displayYear = getActiveDayYear(day, activeWeek);
 
       if (appState.activeNoteTab === 'today') {
         day.todayNotes.unshift({ id: Date.now(), text });
       } else {
-        appState.generalNotes.unshift({ id: Date.now(), text, createdAt: `${day.date}${activeWeek.year}` });
+        appState.generalNotes.unshift({ id: Date.now(), text, createdAt: `${day.date}${displayYear}` });
       }
 
       input.value = '';
@@ -4196,8 +4724,16 @@
       Object.values(appState.weeksStore).forEach((week) => {
         dayOrder.forEach((k) => {
           const d = week.days[k];
+          if (!d) return;
           (d.todayNotes || []).forEach((n) => {
-            entries.push({ ...n, weekId: week.weekId, kwNumber: week.kwNumber, dayKey: k, dayLabel: d.fullDate });
+            entries.push({
+              id: n.id,
+              text: n.text,
+              weekId: week.weekId,
+              dayKey: k,
+              dateLabel: `${d.short}, ${d.date}${getActiveDayYear(d, week)}`,
+              dateKey: `${week.weekId}:${k}`
+            });
           });
         });
       });
@@ -4205,29 +4741,17 @@
     }
 
     function updateHeaderNoteBadge() {
-      const generalCount = appState.generalNotes.length;
-      const datedCount = getAllDatedNotesEntries().length;
-      const todayCount = getActiveDayRecord(appState.selectedDayId).todayNotes.length;
-
-      document.getElementById('header-note-count').textContent = generalCount;
-      document.getElementById('tab-general-badge').textContent = generalCount;
-      const tabTodayBadge = document.getElementById('tab-today-badge');
-      if (tabTodayBadge) tabTodayBadge.textContent = todayCount;
-
-      const modalGenBadge = document.getElementById('modal-general-count');
-      const modalDatBadge = document.getElementById('modal-dated-count');
-      if (modalGenBadge) modalGenBadge.textContent = generalCount;
-      if (modalDatBadge) modalDatBadge.textContent = datedCount;
+      const badge = document.getElementById('header-note-count');
+      if (badge) {
+        badge.textContent = String(appState.generalNotes.length + getAllDatedNotesEntries().length);
+      }
     }
 
-    // ==================== NOTIZ-ÜBERSICHT MODAL ====================
     function openNotesOverviewModal() {
       appState.editingModalNoteId = null;
-      populateModalDateFilterOptions();
-      updateHeaderNoteBadge();
-      switchModalNotesCategory(appState.modalNoteCategory || 'general');
       document.getElementById('notes-overview-modal').classList.remove('hidden');
       syncBodyScrollLock();
+      switchModalNotesCategory(appState.modalNoteCategory || 'general');
     }
 
     function closeNotesOverviewModal() {
@@ -4236,133 +4760,147 @@
       syncBodyScrollLock();
     }
 
-    function populateModalDateFilterOptions() {
-      const selectEl = document.getElementById('modal-date-filter');
-      if (!selectEl) return;
-      const prev = selectEl.value || 'all';
-      const activeWeek = getActiveWeekRecord();
-
-      selectEl.innerHTML = [
-        `<option value="all">Alle Daten anzeigen</option>`,
-        ...dayOrder.map((k) => {
-          const d = activeWeek.days[k];
-          return `<option value="${activeWeek.weekId}:${k}">${d.short} · ${d.date}${activeWeek.year} (KW ${activeWeek.kwNumber})</option>`;
-        })
-      ].join('');
-
-      if ([...selectEl.options].some((o) => o.value === prev)) {
-        selectEl.value = prev;
-      }
-    }
-
     function switchModalNotesCategory(category) {
       appState.modalNoteCategory = category;
       appState.editingModalNoteId = null;
+
       const btnGen = document.getElementById('modal-tab-general');
-      const btnDat = document.getElementById('modal-tab-dated');
+      const btnDated = document.getElementById('modal-tab-dated');
       const dateWrap = document.getElementById('modal-date-filter-wrap');
-      const input = document.getElementById('modal-note-input');
+      const inputEl = document.getElementById('modal-note-input');
 
       if (category === 'general') {
-        btnGen.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold bg-slate-900 text-white transition cursor-pointer flex items-center gap-1.5';
-        btnDat.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5';
+        btnGen.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold bg-white text-slate-900 shadow-2xs transition cursor-pointer flex items-center gap-1.5';
+        btnDated.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5';
         dateWrap.classList.add('hidden');
-        input.placeholder = 'Neue allgemeine Notiz speichern...';
+        inputEl.placeholder = 'Neue allgemeine Notiz hinzufügen...';
       } else {
         btnGen.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer flex items-center gap-1.5';
-        btnDat.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold bg-indigo-600 text-white transition cursor-pointer flex items-center gap-1.5';
+        btnDated.className = 'px-3 py-1.5 rounded-[3px] text-xs font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer flex items-center gap-1.5';
         dateWrap.classList.remove('hidden');
-        input.placeholder = 'Notiz zum ausgewählten Datum hinzufügen...';
+        const activeWeek = getActiveWeekRecord();
+        const activeDay = getActiveDayRecord(appState.selectedDayId);
+        inputEl.placeholder = `Notiz für ${activeDay.short}, ${activeDay.date}${getActiveDayYear(activeDay, activeWeek)} hinzufügen...`;
+        populateModalDateFilter();
       }
 
       renderNotesOverviewModalList();
+    }
+
+    function populateModalDateFilter() {
+      const select = document.getElementById('modal-date-filter');
+      if (!select) return;
+
+      const prevValue = select.value || 'all';
+      const activeWeek = getActiveWeekRecord();
+      const options = [{ value: 'all', label: 'Alle Daten anzeigen' }];
+
+      Object.values(appState.weeksStore).forEach((week) => {
+        dayOrder.forEach((k) => {
+          const d = week.days[k];
+          if (!d) return;
+          const count = (d.todayNotes || []).length;
+          if (count > 0 || (week.weekId === activeWeek.weekId && k === appState.selectedDayId)) {
+            options.push({
+              value: `${week.weekId}:${k}`,
+              label: `${d.short}, ${d.date}${getActiveDayYear(d, week)} (${count})`
+            });
+          }
+        });
+      });
+
+      select.innerHTML = options.map((opt) => `<option value="${opt.value}">${escapeHtml(opt.label)}</option>`).join('');
+      select.value = options.some((o) => o.value === prevValue) ? prevValue : 'all';
     }
 
     function renderNotesOverviewModalList() {
+      const datedEntries = getAllDatedNotesEntries();
+      document.getElementById('modal-general-count').textContent = String(appState.generalNotes.length);
+      document.getElementById('modal-dated-count').textContent = String(datedEntries.length);
+
       const listEl = document.getElementById('modal-notes-list');
+      if (!listEl) return;
 
       if (appState.modalNoteCategory === 'general') {
         if (appState.generalNotes.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Keine allgemeinen Notizen vorhanden.</p>`;
+          listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">Keine allgemeinen Notizen vorhanden.</p>`;
           return;
         }
+
         listEl.innerHTML = appState.generalNotes
-          .map((n) => {
-            if (appState.editingModalNoteId === n.id) {
+          .map((note) => {
+            if (appState.editingModalNoteId === `gen-${note.id}`) {
               return `
-                <div class="bg-white border border-indigo-400 rounded-[4px] p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <input id="modal-edit-input-${n.id}" type="text" value="${escapeHtml(n.text)}" onkeydown="if(event.key === 'Enter') saveModalEditedNote(${n.id}, null, null); if(event.key === 'Escape') cancelModalEditNote();" class="flex-1 bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500" />
-                  <div class="flex items-center justify-end gap-1.5 shrink-0">
-                    <button type="button" onclick="saveModalEditedNote(${n.id}, null, null)" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Speichern</button>
-                    <button type="button" onclick="cancelModalEditNote()" class="px-2.5 py-1.5 rounded-[4px] text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer">Abbrechen</button>
+                <div class="index-subbox p-2.5 flex items-center justify-between gap-2 text-xs">
+                  <textarea
+                    id="modal-edit-input-gen-${note.id}"
+                    rows="2"
+                    onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); saveEditedModalNote('general', ${note.id}); } if(event.key === 'Escape'){ cancelEditModalNote(); }"
+                    class="flex-1 bg-white border border-indigo-400 rounded-[4px] px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 resize-y leading-relaxed"
+                  >${escapeHtml(note.text)}</textarea>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="saveEditedModalNote('general', ${note.id})" class="px-2.5 py-1 rounded-[4px] text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Speichern</button>
+                    <button type="button" onclick="cancelEditModalNote()" class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">✕</button>
                   </div>
                 </div>
               `;
             }
 
             return `
-              <div class="index-subbox px-3.5 py-2.5 flex items-center justify-between gap-3">
-                <div class="flex items-start gap-2.5 min-w-0">
-                  <span class="text-amber-600 font-bold mt-0.5 shrink-0">▪</span>
-                  <div class="min-w-0">
-                    <p class="text-xs sm:text-sm font-medium text-slate-900 whitespace-pre-line break-words">${escapeHtml(n.text)}</p>
-                    <span class="text-[11px] text-slate-400">Allgemein · ${escapeHtml(n.createdAt || '2026')}</span>
-                  </div>
+              <div class="index-subbox px-3 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+                <div onclick="startEditModalNote('general', ${note.id})" class="flex items-start gap-2 min-w-0 flex-1 cursor-text">
+                  <span class="text-slate-400 font-bold mt-0.5 shrink-0 select-none">–</span>
+                  <span class="text-slate-800 whitespace-pre-line break-words leading-relaxed">${escapeHtml(note.text)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="startModalEditNote(${n.id})" class="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Notiz bearbeiten">${EDIT_ICON_SVG}</button>
-                  <button type="button" onclick="deleteGeneralNoteFromModal(${n.id})" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Notiz löschen">${TRASH_ICON_SVG}</button>
+                  ${note.createdAt ? `<span class="text-[11px] text-slate-400 mr-1.5 hidden sm:inline mt-0.5">${escapeHtml(note.createdAt)}</span>` : ''}
+                  <button type="button" onclick="startEditModalNote('general', ${note.id})" class="text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Bearbeiten">${EDIT_ICON_SVG}</button>
+                  <button type="button" onclick="deleteNote(${note.id})" class="text-slate-500 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Löschen">${TRASH_ICON_SVG}</button>
                 </div>
               </div>
             `;
           })
           .join('');
       } else {
-        const filterVal = document.getElementById('modal-date-filter').value;
-        const collected = getAllDatedNotesEntries().filter((item) => {
-          if (filterVal === 'all') return true;
-          return `${item.weekId}:${item.dayKey}` === filterVal;
-        });
+        const filterVal = document.getElementById('modal-date-filter')?.value || 'all';
+        const filtered = filterVal === 'all' ? datedEntries : datedEntries.filter((e) => e.dateKey === filterVal);
 
-        if (collected.length === 0) {
-          listEl.innerHTML = `<p class="text-xs text-slate-400 py-4 text-center">Keine datumsbezogenen Notizen für diese Auswahl vorhanden.</p>`;
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<p class="text-xs text-slate-400 italic py-4 text-center">Keine datierten Notizen für diese Auswahl vorhanden.</p>`;
           return;
         }
 
-        listEl.innerHTML = collected
-          .map((item) => {
-            if (appState.editingModalNoteId === item.id) {
+        listEl.innerHTML = filtered
+          .map((entry) => {
+            const editKey = `dated-${entry.weekId}-${entry.dayKey}-${entry.id}`;
+            if (appState.editingModalNoteId === editKey) {
               return `
-                <div class="bg-white border border-indigo-400 rounded-[4px] p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                  <input id="modal-edit-input-${item.id}" type="text" value="${escapeHtml(item.text)}" onkeydown="if(event.key === 'Enter') saveModalEditedNote(${item.id}, '${item.weekId}', '${item.dayKey}'); if(event.key === 'Escape') cancelModalEditNote();" class="flex-1 bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500" />
-                  <div class="flex items-center justify-end gap-1.5 shrink-0">
-                    <button type="button" onclick="saveModalEditedNote(${item.id}, '${item.weekId}', '${item.dayKey}')" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Speichern</button>
-                    <button type="button" onclick="cancelModalEditNote()" class="px-2.5 py-1.5 rounded-[4px] text-xs font-medium bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 cursor-pointer">Abbrechen</button>
+                <div class="index-subbox p-2.5 flex items-center justify-between gap-2 text-xs">
+                  <textarea
+                    id="modal-edit-input-${editKey}"
+                    rows="2"
+                    onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); saveEditedModalNote('dated', ${entry.id}, '${entry.weekId}', '${entry.dayKey}'); } if(event.key === 'Escape'){ cancelEditModalNote(); }"
+                    class="flex-1 bg-white border border-indigo-400 rounded-[4px] px-2.5 py-1 text-xs text-slate-900 focus:outline-none focus:border-indigo-600 resize-y leading-relaxed"
+                  >${escapeHtml(entry.text)}</textarea>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="saveEditedModalNote('dated', ${entry.id}, '${entry.weekId}', '${entry.dayKey}')" class="px-2.5 py-1 rounded-[4px] text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Speichern</button>
+                    <button type="button" onclick="cancelEditModalNote()" class="px-2 py-1 rounded-[4px] text-[11px] font-medium bg-slate-200 hover:bg-slate-300 text-slate-700 cursor-pointer">✕</button>
                   </div>
                 </div>
               `;
             }
 
             return `
-              <div class="index-subbox px-3.5 py-2.5 flex items-center justify-between gap-3">
-                <div class="flex items-start gap-2.5 min-w-0">
-                  <span class="text-indigo-600 font-bold mt-0.5 shrink-0">▪</span>
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2 mb-0.5">
-                      <button
-                        type="button"
-                        onclick="jumpToDayFromNotesModal('${item.weekId}', '${item.dayKey}')"
-                        class="text-[11px] font-bold px-2 py-0.2 rounded-[3px] bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
-                      >
-                        ${escapeHtml(item.dayLabel)} · KW ${item.kwNumber} ↗
-                      </button>
-                    </div>
-                    <p class="text-xs sm:text-sm font-medium text-slate-900 whitespace-pre-line break-words">${escapeHtml(item.text)}</p>
-                  </div>
+              <div class="index-subbox px-3 py-2.5 flex items-start justify-between gap-3 text-xs sm:text-sm">
+                <div class="flex flex-wrap items-start gap-2 min-w-0 flex-1">
+                  <span class="px-2 py-0.5 rounded-[3px] text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0 mt-0.5">
+                    ${escapeHtml(entry.dateLabel)}
+                  </span>
+                  <span onclick="startEditModalNote('dated', ${entry.id}, '${entry.weekId}', '${entry.dayKey}')" class="text-slate-800 whitespace-pre-line break-words leading-relaxed cursor-text">${escapeHtml(entry.text)}</span>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button type="button" onclick="startModalEditNote(${item.id})" class="text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Notiz bearbeiten">${EDIT_ICON_SVG}</button>
-                  <button type="button" onclick="deleteNote(${item.id}, '${item.weekId}', '${item.dayKey}')" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Notiz löschen">${TRASH_ICON_SVG}</button>
+                  <button type="button" onclick="startEditModalNote('dated', ${entry.id}, '${entry.weekId}', '${entry.dayKey}')" class="text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Bearbeiten">${EDIT_ICON_SVG}</button>
+                  <button type="button" onclick="deleteNote(${entry.id}, '${entry.weekId}', '${entry.dayKey}')" class="text-slate-500 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-[3px] cursor-pointer transition" title="Löschen">${TRASH_ICON_SVG}</button>
                 </div>
               </div>
             `;
@@ -4371,32 +4909,33 @@
       }
     }
 
-    function startModalEditNote(noteId) {
-      appState.editingModalNoteId = noteId;
+    function startEditModalNote(category, noteId, weekId = '', dayKey = '') {
+      appState.editingModalNoteId = category === 'general' ? `gen-${noteId}` : `dated-${weekId}-${dayKey}-${noteId}`;
       renderNotesOverviewModalList();
-      const inputEl = document.getElementById(`modal-edit-input-${noteId}`);
+      const inputEl = document.getElementById(`modal-edit-input-${appState.editingModalNoteId}`);
       if (inputEl) {
         inputEl.focus();
         inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
       }
     }
 
-    function cancelModalEditNote() {
+    function cancelEditModalNote() {
       appState.editingModalNoteId = null;
       renderNotesOverviewModalList();
     }
 
-    function saveModalEditedNote(noteId, weekId, dayKey) {
-      const inputEl = document.getElementById(`modal-edit-input-${noteId}`);
+    function saveEditedModalNote(category, noteId, weekId = '', dayKey = '') {
+      const key = category === 'general' ? `gen-${noteId}` : `dated-${weekId}-${dayKey}-${noteId}`;
+      const inputEl = document.getElementById(`modal-edit-input-${key}`);
       if (!inputEl) return;
       const updated = inputEl.value.trim();
       if (!updated) return;
 
-      if (weekId && dayKey && appState.weeksStore[weekId]) {
-        const target = appState.weeksStore[weekId].days[dayKey].todayNotes.find((n) => n.id === noteId);
-        if (target) target.text = updated;
-      } else {
+      if (category === 'general') {
         const target = appState.generalNotes.find((n) => n.id === noteId);
+        if (target) target.text = updated;
+      } else if (appState.weeksStore[weekId]?.days[dayKey]) {
+        const target = appState.weeksStore[weekId].days[dayKey].todayNotes.find((n) => n.id === noteId);
         if (target) target.text = updated;
       }
 
@@ -4411,18 +4950,15 @@
       const text = input.value.trim();
       if (!text) return;
 
+      const activeWeek = getActiveWeekRecord();
+      const day = getActiveDayRecord(appState.selectedDayId);
+      const displayYear = getActiveDayYear(day, activeWeek);
+
       if (appState.modalNoteCategory === 'general') {
-        const activeWeek = getActiveWeekRecord();
-        const currentDay = getActiveDayRecord(appState.selectedDayId);
-        appState.generalNotes.unshift({ id: Date.now(), text, createdAt: `${currentDay.date}${activeWeek.year}` });
+        appState.generalNotes.unshift({ id: Date.now(), text, createdAt: `${day.date}${displayYear}` });
       } else {
-        const filterVal = document.getElementById('modal-date-filter').value;
-        if (filterVal !== 'all' && filterVal.includes(':')) {
-          const [wId, dKey] = filterVal.split(':');
-          appState.weeksStore[wId].days[dKey].todayNotes.unshift({ id: Date.now(), text });
-        } else {
-          getActiveDayRecord(appState.selectedDayId).todayNotes.unshift({ id: Date.now(), text });
-        }
+        day.todayNotes.unshift({ id: Date.now(), text });
+        populateModalDateFilter();
       }
 
       input.value = '';
@@ -4430,24 +4966,6 @@
       updateHeaderNoteBadge();
       renderNotes();
       renderNotesOverviewModalList();
-    }
-
-    function deleteGeneralNoteFromModal(noteId) {
-      appState.generalNotes = appState.generalNotes.filter((n) => n.id !== noteId);
-      persistFullState();
-      updateHeaderNoteBadge();
-      renderNotes();
-      renderNotesOverviewModalList();
-    }
-
-    function jumpToDayFromNotesModal(weekId, dayKey) {
-      closeNotesOverviewModal();
-      if (appState.weeksStore[weekId]) {
-        appState.activeWeekId = weekId;
-        appState.currentMonthIndex = appState.weeksStore[weekId].monthIndex;
-        renderMonthWeeks(appState.currentMonthIndex);
-      }
-      selectDay(dayKey, true);
     }
 
     // ==================== FAZIT VOM TAG ====================
@@ -4468,8 +4986,8 @@
       }
       document.getElementById('reflection-composer-trigger-row').classList.add('hidden');
       document.getElementById('reflection-composer-form').classList.remove('hidden');
-      const input = document.getElementById('reflection-input');
-      if (input) input.focus();
+      const textarea = document.getElementById('reflection-input');
+      if (textarea) textarea.focus();
       renderReflection();
     }
 
@@ -4480,19 +4998,16 @@
 
     function renderReflection() {
       const day = getActiveDayRecord(appState.selectedDayId);
-      const refState = day.reflection;
-
-      const headerBadgeEl = document.getElementById('reflection-header-badge');
-      if (headerBadgeEl) {
-        headerBadgeEl.textContent = String(refState.entries.length);
+      const ref = day.reflection;
+      const textarea = document.getElementById('reflection-input');
+      if (textarea && document.activeElement !== textarea) {
+        textarea.value = ref.draft || '';
       }
 
-      const inputEl = document.getElementById('reflection-input');
-      if (inputEl) {
-        inputEl.value = refState.draft || '';
+      const headerBadge = document.getElementById('reflection-header-badge');
+      if (headerBadge) {
+        headerBadge.textContent = String(ref.entries.length);
       }
-
-      syncEmojiHighlights(refState.draft || '');
 
       const bodyEl = document.getElementById('reflection-body');
       const listContainerEl = document.getElementById('reflection-list-container');
@@ -4501,28 +5016,27 @@
 
       const isPanelCollapsed = bodyEl ? bodyEl.classList.contains('hidden') : true;
 
-      if (isPanelCollapsed || refState.entries.length === 0) {
+      if (isPanelCollapsed || ref.entries.length === 0) {
         if (listContainerEl) listContainerEl.classList.add('hidden');
         if (listEl) listEl.innerHTML = '';
         return;
       }
 
       if (listContainerEl) listContainerEl.classList.remove('hidden');
-
       if (countBadgeEl) {
-        countBadgeEl.textContent = `${refState.entries.length} ${refState.entries.length === 1 ? 'Eintrag' : 'Einträge'}`;
+        countBadgeEl.textContent = `${ref.entries.length} ${ref.entries.length === 1 ? 'Eintrag' : 'Einträge'}`;
       }
 
-      listEl.innerHTML = refState.entries
+      listEl.innerHTML = ref.entries
         .map((entry) => {
           if (appState.editingReflectionId === entry.id) {
             return `
-              <div class="paper-note-sheet py-2.5 px-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 text-xs sm:text-sm">
+              <div class="paper-note-sheet py-2.5 px-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 text-xs sm:text-sm">
                 <textarea
                   id="edit-reflection-input-${entry.id}"
                   rows="2"
                   onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); saveEditedReflectionEntry('${entry.id}'); } if(event.key === 'Escape'){ cancelEditReflectionEntry(); }"
-                  class="flex-1 bg-white/90 border border-indigo-400 rounded-[4px] px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-600 resize-y leading-relaxed"
+                  class="flex-1 bg-white/90 border border-emerald-500 rounded-[4px] px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-emerald-600 resize-y leading-relaxed"
                 >${escapeHtml(entry.text)}</textarea>
                 <div class="flex items-center justify-end gap-1.5 shrink-0">
                   <button type="button" onclick="saveEditedReflectionEntry('${entry.id}')" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">Speichern</button>
@@ -4534,13 +5048,9 @@
 
           return `
             <div class="paper-note-sheet py-2 px-1 flex items-start justify-between gap-3 text-xs sm:text-sm hover:bg-white/35 transition">
-              <div
-                onclick="startEditReflectionEntry('${entry.id}')"
-                title="Klicken zum Bearbeiten"
-                class="flex items-start gap-2.5 min-w-0 flex-1 cursor-text"
-              >
-                <span class="text-emerald-700 font-bold mt-0.5 shrink-0 select-none">•</span>
-                <p class="text-slate-900 font-normal whitespace-pre-line break-words leading-relaxed">${escapeHtml(entry.text)}</p>
+              <div onclick="startEditReflectionEntry('${entry.id}')" title="Klicken zum Bearbeiten" class="flex items-start gap-2 min-w-0 flex-1 cursor-text">
+                <span class="text-slate-500 font-bold mt-0.5 shrink-0 select-none">–</span>
+                <span class="text-slate-900 font-normal whitespace-pre-line break-words leading-relaxed">${escapeHtml(entry.text)}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${entry.time ? `<span class="text-[11px] text-slate-500 hidden sm:inline mr-1.5 mt-0.5">${escapeHtml(entry.time)}</span>` : ''}
@@ -4553,64 +5063,48 @@
         .join('');
     }
 
-    function syncEmojiHighlights(textVal) {
-      document.querySelectorAll('.emoji-btn').forEach((btn) => {
-        const emoji = btn.getAttribute('data-emoji');
-        const active = (textVal || '').includes(emoji);
-        btn.classList.toggle('bg-white', true);
-        btn.classList.toggle('ring-1', active);
-        btn.classList.toggle('ring-emerald-600', active);
-        btn.classList.toggle('font-bold', active);
-      });
-    }
-
-    function insertReflectionEmoji(emoji) {
-      const day = getActiveDayRecord(appState.selectedDayId);
-      const inputEl = document.getElementById('reflection-input');
-      if (!inputEl) return;
-
-      const currentVal = inputEl.value || '';
-      const start = typeof inputEl.selectionStart === 'number' ? inputEl.selectionStart : currentVal.length;
-      const end = typeof inputEl.selectionEnd === 'number' ? inputEl.selectionEnd : currentVal.length;
-
-      const updated = currentVal.slice(0, start) + emoji + currentVal.slice(end);
-      inputEl.value = updated;
-      day.reflection.draft = updated;
-
-      inputEl.focus();
-      const nextPos = start + emoji.length;
-      inputEl.setSelectionRange(nextPos, nextPos);
-      syncEmojiHighlights(updated);
-    }
-
     function saveReflectionDraft(val) {
       const day = getActiveDayRecord(appState.selectedDayId);
       day.reflection.draft = val;
-      syncEmojiHighlights(val);
+      persistFullState();
+    }
+
+    function insertReflectionEmoji(emoji) {
+      const textarea = document.getElementById('reflection-input');
+      if (!textarea) return;
+
+      const start = textarea.selectionStart ?? textarea.value.length;
+      const end = textarea.selectionEnd ?? textarea.value.length;
+      const before = textarea.value.slice(0, start);
+      const after = textarea.value.slice(end);
+      const needsSpaceAfter = after.length > 0 && !after.startsWith(' ') ? ' ' : '';
+      const inserted = `${emoji}${needsSpaceAfter}`;
+
+      textarea.value = before + inserted + after;
+      const newCursor = start + inserted.length;
+      textarea.focus();
+      textarea.setSelectionRange(newCursor, newCursor);
+      saveReflectionDraft(textarea.value);
     }
 
     function addReflectionEntry() {
+      const textarea = document.getElementById('reflection-input');
+      const text = textarea.value.trim();
+      if (!text) return;
+
       const day = getActiveDayRecord(appState.selectedDayId);
-      const inputEl = document.getElementById('reflection-input');
-      if (!inputEl) return;
-
-      const textToSave = inputEl.value.trim();
-      if (!textToSave) return;
-
       const now = new Date();
       const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
-      day.reflection.entries.push({
-        id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        text: textToSave,
+      day.reflection.entries.unshift({
+        id: 'ref-' + Date.now(),
+        text,
         time: timeStr
       });
-
       day.reflection.draft = '';
-      inputEl.value = '';
-      appState.editingReflectionId = null;
-
+      textarea.value = '';
       closeReflectionComposer();
+
       persistFullState();
       renderReflection();
     }
@@ -4631,13 +5125,12 @@
     }
 
     function saveEditedReflectionEntry(entryId) {
-      const day = getActiveDayRecord(appState.selectedDayId);
       const inputEl = document.getElementById(`edit-reflection-input-${entryId}`);
       if (!inputEl) return;
-
       const updated = inputEl.value.trim();
       if (!updated) return;
 
+      const day = getActiveDayRecord(appState.selectedDayId);
       const target = day.reflection.entries.find((e) => e.id === entryId);
       if (target) target.text = updated;
 
@@ -4649,182 +5142,35 @@
     function deleteReflectionEntry(entryId) {
       const day = getActiveDayRecord(appState.selectedDayId);
       day.reflection.entries = day.reflection.entries.filter((e) => e.id !== entryId);
-      if (appState.editingReflectionId === entryId) {
-        appState.editingReflectionId = null;
-      }
+      if (appState.editingReflectionId === entryId) appState.editingReflectionId = null;
       persistFullState();
       renderReflection();
     }
 
-    // ==================== KALENDER ====================
-    function renderCalendarMonths() {
-      const grid = document.getElementById('calendar-months-grid');
-      grid.innerHTML = monthNames
-        .map((name, idx) => {
-          const isCurrent = idx === appState.currentMonthIndex;
-          return `
-            <button
-              type="button"
-              onclick="selectCalendarMonth(${idx})"
-              class="rounded-[4px] p-3 border text-left transition cursor-pointer
-              ${isCurrent
-                ? 'bg-indigo-50/70 ring-1 ring-indigo-600 border-indigo-600'
-                : 'bg-white hover:bg-slate-50 border-slate-300'}"
-            >
-              <div class="flex items-center justify-between mb-1.5">
-                <span class="text-xs font-bold text-slate-900">${name}</span>
-                ${isCurrent ? '<span class="text-[10px] font-bold px-1.5 py-0.2 rounded-[2px] bg-indigo-600 text-white">Aktiv</span>' : ''}
-              </div>
-              <div class="grid grid-cols-7 gap-1 opacity-75 mt-2">
-                ${Array.from({ length: 14 })
-                  .map((_, i) => `<span class="h-1.5 rounded-[1px] ${i % 3 === 0 ? 'bg-indigo-600' : 'bg-slate-200'}"></span>`)
-                  .join('')}
-              </div>
-            </button>
-          `;
-        })
-        .join('');
-
-      document.getElementById('cal-2027-months').innerHTML = monthNames
-        .map((m) => `<div class="bg-white border border-slate-200 rounded-[4px] py-1.5 px-2 text-center text-[11px] font-medium text-slate-600">${m}</div>`)
-        .join('');
-    }
-
-    function selectCalendarMonth(monthIdx) {
-      appState.currentMonthIndex = monthIdx;
-      persistFullState();
-      renderCalendarMonths();
-      renderMonthWeeks(monthIdx);
-    }
-
-    function renderMonthWeeks(monthIdx) {
-      const container = document.getElementById('month-weeks-container');
-      const titleEl = document.getElementById('month-detail-title');
-      if (!container || !titleEl) return;
-
-      titleEl.textContent = `Monatsansicht – ${monthNames[monthIdx]} 2026`;
-      const monthWeeks = ensureMonthWeeksInStore(2026, monthIdx);
-
-      container.innerHTML = monthWeeks
-        .map((weekRec) => {
-          const isCurrentActiveWeek = weekRec.weekId === appState.activeWeekId;
-          const firstDay = weekRec.days.mo;
-          const lastDay = weekRec.days.so;
-
-          const dayCellsHtml = dayOrder
-            .map((key) => {
-              const d = weekRec.days[key];
-              const isSelectedCell = isCurrentActiveWeek && key === appState.selectedDayId;
-              const isActualToday = weekRec.weekId === CURRENT_WEEK_ID && key === CURRENT_TODAY_DAY_ID;
-
-              const tasks = d.blocks.flatMap((b) => b.tasks);
-              const doneCount = tasks.filter((t) => t.done).length;
-              const allDone = tasks.length > 0 && doneCount === tasks.length;
-
-              return `
-                <button
-                  type="button"
-                  onclick="selectDayFromCalendar('${weekRec.weekId}', '${key}')"
-                  class="rounded-[4px] px-2 py-2 border text-left transition cursor-pointer flex flex-col justify-between min-h-[60px]
-                  ${isSelectedCell
-                    ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm'
-                    : isActualToday
-                      ? 'bg-amber-50/90 hover:bg-amber-100/70 border-amber-400 text-slate-900'
-                      : 'bg-white hover:bg-indigo-50/70 border-slate-300 text-slate-900'}"
-                >
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-[11px] font-bold ${isSelectedCell ? 'text-white' : 'text-slate-800'}">${d.short}</span>
-                    ${isActualToday && !isSelectedCell ? '<span class="text-[9px] font-bold px-1 rounded-[2px] bg-amber-200 text-amber-900">Heute</span>' : ''}
-                    ${allDone ? `<span class="text-[10px] font-bold ${isSelectedCell ? 'text-emerald-200' : 'text-emerald-600'}">✓</span>` : ''}
-                  </div>
-                  <div class="text-[11px] font-medium mt-1 ${isSelectedCell ? 'text-indigo-100' : 'text-slate-500'}">
-                    ${d.date}
-                  </div>
-                </button>
-              `;
-            })
-            .join('');
-
-          return `
-            <div class="rounded-[4px] border ${isCurrentActiveWeek ? 'border-indigo-400 bg-indigo-50/35' : 'border-slate-200 bg-slate-50/70'} p-3">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold text-slate-900">${weekRec.label}</span>
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-[3px] bg-white border border-slate-300 text-slate-700">
-                    KW ${weekRec.kwNumber} · ${firstDay.date} – ${lastDay.date}
-                  </span>
-                  ${isCurrentActiveWeek ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-[2px] bg-indigo-600 text-white">Geladen</span>' : ''}
-                </div>
-                <span class="text-[11px] text-slate-500">Mo – So</span>
-              </div>
-              <div class="grid grid-cols-7 gap-1.5">
-                ${dayCellsHtml}
-              </div>
-            </div>
-          `;
-        })
-        .join('');
-    }
-
-    function selectDayFromCalendar(weekId, dayKey) {
-      appState.activeWeekId = weekId;
-      if (appState.weeksStore[weekId]) {
-        appState.currentMonthIndex = appState.weeksStore[weekId].monthIndex;
+    // ==================== LOCKED-IN MODAL & MINIMIEREN-OVERLAY ====================
+    function syncMinimizeButtonState() {
+      const btn = document.getElementById('btn-locked-in-minimize');
+      if (!btn) return;
+      if (hasTimerStarted) {
+        btn.disabled = false;
+        btn.title = 'Fokus-Fenster minimieren und Timer auf der Aufgabenkarte anzeigen';
+        btn.className = 'py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 cursor-pointer transition';
+      } else {
+        btn.disabled = true;
+        btn.title = 'Starte zuerst den Fokus-Timer, um das Fenster zu minimieren';
+        btn.className = 'py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 border border-slate-300 text-slate-400 opacity-55 cursor-not-allowed transition';
       }
-      persistFullState();
-      renderCalendarMonths();
-      selectDay(dayKey, true);
     }
 
-    function toggleAccordion(bodyId, arrowId) {
-      const body = document.getElementById(bodyId);
-      const arrow = document.getElementById(arrowId);
-      const hidden = body.classList.toggle('hidden');
-      arrow.textContent = hidden ? '▼' : '▲';
-    }
+    function syncBodyScrollLock() {
+      const isAnyModalVisible =
+        !document.getElementById('settings-modal').classList.contains('hidden') ||
+        !document.getElementById('notes-overview-modal').classList.contains('hidden') ||
+        !document.getElementById('locked-in-modal').classList.contains('hidden') ||
+        !document.getElementById('json-modal').classList.contains('hidden') ||
+        !document.getElementById('card-editor-modal').classList.contains('hidden');
 
-    function selectArchiveYear(year) {
-      document.getElementById('archive-year-info').textContent =
-        `Archiv ${year} geladen: Alle 52 Wochenpläne, Reflexionen und abgeschlossenen Aufgaben aus ${year} stehen schreibgeschützt bereit.`;
-    }
-
-    // ==================== LOCKED IN MODAL & MINIMIEREN-FLOW ====================
-    function syncLockedInModalUi() {
-      const displayEl = document.getElementById('focus-timer-display');
-      if (displayEl) {
-        displayEl.textContent = formatHMS(timerSeconds);
-      }
-
-      const toggleBtn = document.getElementById('btn-timer-toggle');
-      if (toggleBtn) {
-        if (isTimerRunning) {
-          toggleBtn.textContent = '⏸ Pause';
-        } else if (hasTimerStarted) {
-          toggleBtn.textContent = '▶ Fokus fortsetzen';
-        } else {
-          toggleBtn.textContent = '▶ Fokus starten';
-        }
-      }
-
-      const minBtn = document.getElementById('btn-locked-in-minimize');
-      if (minBtn) {
-        if (hasTimerStarted) {
-          minBtn.disabled = false;
-          minBtn.title = 'Pop-up minimieren und Timer auf der Karte weiterlaufen lassen';
-          minBtn.className = 'py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition cursor-pointer';
-        } else {
-          minBtn.disabled = true;
-          minBtn.title = 'Starte zuerst den Fokus-Timer, um das Fenster zu minimieren';
-          minBtn.className = 'py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 border border-slate-300 text-slate-400 opacity-55 cursor-not-allowed transition';
-        }
-      }
-
-      if (activeLockedTask) {
-        const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
-        if (overlayTimerEl) {
-          overlayTimerEl.textContent = formatHMS(timerSeconds);
-        }
-      }
+      document.body.style.overflow = isAnyModalVisible ? 'hidden' : '';
     }
 
     function openLockedInModal(blockId, taskId) {
@@ -4832,52 +5178,44 @@
       const day = getActiveDayRecord(appState.selectedDayId);
       const block = day.blocks.find((b) => b.id === blockId);
       if (!block) return;
+
       const task = block.tasks.find((t) => t.id === taskId);
       if (!task) return;
 
-      const isSameRunningSession =
-        Boolean(activeLockedTask) &&
-        activeLockedTask.weekId === activeWeek.weekId &&
-        activeLockedTask.dayKey === day.id &&
-        activeLockedTask.blockId === blockId &&
-        activeLockedTask.taskId === taskId;
+      const allocInfo = getTaskAllocatedDurationInfo(task);
 
-      if (!isSameRunningSession) {
-        pauseFocusTimer();
-        const alloc = getTaskAllocatedDurationInfo(task);
-        activeLockedTask = {
-          weekId: activeWeek.weekId,
-          dayKey: day.id,
-          blockId,
-          taskId,
-          blockTitle: block.title,
-          taskLabel: task.label,
-          allocatedSeconds: alloc.seconds,
-          allocatedLabel: alloc.label
-        };
-        timerSeconds = alloc.seconds;
-        hasTimerStarted = false;
-        isLockedInMinimized = false;
-        document.getElementById('locked-in-note').value = '';
-      } else {
-        isLockedInMinimized = false;
-      }
+      activeLockedTask = {
+        weekId: activeWeek.weekId,
+        dayKey: appState.selectedDayId,
+        blockId,
+        taskId,
+        taskLabel: task.label,
+        allocatedSeconds: allocInfo.seconds,
+        allocatedLabel: allocInfo.label
+      };
+      isLockedInMinimized = false;
 
       document.getElementById('locked-in-task-title').textContent = task.label;
-      document.getElementById('locked-in-task-meta').textContent = `${day.fullDate} · ${block.title}`;
+      document.getElementById('locked-in-task-meta').textContent = `${block.title} · ${day.fullDate}`;
       const allocBadge = document.getElementById('locked-in-allocated-badge');
       if (allocBadge) {
-        allocBadge.textContent = activeLockedTask.allocatedLabel;
+        allocBadge.textContent = allocInfo.label;
       }
+      document.getElementById('locked-in-note').value = '';
 
-      syncLockedInModalUi();
-      renderDayContent();
+      pauseFocusTimer();
+      timerSeconds = allocInfo.seconds;
+      hasTimerStarted = false;
+      updateTimerDisplay();
+      syncMinimizeButtonState();
+
       document.getElementById('locked-in-modal').classList.remove('hidden');
       syncBodyScrollLock();
+      renderDayContent();
     }
 
     function minimizeLockedInModal() {
-      if (!hasTimerStarted || !activeLockedTask) return;
+      if (!activeLockedTask || !hasTimerStarted) return;
       isLockedInMinimized = true;
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
@@ -4887,21 +5225,12 @@
     function reopenMinimizedLockedInModal(event) {
       if (event) event.stopPropagation();
       if (!activeLockedTask) return;
-
       isLockedInMinimized = false;
-      document.getElementById('locked-in-task-title').textContent = activeLockedTask.taskLabel;
-      const targetWeek = appState.weeksStore[activeLockedTask.weekId] || getActiveWeekRecord();
-      const targetDay = targetWeek.days[activeLockedTask.dayKey] || getActiveDayRecord(appState.selectedDayId);
-      document.getElementById('locked-in-task-meta').textContent = `${targetDay.fullDate} · ${activeLockedTask.blockTitle}`;
-      const allocBadge = document.getElementById('locked-in-allocated-badge');
-      if (allocBadge) {
-        allocBadge.textContent = activeLockedTask.allocatedLabel;
-      }
-
-      syncLockedInModalUi();
-      renderDayContent();
+      updateTimerDisplay();
+      syncMinimizeButtonState();
       document.getElementById('locked-in-modal').classList.remove('hidden');
       syncBodyScrollLock();
+      renderDayContent();
     }
 
     function closeLockedInModal() {
@@ -4914,115 +5243,367 @@
       renderDayContent();
     }
 
+    function completeLockedInTask() {
+      if (activeLockedTask) {
+        const { weekId, dayKey, blockId, taskId } = activeLockedTask;
+        const targetDay = appState.weeksStore[weekId]?.days[dayKey] || getActiveDayRecord(appState.selectedDayId);
+        const block = targetDay.blocks.find((b) => b.id === blockId);
+        const task = block ? block.tasks.find((t) => t.id === taskId) : null;
+        if (task) {
+          task.done = true;
+          targetDay.planned = true;
+        }
+        persistFullState();
+        renderWeekStrip();
+      }
+      closeLockedInModal();
+    }
+
+    function updateTimerDisplay() {
+      const formatted = formatHMS(timerSeconds);
+      const modalDisplay = document.getElementById('focus-timer-display');
+      if (modalDisplay) {
+        modalDisplay.textContent = formatted;
+      }
+      if (activeLockedTask) {
+        const cardOverlayDisplay = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
+        if (cardOverlayDisplay) {
+          cardOverlayDisplay.textContent = formatted;
+        }
+      }
+    }
+
     function toggleFocusTimer(event) {
       if (event) event.stopPropagation();
       if (isTimerRunning) {
         pauseFocusTimer();
-        syncLockedInModalUi();
-        if (isLockedInMinimized) {
-          renderDayContent();
-        }
       } else {
-        if (timerSeconds <= 0 && activeLockedTask) {
-          timerSeconds = activeLockedTask.allocatedSeconds || DEFAULT_LOCKED_IN_SECONDS;
-        }
-        hasTimerStarted = true;
         isTimerRunning = true;
-        syncLockedInModalUi();
-        if (isLockedInMinimized) {
-          renderDayContent();
+        hasTimerStarted = true;
+        syncMinimizeButtonState();
+
+        const modalBtn = document.getElementById('btn-timer-toggle');
+        if (modalBtn) {
+          modalBtn.textContent = '⏸ Pause';
         }
+
         timerInterval = setInterval(() => {
           if (timerSeconds > 0) {
             timerSeconds--;
-            syncLockedInModalUi();
+            updateTimerDisplay();
           } else {
             pauseFocusTimer();
-            syncLockedInModalUi();
-            if (isLockedInMinimized) {
-              renderDayContent();
-            }
           }
         }, 1000);
+
+        if (isLockedInMinimized) {
+          renderDayContent();
+        }
       }
     }
 
     function pauseFocusTimer() {
       isTimerRunning = false;
       clearInterval(timerInterval);
-      timerInterval = null;
+      const btn = document.getElementById('btn-timer-toggle');
+      if (btn) {
+        btn.textContent = hasTimerStarted ? '▶ Fortsetzen' : '▶ Fokus starten';
+      }
+      if (isLockedInMinimized) {
+        renderDayContent();
+      }
     }
 
     function resetFocusTimer() {
       pauseFocusTimer();
+      timerSeconds = activeLockedTask && activeLockedTask.allocatedSeconds
+        ? activeLockedTask.allocatedSeconds
+        : DEFAULT_LOCKED_IN_SECONDS;
       hasTimerStarted = false;
-      timerSeconds = activeLockedTask ? activeLockedTask.allocatedSeconds : DEFAULT_LOCKED_IN_SECONDS;
-      syncLockedInModalUi();
+      syncMinimizeButtonState();
+      updateTimerDisplay();
     }
 
-    function completeLockedInTask() {
-      if (activeLockedTask) {
-        const { weekId, dayKey, blockId, taskId } = activeLockedTask;
-        const targetWeek = appState.weeksStore[weekId] || getActiveWeekRecord();
-        const day = targetWeek.days[dayKey] || getActiveDayRecord(appState.selectedDayId);
-        const block = day.blocks.find((b) => b.id === blockId);
-        const task = block ? block.tasks.find((t) => t.id === taskId) : null;
-        if (task) task.done = true;
-
-        const noteText = document.getElementById('locked-in-note').value.trim();
-        if (noteText) {
-          day.todayNotes.unshift({ id: Date.now(), text: `Fokus-Notiz (${task ? task.label : ''}): ${noteText}` });
-        }
-        day.planned = true;
-        persistFullState();
-        updateHeaderNoteBadge();
+    // ==================== QUARTALS- & JAHRESKALENDER (4 × 3) ====================
+    function selectCalendarYear(year) {
+      appState.calendarViewYear = Number(year);
+      if (year === 2025) {
+        appState.isCalendarArchiveOpen = true;
+      } else {
+        appState.isCalendarArchiveOpen = false;
       }
-      closeLockedInModal();
+      persistFullState();
       renderWeekStrip();
-      renderDayContent();
-      renderMonthWeeks(appState.currentMonthIndex);
+      renderCalendarQuarterView(appState.calendarViewYear);
     }
 
-    // ==================== THEMES, POPOVERS & JSON ====================
-    function togglePopover(id) {
-      const el = document.getElementById(id);
-      const isHidden = el.classList.contains('hidden');
-      document.getElementById('popover-bell').classList.add('hidden');
-      if (isHidden) el.classList.remove('hidden');
-    }
-
-    document.addEventListener('click', (event) => {
-      const bellBtn = document.getElementById('btn-bell');
-      const bellPop = document.getElementById('popover-bell');
-      if (!bellBtn.contains(event.target) && !bellPop.contains(event.target)) {
-        bellPop.classList.add('hidden');
+    function toggleCalendarArchiveDrawer() {
+      if (appState.calendarViewYear === 2025) {
+        selectCalendarYear(2026);
+        return;
       }
-    });
+      appState.isCalendarArchiveOpen = !appState.isCalendarArchiveOpen;
+      renderCalendarYearControls();
+    }
 
-    function setTheme(themeName) {
-      document.body.setAttribute('data-theme', themeName);
-      ['indigo-pro', 'emerald-focus', 'graphite-mono'].forEach((t) => {
-        document.getElementById(`check-${t}`).classList.toggle('hidden', t !== themeName);
+    function renderCalendarYearControls() {
+      const selectedYear = appState.calendarViewYear;
+      const headingEl = document.getElementById('calendar-year-heading');
+      if (headingEl) {
+        headingEl.textContent = selectedYear === 2025
+          ? `Kalender – ${selectedYear} (Archiv)`
+          : `Kalender – ${selectedYear}`;
+      }
+
+      const todayNow = getTodayDateParts();
+      const todayTextEl = document.getElementById('calendar-today-text');
+      if (todayTextEl) {
+        const dd = String(todayNow.day).padStart(2, '0');
+        const mm = String(todayNow.monthIndex + 1).padStart(2, '0');
+        todayTextEl.textContent = `${dd}.${mm}.${todayNow.year}`;
+      }
+
+      const btn2026 = document.getElementById('cal-year-btn-2026');
+      const btn2027 = document.getElementById('cal-year-btn-2027');
+      const btnArchive = document.getElementById('cal-year-btn-archive');
+      const archivePill = document.getElementById('cal-archive-year-pill');
+      const btn2025 = document.getElementById('cal-year-btn-2025');
+
+      if (btn2026) {
+        btn2026.className = selectedYear === 2026
+          ? 'px-2.5 py-1 rounded-[3px] text-xs font-bold bg-slate-900 text-white shadow-2xs transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-[3px] text-xs font-bold text-slate-700 hover:text-slate-950 transition cursor-pointer';
+      }
+      if (btn2027) {
+        btn2027.className = selectedYear === 2027
+          ? 'px-2.5 py-1 rounded-[3px] text-xs font-bold bg-slate-900 text-white shadow-2xs transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-[3px] text-xs font-bold text-slate-700 hover:text-slate-950 transition cursor-pointer';
+      }
+      if (btnArchive) {
+        const isArchiveActive = selectedYear === 2025 || appState.isCalendarArchiveOpen;
+        btnArchive.className = selectedYear === 2025
+          ? 'px-2.5 py-1 rounded-[3px] text-xs font-bold bg-amber-500 text-slate-950 shadow-2xs transition cursor-pointer inline-flex items-center gap-1'
+          : isArchiveActive
+            ? 'px-2.5 py-1 rounded-[3px] text-xs font-bold bg-amber-100 text-amber-900 transition cursor-pointer inline-flex items-center gap-1'
+            : 'px-2.5 py-1 rounded-[3px] text-xs font-bold text-slate-700 hover:text-slate-950 transition cursor-pointer inline-flex items-center gap-1';
+      }
+
+      if (archivePill) {
+        archivePill.classList.toggle('hidden', !(appState.isCalendarArchiveOpen || selectedYear === 2025));
+      }
+      if (btn2025) {
+        btn2025.className = selectedYear === 2025
+          ? 'px-2.5 py-0.5 rounded-[3px] text-xs font-bold bg-amber-600 text-white shadow-2xs transition cursor-pointer'
+          : 'px-2.5 py-0.5 rounded-[3px] text-xs font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition cursor-pointer';
+      }
+    }
+
+    function getSelectedFullDateParts() {
+      const activeWeek = getActiveWeekRecord();
+      const day = getActiveDayRecord(appState.selectedDayId);
+      if (day && day.isoDate) {
+        const [y, m, d] = day.isoDate.split('-').map(Number);
+        return { year: y, monthIndex: m - 1, day: d };
+      }
+      const match = day && day.fullDate ? day.fullDate.match(/(\d{2})\.(\d{2})\.(\d{4})/) : null;
+      if (match) {
+        return {
+          year: Number(match[3]),
+          monthIndex: Number(match[2]) - 1,
+          day: Number(match[1])
+        };
+      }
+      return {
+        year: activeWeek.year,
+        monthIndex: appState.currentMonthIndex,
+        day: 1
+      };
+    }
+
+    function renderCalendarQuarterView(year = appState.calendarViewYear) {
+      renderCalendarYearControls();
+
+      const container = document.getElementById('calendar-quarters-container');
+      if (!container) return;
+
+      const todayNow = getTodayDateParts();
+      const selectedDate = getSelectedFullDateParts();
+
+      const quarters = [
+        { qIndex: 1, title: 'Quartal 1/4', months: [0, 1, 2] },
+        { qIndex: 2, title: 'Quartal 2/4', months: [3, 4, 5] },
+        { qIndex: 3, title: 'Quartal 3/4', months: [6, 7, 8] },
+        { qIndex: 4, title: 'Quartal 4/4', months: [9, 10, 11] }
+      ];
+
+      container.innerHTML = quarters
+        .map((q) => {
+          const monthsHtml = q.months
+            .map((mIdx) => {
+              const firstDayOfMonth = new Date(year, mIdx, 1);
+              const jsDay = firstDayOfMonth.getDay(); // 0 (So) .. 6 (Sa)
+              const startOffset = jsDay === 0 ? 6 : jsDay - 1; // Montag = 0 .. Sonntag = 6
+              const daysInMonth = new Date(year, mIdx + 1, 0).getDate();
+
+              const weekdayHeadersHtml = dayTwoLetterUpper
+                .map(
+                  (wd) =>
+                    `<div class="text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 py-1 select-none">${wd}</div>`
+                )
+                .join('');
+
+              const leadingSpacersHtml = Array.from({ length: startOffset })
+                .map(() => `<div class="h-9" aria-hidden="true"></div>`)
+                .join('');
+
+              const dayCellsHtml = Array.from({ length: daysInMonth }, (_, idx) => {
+                const dayNum = idx + 1;
+                const isToday =
+                  year === todayNow.year &&
+                  mIdx === todayNow.monthIndex &&
+                  dayNum === todayNow.day;
+
+                const isSelectedDay =
+                  year === selectedDate.year &&
+                  mIdx === selectedDate.monthIndex &&
+                  dayNum === selectedDate.day;
+
+                const isoStr = `${year}-${String(mIdx + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+                const weekInfo = getIsoWeekInfoForDate(new Date(year, mIdx, dayNum));
+                const storedDay = appState.weeksStore[weekInfo.weekId]?.days?.[weekInfo.dayKey];
+                const hasCustomPlan = Boolean(storedDay && storedDay.planned);
+
+                let btnClasses =
+                  'cal-day-pill relative h-9 w-full flex items-center justify-center text-xs font-semibold border cursor-pointer ';
+
+                if (isSelectedDay && isToday) {
+                  btnClasses +=
+                    'cal-today-ring bg-indigo-600 text-white border-indigo-700 font-bold shadow-sm';
+                } else if (isSelectedDay) {
+                  btnClasses +=
+                    'bg-indigo-600 text-white border-indigo-700 font-bold shadow-sm';
+                } else if (isToday) {
+                  btnClasses +=
+                    'cal-today-ring bg-amber-50 hover:bg-amber-100 text-amber-950 border-amber-300 font-bold';
+                } else if (hasCustomPlan) {
+                  btnClasses +=
+                    'bg-slate-100 hover:bg-indigo-50 text-slate-900 border-slate-300 hover:border-indigo-400';
+                } else {
+                  btnClasses +=
+                    'bg-white hover:bg-indigo-50 text-slate-700 hover:text-indigo-900 border-slate-200 hover:border-indigo-300';
+                }
+
+                return `
+                  <button
+                    type="button"
+                    onclick="jumpToCalendarDate(${year}, ${mIdx}, ${dayNum})"
+                    title="${dayNum}.${String(mIdx + 1).padStart(2, '0')}.${year} (KW ${weekInfo.kwNumber})${isToday ? ' – Heute' : ''}"
+                    aria-label="${dayNum}. ${monthNames[mIdx]} ${year}${isToday ? ' (Heute)' : ''}"
+                    class="${btnClasses}"
+                    data-iso="${isoStr}"
+                  >
+                    <span class="relative z-10">${dayNum}</span>
+                  </button>
+                `;
+              }).join('');
+
+              const isCurrentMonthOfToday = year === todayNow.year && mIdx === todayNow.monthIndex;
+
+              return `
+                <article class="index-subbox p-3.5 sm:p-4 bg-white border ${
+                  isCurrentMonthOfToday ? 'border-amber-300/90 ring-1 ring-amber-200/70' : 'border-slate-200'
+                }">
+                  <div class="flex items-center justify-between gap-2 pb-2.5 mb-2 border-b border-slate-100">
+                    <h4 class="text-sm font-bold text-slate-900">${monthNames[mIdx]}</h4>
+                    <span class="text-[11px] font-medium text-slate-400">${year}</span>
+                  </div>
+                  <div class="grid grid-cols-7 gap-1">
+                    ${weekdayHeadersHtml}
+                    ${leadingSpacersHtml}
+                    ${dayCellsHtml}
+                  </div>
+                </article>
+              `;
+            })
+            .join('');
+
+          return `
+            <section aria-label="${q.title} ${year}" class="space-y-3">
+              <div class="flex items-center justify-between gap-2 px-0.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-[2px] bg-indigo-500"></span>
+                  <span>${q.title}</span>
+                </h3>
+                <span class="text-[11px] text-slate-400">
+                  ${monthNames[q.months[0]]} – ${monthNames[q.months[2]]} ${year}
+                </span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                ${monthsHtml}
+              </div>
+            </section>
+          `;
+        })
+        .join('');
+    }
+
+    function jumpToCalendarDate(year, monthIndex, dayNumber) {
+      const targetDate = new Date(year, monthIndex, dayNumber);
+      const weekInfo = ensureWeekInStoreForDate(targetDate);
+
+      appState.currentYear = year;
+      appState.calendarViewYear = year;
+      appState.currentMonthIndex = monthIndex;
+      appState.activeWeekId = weekInfo.weekId;
+
+      persistFullState();
+      selectDay(weekInfo.dayKey, true);
+    }
+
+    // ==================== THEMES, POPOVER & JSON ====================
+    function setTheme(themeId) {
+      document.body.setAttribute('data-theme', themeId);
+      [
+        'indigo-pro',
+        'emerald-focus',
+        'graphite-mono',
+        'lady-focus',
+        'ocean-ocean-drive',
+        'oranjo-mango'
+      ].forEach((id) => {
+        const el = document.getElementById('check-' + id);
+        if (el) el.classList.toggle('hidden', id !== themeId);
       });
     }
 
+    function togglePopover(id) {
+      const target = document.getElementById(id);
+      if (target) target.classList.toggle('hidden');
+    }
+
     function openJsonModal() {
-      closeSettingsModal();
+      document.getElementById('settings-modal').classList.add('hidden');
       const activeWeek = getActiveWeekRecord();
-      const payload = {
-        meta: {
-          app: 'My Focus Manager',
-          activeYear: appState.currentYear,
-          activeMonth: monthNames[appState.currentMonthIndex],
-          activeWeekId: activeWeek.weekId,
-          activeKwNumber: activeWeek.kwNumber,
-          selectedDayId: appState.selectedDayId
+      const day = getActiveDayRecord(appState.selectedDayId);
+
+      const exportData = {
+        activeYear: getActiveDayYear(day, activeWeek),
+        activeWeek: activeWeek.weekId,
+        kwNumber: activeWeek.kwNumber,
+        selectedDay: {
+          id: day.id,
+          fullDate: day.fullDate,
+          planned: day.planned,
+          blocks: day.blocks,
+          todayNotes: day.todayNotes,
+          reflection: day.reflection
         },
-        quoteSettings: appState.quoteSettings,
         generalNotes: appState.generalNotes,
-        activeWeekDays: activeWeek.days
+        quoteSettings: appState.quoteSettings
       };
-      document.getElementById('json-output').textContent = JSON.stringify(payload, null, 2);
+
+      document.getElementById('json-output').textContent = JSON.stringify(exportData, null, 2);
+      document.getElementById('copy-feedback').classList.add('hidden');
       document.getElementById('json-modal').classList.remove('hidden');
       syncBodyScrollLock();
     }
@@ -5034,47 +5615,48 @@
 
     function copyJsonToClipboard() {
       const text = document.getElementById('json-output').textContent;
-      const tempArea = document.createElement('textarea');
-      tempArea.value = text;
-      document.body.appendChild(tempArea);
-      tempArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(tempArea);
-
-      const feedback = document.getElementById('copy-feedback');
-      feedback.classList.remove('hidden');
-      setTimeout(() => feedback.classList.add('hidden'), 2200);
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        const feedback = document.getElementById('copy-feedback');
+        feedback.classList.remove('hidden');
+        setTimeout(() => feedback.classList.add('hidden'), 2000);
+      } catch (e) {
+        // Ignorieren
+      }
+      document.body.removeChild(textarea);
     }
 
-    function syncBodyScrollLock() {
-      const anyModalOpen = [
-        'card-editor-modal',
-        'settings-modal',
-        'notes-overview-modal',
-        'locked-in-modal',
-        'json-modal'
-      ].some((id) => {
-        const el = document.getElementById(id);
-        return el && !el.classList.contains('hidden');
-      });
-      document.body.classList.toggle('overflow-hidden', anyModalOpen);
-    }
+    document.addEventListener('click', (e) => {
+      const bellPopover = document.getElementById('popover-bell');
+      const bellBtn = document.getElementById('btn-bell');
+      if (bellPopover && !bellPopover.contains(e.target) && bellBtn && !bellBtn.contains(e.target)) {
+        bellPopover.classList.add('hidden');
+      }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        document.getElementById('popover-bell').classList.add('hidden');
-        if (!document.getElementById('card-editor-modal').classList.contains('hidden')) {
-          closeCardEditorModal();
-        }
-        if (!document.getElementById('settings-modal').classList.contains('hidden')) {
-          closeSettingsModal();
-        }
-        if (!document.getElementById('notes-overview-modal').classList.contains('hidden')) {
-          closeNotesOverviewModal();
-        }
-        if (!document.getElementById('json-modal').classList.contains('hidden')) {
-          closeJsonModal();
-        }
+      const settingsModal = document.getElementById('settings-modal');
+      if (settingsModal && !settingsModal.classList.contains('hidden') && e.target === settingsModal) {
+        closeSettingsModal();
+      }
+
+      const notesModal = document.getElementById('notes-overview-modal');
+      if (notesModal && !notesModal.classList.contains('hidden') && e.target === notesModal) {
+        closeNotesOverviewModal();
+      }
+
+      const jsonModal = document.getElementById('json-modal');
+      if (jsonModal && !jsonModal.classList.contains('hidden') && e.target === jsonModal) {
+        closeJsonModal();
+      }
+
+      const cardEditorModal = document.getElementById('card-editor-modal');
+      if (cardEditorModal && !cardEditorModal.classList.contains('hidden') && e.target === cardEditorModal) {
+        closeCardEditorModal();
       }
     });
   </script>
