@@ -409,8 +409,8 @@
 
     .info-item-row {
       display: flex;
-      align-items: flex-start;
-      gap: 0.25rem;
+      align-items: baseline;
+      gap: 0.125rem;
       flex: 1;
       min-width: 0;
     }
@@ -419,13 +419,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 0.875rem;
+      width: 0.75rem;
       height: 1.25rem;
       color: #cbd5e1;
       cursor: grab;
       user-select: none;
       font-size: 0.75rem;
       line-height: 1;
+      align-self: center;
       flex-shrink: 0;
       transition: color 0.15s ease;
     }
@@ -438,27 +439,35 @@
       cursor: grabbing;
     }
 
-    /* Exakt vertikal mittig auf Höhe des ⋮⋮-Glyphs ausgerichtetes Sternchen in dezentem Grau */
+    /* Nah am Griff-Icon und auf einer Linie mit dem danebenstehenden Text ausgerichtet */
     .info-subtle-star {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 0.875rem;
+      width: 0.65rem;
       height: 1.25rem;
-      margin-right: 0.25rem;
+      margin-right: 0.2rem;
       color: #94a3b8;
-      font-size: 0.9rem;
+      font-size: 0.7rem;
       line-height: 1;
       font-weight: 500;
+      align-self: center;
       flex-shrink: 0;
       user-select: none;
       transition: color 0.15s ease, transform 0.15s ease;
     }
 
     .info-subtle-star-glyph {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       line-height: 1;
-      transform: translateY(0.14em);
+      transform: translateY(0.22em);
+    }
+
+    .info-item-text {
+      line-height: 1.25rem;
+      transform: translateY(0.03em);
     }
 
     .info-bullet-item:hover .info-subtle-star {
@@ -670,7 +679,7 @@
         </div>
 
         <!-- 2. Tages-Statuskarte -->
-        <div class="index-card overflow-hidden mb-5">
+        <div class="index-card overflow-hidden mb-2.5">
           <div class="px-4 py-3 flex items-center justify-between gap-3 bg-white">
             <div class="flex flex-col gap-0.5 min-w-0">
               <span id="active-week-indicator" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -685,8 +694,7 @@
                 </span>
               </div>
             </div>
-            <div class="flex items-center gap-3 text-xs shrink-0">
-              <span class="hidden md:inline text-[11px] text-slate-400">Karteikarten am Griff ⠿ ziehen oder gedrückt halten zum Einordnen</span>
+            <div class="flex items-center gap-2 text-xs shrink-0">
               <span class="text-slate-500 hidden sm:inline">Tagesfortschritt:</span>
               <span id="day-progress-pill" class="font-bold px-2.5 py-1 rounded-[3px] bg-emerald-50 text-emerald-700 border border-emerald-200">
                 0/3 erledigt
@@ -695,13 +703,26 @@
           </div>
         </div>
 
-        <!-- Fokus-Start-Trenner mit aufwärts gerichtetem Blitz-Icon -->
+        <!-- Dezent rechtsbündig zwischen Tages-Statuskarte und Fokus-Trennlinie -->
+        <div class="mb-3 flex justify-end">
+          <button
+            id="btn-create-card"
+            type="button"
+            onclick="openCreateCardModal()"
+            class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-white/75 hover:bg-white text-slate-600 hover:text-slate-800 border border-slate-300/90 hover:border-slate-400 transition cursor-pointer inline-flex items-center gap-1.5"
+          >
+            <span class="text-xs leading-none text-slate-500">+</span>
+            <span>Karte erstellen</span>
+          </button>
+        </div>
+
+        <!-- Fokus-Start-Trenner mit Icon wie im Header oben links -->
         <div class="relative mt-2 mb-4 flex items-center justify-center" aria-hidden="true">
           <div class="w-full border-t border-dashed border-slate-300"></div>
           <div class="focus-start-badge relative z-10 mx-3 px-2.5 py-1 rounded-full border flex items-center gap-1.5 shadow-2xs">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <path d="M12 20L15 13.5H10.5L13.5 5" />
-              <path d="M10.5 8L13.5 4.5L16.5 8" />
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M3.5 18.5L9.5 12.5L13 15.5L20 6" />
+              <path d="M14.5 5.5H20.5V11.5" />
             </svg>
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Fokus</span>
           </div>
@@ -714,18 +735,6 @@
           <div id="right-column" class="space-y-4" data-column="right"></div>
         </div>
 
-        <!-- Button "Karte erstellen" rechts unterhalb der Tagesplan-Karten -->
-        <div class="mt-4 flex justify-end">
-          <button
-            id="btn-create-card"
-            type="button"
-            onclick="openCreateCardModal()"
-            class="px-4 py-2 rounded-[4px] text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 shadow-sm transition cursor-pointer inline-flex items-center gap-1.5"
-          >
-            <span class="text-sm leading-none">+</span>
-            <span>Karte erstellen</span>
-          </button>
-        </div>
 
         <!-- 4. Trennstrich mit Büroklammer-Icon über Notizen & Fazit vom Tag -->
         <div class="relative mt-7 mb-5 flex items-center justify-center" aria-hidden="true">
@@ -1418,6 +1427,36 @@
 
           <div id="settings-quotes-list" class="space-y-2 max-h-52 overflow-y-auto pr-0.5 mb-3"></div>
 
+          <div class="mb-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ausrichtung</span>
+            <div id="quote-align-group" class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="group" aria-label="My Quote Ausrichtung wählen">
+              <button
+                id="btn-quote-align-left"
+                type="button"
+                onclick="setQuoteAlignment('left')"
+                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+              >
+                Linksbündig
+              </button>
+              <button
+                id="btn-quote-align-center"
+                type="button"
+                onclick="setQuoteAlignment('center')"
+                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+              >
+                Mittig
+              </button>
+              <button
+                id="btn-quote-align-right"
+                type="button"
+                onclick="setQuoteAlignment('right')"
+                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+              >
+                Rechtsbündig
+              </button>
+            </div>
+          </div>
+
           <div class="flex flex-col sm:flex-row gap-2">
             <input
               id="new-quote-input"
@@ -1915,6 +1954,7 @@
 
     const defaultQuoteState = {
       enabled: true,
+      alignment: 'left',
       activeQuoteId: 'q-unbroken',
       quotes: [
         { id: 'q-unbroken', text: 'Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.' },
@@ -2654,8 +2694,10 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.quotes) && parsed.quotes.length > 0) {
+            const validAlign = ['left', 'center', 'right'].includes(parsed.alignment) ? parsed.alignment : 'left';
             return {
               enabled: typeof parsed.enabled === 'boolean' ? parsed.enabled : true,
+              alignment: validAlign,
               activeQuoteId: parsed.activeQuoteId || parsed.quotes[0].id,
               quotes: parsed.quotes
             };
@@ -2689,24 +2731,59 @@
       syncBodyScrollLock();
     }
 
+    function getQuoteAlignmentClass(align) {
+      if (align === 'center') return 'text-center';
+      if (align === 'right') return 'text-right';
+      return 'text-left';
+    }
+
+    function setQuoteAlignment(align) {
+      if (!['left', 'center', 'right'].includes(align)) return;
+      appState.quoteSettings.alignment = align;
+      persistQuoteSettings();
+      renderQuoteBanner();
+      renderQuotesSettingsList();
+    }
+
+    function syncQuoteAlignmentUi() {
+      const currentAlign = ['left', 'center', 'right'].includes(appState.quoteSettings.alignment)
+        ? appState.quoteSettings.alignment
+        : 'left';
+
+      ['left', 'center', 'right'].forEach((dir) => {
+        const btn = document.getElementById(`btn-quote-align-${dir}`);
+        if (!btn) return;
+        const active = dir === currentAlign;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-[3px] text-[11px] font-bold bg-white text-indigo-700 border border-indigo-300 shadow-2xs transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-[3px] text-[11px] font-semibold text-slate-600 hover:text-slate-900 border border-transparent transition cursor-pointer';
+      });
+    }
+
     function renderQuoteBanner() {
       const looseHeader = document.getElementById('quote-loose-header');
       const quoteTextEl = document.getElementById('active-quote-text');
       const toggleBtn = document.getElementById('btn-quote-toggle');
       const toggleKnob = document.getElementById('quote-toggle-knob');
 
-      const { enabled, activeQuoteId, quotes } = appState.quoteSettings;
+      const { enabled, alignment, activeQuoteId, quotes } = appState.quoteSettings;
+      const alignClass = getQuoteAlignmentClass(alignment);
       const activeObj = quotes.find((q) => q.id === activeQuoteId) || quotes[0];
+
+      if (looseHeader) {
+        looseHeader.classList.remove('text-left', 'text-center', 'text-right');
+        looseHeader.classList.add(alignClass);
+      }
 
       if (enabled && activeObj) {
         looseHeader.classList.remove('hidden');
         const links = extractQuoteLinks(activeObj.text);
         const cleanQuote = stripQuoteLinks(activeObj.text);
         quoteTextEl.textContent = `„${cleanQuote || activeObj.text}“`;
-        renderQuoteLinksBar(links);
+        renderQuoteLinksBar(links, alignment);
       } else {
         looseHeader.classList.add('hidden');
-        renderQuoteLinksBar([]);
+        renderQuoteLinksBar([], alignment);
       }
 
       if (toggleBtn && toggleKnob) {
@@ -2716,6 +2793,8 @@
         toggleKnob.classList.toggle('translate-x-5', enabled);
         toggleKnob.classList.toggle('translate-x-0', !enabled);
       }
+
+      syncQuoteAlignmentUi();
     }
 
     function toggleQuoteVisibility() {
@@ -2756,9 +2835,14 @@
         .trim();
     }
 
-    function renderQuoteLinksBar(links) {
+    function renderQuoteLinksBar(links, alignment = 'left') {
       const linksContainer = document.getElementById('active-quote-links');
       if (!linksContainer) return;
+
+      linksContainer.classList.remove('justify-start', 'justify-center', 'justify-end');
+      linksContainer.classList.add(
+        alignment === 'center' ? 'justify-center' : alignment === 'right' ? 'justify-end' : 'justify-start'
+      );
 
       if (!Array.isArray(links) || links.length === 0) {
         linksContainer.innerHTML = '';
@@ -2874,7 +2958,7 @@
                   onchange="selectActiveQuote('${q.id}')"
                   class="mt-0.5 w-4 h-4 accent-indigo-600 cursor-pointer shrink-0"
                 />
-                <span class="min-w-0">
+                <span class="min-w-0 flex-1 ${getQuoteAlignmentClass(appState.quoteSettings.alignment)}">
                   <span class="italic leading-snug break-words">„${escapeHtml(cleanQuoteOnly || q.text)}“</span>
                   ${
                     detectedLinks.length > 0
@@ -3366,7 +3450,7 @@
                       title="Info-Punkt ziehen, um ihn nach oben oder unten zu schieben"
                     >⋮⋮</span>
                     <span class="info-subtle-star" aria-hidden="true"><span class="info-subtle-star-glyph">*</span></span>
-                    <span class="text-xs sm:text-sm leading-snug break-words text-slate-800">
+                    <span class="info-item-text text-xs sm:text-sm break-words text-slate-800">
                       ${escapeHtml(task.label)}
                     </span>
                   </div>
@@ -3930,7 +4014,6 @@
 
       document.getElementById('card-editor-modal').classList.remove('hidden');
       syncBodyScrollLock();
-      document.getElementById('card-editor-title').focus();
     }
 
     function openEditCardModal(blockId) {
@@ -3986,7 +4069,6 @@
 
       document.getElementById('card-editor-modal').classList.remove('hidden');
       syncBodyScrollLock();
-      document.getElementById('card-editor-title').focus();
     }
 
     function closeCardEditorModal() {
@@ -4152,7 +4234,7 @@
               <div class="flex items-center gap-2 min-w-0">
                 ${
                   cardEditorState.cardType === 'info'
-                    ? `<span class="w-3.5 inline-flex items-center justify-center text-slate-400 text-xs font-semibold shrink-0 select-none" aria-hidden="true"><span class="info-subtle-star-glyph">*</span></span>`
+                    ? `<span class="w-3 inline-flex items-center justify-center text-slate-400 text-[11px] font-medium shrink-0 select-none" aria-hidden="true"><span class="info-subtle-star-glyph">*</span></span>`
                     : `<input
                         type="checkbox"
                         ${task.done ? 'checked' : ''}
