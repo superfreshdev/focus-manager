@@ -937,7 +937,338 @@
     /* My Quote: oben und unten ausgewogener Innenabstand. */
     #quote-loose-header { padding-top:8px; padding-bottom:8px; }
 
-  </style>
+
+
+    /* ===== Finale visuelle Anpassungen ===== */
+    .header-nav-control {
+      box-sizing: border-box !important;
+      height: 40px !important;
+      min-height: 40px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #btn-settings.header-nav-control {
+      width: 40px !important;
+      min-width: 40px !important;
+      padding: 0 !important;
+    }
+    #btn-settings.header-nav-control svg {
+      width: 19px !important;
+      height: 19px !important;
+    }
+    #btn-bell.header-nav-control {
+      width: 40px !important;
+      min-width: 40px !important;
+      padding: 0 !important;
+    }
+    #btn-header-notes.header-nav-control { min-width: 40px; }
+    #btn-bell { position: relative; }
+    #popover-bell {
+      position: absolute !important;
+      top: calc(100% + 9px) !important;
+      right: 0 !important;
+      left: auto !important;
+      margin-top: 0 !important;
+      width: min(320px, calc(100vw - 24px)) !important;
+      max-width: calc(100vw - 24px) !important;
+      padding: 14px 15px !important;
+      border-radius: 8px !important;
+      border: 1px solid rgba(148,163,184,.55) !important;
+      box-shadow: 0 12px 30px rgba(15,23,42,.22) !important;
+      z-index: 100 !important;
+    }
+    #popover-bell p { font-size: 13px !important; line-height: 1.45 !important; color: #334155 !important; }
+    #popover-bell-close { width: 27px; height: 27px; border-radius: 6px; }
+
+    /* Tageskarten: kein Header-Hintergrund, nur eine feine Trennlinie. */
+    .todo-block-header {
+      min-height: 0 !important;
+      padding-top: 7px !important;
+      padding-bottom: 7px !important;
+      background: transparent !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+    }
+    .todo-block-card .card-title-compact { transform: translateY(1px) !important; }
+    .task-row-item label > span:not(.line-through) {
+      color: #334155 !important;
+      font-size: 12px !important;
+      line-height: 1.35 !important;
+    }
+
+    /* Locked-In-Fenster: dezenter, theme-unabhängiger Schließen-Button. */
+    #locked-in-modal-header {
+      padding-bottom: 12px !important;
+      margin-bottom: 12px !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      align-items: center !important;
+    }
+    #locked-in-header-action[aria-label="Fokus-Session abbrechen"] {
+      width: 36px !important;
+      min-width: 36px !important;
+      height: 36px !important;
+      padding: 0 !important;
+      color: #64748b !important;
+      background: #fff !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 5px !important;
+      font-size: 17px !important;
+      font-weight: 500 !important;
+      box-shadow: 0 1px 2px rgba(15,23,42,.05) !important;
+    }
+    #locked-in-header-action[aria-label="Fokus-Session abbrechen"]:hover {
+      color: #334155 !important;
+      background: #f8fafc !important;
+      border-color: #94a3b8 !important;
+    }
+
+    /* Notizansicht im Locked-In-Fenster: kräftiger Titel, größere Zeit und passendes Icon. */
+    #locked-in-modal-heading { gap: 10px !important; font-size: 18px !important; }
+    #locked-in-modal-heading > svg { width: 40px !important; height: 40px !important; min-width: 40px !important; }
+    #locked-in-modal-heading > span > span:first-child {
+      color: #1e293b !important;
+      font-size: 18px !important;
+      line-height: 1.2 !important;
+      font-weight: 700 !important;
+    }
+    #locked-in-modal-heading > span > span + span {
+      margin-top: 3px !important;
+      color: #64748b !important;
+      font-size: 13px !important;
+      line-height: 1.2 !important;
+      font-weight: 600 !important;
+    }
+    #locked-in-modal:has(#locked-in-note-view:not(.hidden)) #locked-in-modal-header {
+      padding-bottom: 12px !important;
+      margin-bottom: 12px !important;
+      border-bottom: 1px solid #dbe2ea !important;
+    }
+    #locked-in-note-view > .flex.items-center.justify-end {
+      margin-top: 0 !important;
+      margin-bottom: 12px !important;
+    }
+
+    /* Datum, Aufgabenname und Abstände im normalen Locked-In-Fenster. */
+    #locked-in-task-meta {
+      font-size: 12px !important;
+      color: #64748b !important;
+      line-height: 1.35 !important;
+      margin-bottom: 3px !important;
+    }
+    #locked-in-task-title {
+      color: #334155 !important;
+      font-size: 15px !important;
+      line-height: 1.4 !important;
+      -webkit-line-clamp: 2 !important;
+    }
+
+    /* Minimierte Fokuskarte: links kompakte Infos, rechts Status und Aktionen. */
+    .locked-in-card-overlay {
+      min-height: 132px !important;
+      height: 100% !important;
+      box-sizing: border-box !important;
+      align-items: flex-start !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+      padding: 12px !important;
+    }
+    .locked-in-card-overlay > .min-w-0.flex-1 {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      align-items: flex-start !important;
+    }
+    .locked-in-card-overlay .minimized-focus-description {
+      display: -webkit-box !important;
+      -webkit-box-orient: vertical !important;
+      -webkit-line-clamp: 2 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      overflow-wrap: anywhere !important;
+      margin-top: 9px !important;
+      line-height: 1.35 !important;
+      max-height: 2.7em !important;
+    }
+    .locked-in-card-overlay .tabular-nums-timer {
+      font-size: 17px !important;
+      margin-top: 8px !important;
+      line-height: 1 !important;
+    }
+    .locked-in-card-overlay > .flex.flex-col.items-end {
+      flex: 0 0 auto !important;
+      align-items: flex-end !important;
+      gap: 8px !important;
+      max-width: 52%;
+    }
+    .locked-in-card-overlay > .flex.flex-col.items-end > span {
+      min-height: 24px;
+    }
+    .locked-in-card-overlay > .flex.flex-col.items-end > div {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: flex-end !important;
+      gap: 6px !important;
+    }
+    .locked-in-card-overlay button { white-space: nowrap !important; }
+    .locked-in-card-overlay .minimized-locked-status {
+      border: 0 !important; background: transparent !important; padding: 0 !important;
+      border-radius: 0 !important; color: #fbbf24 !important; min-height: 0 !important;
+    }
+    .locked-in-card-overlay .minimized-focus-toggle { min-width: 112px !important; min-height: 36px !important; }
+    @media (max-width: 420px) {
+      .locked-in-card-overlay { gap: 8px !important; padding: 10px !important; }
+      .locked-in-card-overlay > .flex.flex-col.items-end { max-width: 56%; }
+      .locked-in-card-overlay > .flex.flex-col.items-end > div { gap: 4px !important; }
+      .locked-in-card-overlay button { padding-left: 7px !important; padding-right: 7px !important; }
+      .locked-in-card-overlay .minimized-focus-description { font-size: 10px !important; }
+    }
+
+
+
+    /* ===== Nachjustierung: kompakter Header, einheitliche Notizsymbole und saubere Checkbox-Ausrichtung ===== */
+    .header-nav-control {
+      height: 34px !important;
+      min-height: 34px !important;
+      box-sizing: border-box !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #btn-settings.header-nav-control,
+    #btn-bell.header-nav-control {
+      width: 34px !important;
+      min-width: 34px !important;
+      padding: 0 !important;
+    }
+    #btn-settings.header-nav-control svg { width: 19px !important; height: 19px !important; }
+    #btn-bell.header-nav-control svg { width: 17px !important; height: 17px !important; }
+    #btn-header-notes.header-nav-control {
+      min-width: 34px !important;
+      padding: 0 9px !important;
+      gap: 7px !important;
+    }
+    #btn-header-notes.header-nav-control > svg { width: 16px !important; height: 16px !important; }
+    #settings-modal .flex.items-center.gap-2\.5 > span:first-child svg {
+      width: 19px !important; height: 19px !important;
+    }
+    #settings-modal .flex.items-center.gap-2\.5 > span:first-child {
+      width: 32px !important; height: 32px !important;
+    }
+
+    /* Checkbox-Text steht mittig zur Checkbox; Folgezeilen beginnen unter dem Textanfang. */
+    .task-row-item label {
+      align-items: center !important;
+      gap: 9px !important;
+    }
+    .task-row-item label input[type="checkbox"] {
+      flex: 0 0 16px !important;
+      align-self: center !important;
+      margin-top: 0 !important;
+    }
+    .task-row-item label > span {
+      display: block !important;
+      min-width: 0 !important;
+      line-height: 1.35 !important;
+      overflow-wrap: anywhere !important;
+    }
+
+    /* Stift-Aktion und Zeitbadge im Kartenheader optisch auf einer gemeinsamen Mittelachse. */
+    .todo-block-header > div:last-child { align-items: center !important; gap: 4px !important; }
+    .todo-block-header > div:last-child > button {
+      width: 24px !important; height: 24px !important;
+      padding: 0 !important; display: inline-flex !important;
+      align-items: center !important; justify-content: center !important;
+      transform: translateY(0) !important;
+    }
+    .todo-block-header > div:last-child > button svg { width: 14px !important; height: 14px !important; display:block !important; }
+    .todo-block-header [id^="block-duration-badge-"] {
+      display: inline-flex !important; align-items: center !important; justify-content: center !important;
+      min-height: 21px !important; padding: 1px 8px !important;
+      border-radius: 5px !important; font-size: 10px !important; line-height: 1.2 !important;
+    }
+
+    /* Notizansicht im Locked-In-Modus: Titel und Blatt-Icon proportional verkleinert. */
+    #locked-in-modal-heading { gap: 9px !important; }
+    #locked-in-modal-heading > svg { width: 30px !important; height: 30px !important; min-width: 30px !important; }
+    #locked-in-modal-heading > span > span:first-child {
+      font-size: 15px !important; line-height: 1.2 !important;
+    }
+    #locked-in-modal-heading > span > span + span {
+      font-size: 12px !important; margin-top: 2px !important;
+    }
+
+  
+    /* Korrektur: minimierter Fokus-Button auf gleicher Höhe wie Zurück. */
+    .locked-in-card-overlay .minimized-focus-toggle {
+      min-width: 0 !important;
+      min-height: 0 !important;
+      height: 29px !important;
+      padding: 0 10px !important;
+      line-height: 1 !important;
+      font-size: 11px !important;
+      border-radius: 4px !important;
+      gap: 6px !important;
+    }
+    .locked-in-card-overlay .minimized-focus-toggle-icon svg {
+      width: 13px !important;
+      height: 13px !important;
+      display: block;
+    }
+    .locked-in-card-overlay > .flex.flex-col.items-end > div > button:last-child {
+      height: 29px !important;
+      min-height: 29px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+    }
+    /* Benachrichtigungs-Pop-up: Inhalt passt in die Box; rechts bleibt ein fixer X-Bereich. */
+    #popover-bell {
+      box-sizing: border-box !important;
+      width: max-content !important;
+      min-width: min(280px, calc(100vw - 24px)) !important;
+      max-width: min(340px, calc(100vw - 24px)) !important;
+      padding: 10px 11px !important;
+      border-radius: 4px !important;
+      overflow: hidden !important;
+    }
+    #popover-bell > div {
+      display: flex !important;
+      align-items: flex-start !important;
+      justify-content: space-between !important;
+      gap: 12px !important;
+      width: 100% !important;
+      min-width: 0 !important;
+    }
+    #popover-bell > div > div { flex: 1 1 auto !important; min-width: 0 !important; }
+    #popover-bell p {
+      display: block !important;
+      margin: 0 !important;
+      width: 100% !important;
+      max-width: none !important;
+      min-width: 0 !important;
+      font-size: 12px !important;
+      line-height: 1.4 !important;
+      text-align: left !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere !important;
+      word-break: normal !important;
+    }
+    #popover-bell-close {
+      position: relative !important;
+      flex: 0 0 27px !important;
+      width: 27px !important;
+      height: 27px !important;
+      min-width: 27px !important;
+      margin: 0 !important;
+      border: 1px solid #94a3b8 !important;
+      border-radius: 4px !important;
+      background: #e2e8f0 !important;
+      color: #475569 !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      line-height: 1 !important;
+    }
+    #popover-bell-close:hover { background: #cbd5e1 !important; color: #1e293b !important; border-color: #64748b !important; }
+</style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -974,12 +1305,10 @@
             type="button"
             onclick="openNotesOverviewModal()"
             title="Notiz-Übersicht öffnen (Allgemeines &amp; Spezielle Daten)"
-            class="top-tile px-2 sm:px-3 py-1.5 inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-gray-100 cursor-pointer"
+            class="top-tile header-nav-control px-2 sm:px-3 py-1.5 inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-gray-100 cursor-pointer"
           >
-            <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-            </svg>
-            <span class="hidden sm:inline">Notiz</span>
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg>
+            <span class="hidden sm:inline">Notizen</span>
             <span id="header-note-count" class="px-1.5 py-0.2 text-[11px] font-bold rounded-[3px] bg-amber-500/20 text-amber-300 border border-amber-500/40">
               4
             </span>
@@ -990,9 +1319,11 @@
             <button
               id="btn-bell"
               type="button"
-              onclick="togglePopover('popover-bell')"
+              onclick="toggleBellPopover(event)"
               aria-label="Updates und Neuigkeiten"
-              class="top-tile p-2 relative text-gray-300 hover:text-white cursor-pointer"
+              aria-controls="popover-bell"
+              aria-expanded="false"
+              class="top-tile header-nav-control p-2 relative text-gray-300 hover:text-white cursor-pointer"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
@@ -1002,9 +1333,9 @@
             <div id="popover-bell" class="hidden absolute right-0 mt-2 w-72 sm:w-80 bg-white text-slate-900 border border-slate-300 rounded-[4px] shadow-xl p-3.5 z-50" role="dialog" aria-label="Benachrichtigungen">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <p class="text-xs leading-relaxed text-slate-700">Benachrichtigungsfunktion noch nicht programmiert.</p>
+                  <p class="text-xs leading-snug text-slate-700">Benachrichtigungsfunktion ist noch<br>nicht programmiert.</p>
                 </div>
-                <button type="button" onclick="document.getElementById('popover-bell').classList.add('hidden')" aria-label="Schließen" title="Schließen" class="shrink-0 w-6 h-6 inline-flex items-center justify-center rounded-[3px] text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">✕</button>
+                <button id="popover-bell-close" type="button" onclick="closeBellPopover(event)" aria-label="Schließen" title="Schließen" class="shrink-0 inline-flex items-center justify-center border border-slate-300 rounded-[4px] text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">✕</button>
               </div>
             </div>
           </div>
@@ -1016,11 +1347,10 @@
             onclick="openSettingsModal()"
             aria-label="Einstellungen öffnen"
             title="Einstellungen, Templates &amp; My Quote öffnen"
-            class="top-tile p-2 text-gray-300 hover:text-white cursor-pointer"
+            class="top-tile header-nav-control p-2 text-gray-300 hover:text-white cursor-pointer"
           >
-            <svg class="w-5 h-5 block" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="m19.4 15 .05.05a1.7 1.7 0 1 1-2.4 2.4l-.05-.05a1.7 1.7 0 0 0-2.9 1.2v.15a1.7 1.7 0 1 1-3.4 0v-.08a1.7 1.7 0 0 0-2.9-1.2l-.05.05a1.7 1.7 0 1 1-2.4-2.4l.05-.05a1.7 1.7 0 0 0-1.2-2.9h-.15a1.7 1.7 0 1 1 0-3.4h.08a1.7 1.7 0 0 0 1.2-2.9l-.05-.05a1.7 1.7 0 1 1 2.4-2.4l.05.05a1.7 1.7 0 0 0 2.9-1.2v-.15a1.7 1.7 0 1 1 3.4 0v.08a1.7 1.7 0 0 0 2.9 1.2l.05-.05a1.7 1.7 0 1 1 2.4 2.4l-.05.05a1.7 1.7 0 0 0 1.2 2.9h.15a1.7 1.7 0 1 1 0 3.4h-.08a1.7 1.7 0 0 0-1.2 2.9Z" />
+            <svg class="w-[19px] h-[19px] block" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.88 2h-3.76a.49.49 0 0 0-.49.41L9.27 4.95c-.59.23-1.14.55-1.63.95l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.3 6.3 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.37.3.61.22l2.39-.96c.49.4 1.04.72 1.63.95l.36 2.54c.04.24.24.41.49.41h3.76c.25 0 .45-.17.49-.41l.36-2.54c.59-.23 1.14-.55 1.63-.95l2.39.96c.24.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" clip-rule="evenodd"/>
             </svg>
           </button>
         </div>
@@ -1133,9 +1463,7 @@
               <div role="button" tabindex="0" onclick="toggleNotesPanel()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleNotesPanel();}" class="px-4 py-3 flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <span class="w-7 h-7 rounded-[4px] bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center shrink-0">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Zm8.25 3.75a8.3 8.3 0 0 0-.1-1.28l1.42-1.1-1.5-2.6-1.7.68a8.1 8.1 0 0 0-2.2-1.28L15.9 4.6h-3l-.28 1.82a8.1 8.1 0 0 0-2.2 1.28l-1.7-.68-1.5 2.6 1.42 1.1a8.3 8.3 0 0 0 0 2.56l-1.42 1.1 1.5 2.6 1.7-.68a8.1 8.1 0 0 0 2.2 1.28l.28 1.82h3l.28-1.82a8.1 8.1 0 0 0 2.2-1.28l1.7.68 1.5-2.6-1.42-1.1c.07-.42.1-.85.1-1.28Z" />
-                    </svg>
+                    <svg class="w-4 h-4 text-amber-700 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg>
                   </span>
                   <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wide text-slate-900 truncate">
                     Notiz machen <span class="text-slate-600 font-normal normal-case hidden sm:inline">(nicht vergessen)</span>
@@ -1714,10 +2042,7 @@
       <div class="flex items-center justify-between pb-3.5 border-b border-slate-200 shrink-0">
         <div class="flex items-center gap-2.5">
           <span class="w-8 h-8 rounded-[4px] bg-slate-100 border border-slate-300 text-slate-800 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
+            <svg class="w-[19px] h-[19px] block text-slate-800" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.88 2h-3.76a.49.49 0 0 0-.49.41L9.27 4.95c-.59.23-1.14.55-1.63.95l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.3 6.3 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.37.3.61.22l2.39-.96c.49.4 1.04.72 1.63.95l.36 2.54c.04.24.24.41.49.41h3.76c.25 0 .45-.17.49-.41l.36-2.54c.59-.23 1.14-.55 1.63-.95l2.39.96c.24.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" clip-rule="evenodd"/></svg>
           </span>
           <div>
             <h2 class="text-base font-bold text-slate-900">Einstellungen</h2>
@@ -5060,46 +5385,40 @@
           <div
             onclick="reopenMinimizedLockedInModal(event)"
             title="Klicken, um wieder in den Locked-In-Modus zu wechseln"
-            class="locked-in-card-overlay absolute inset-0 z-30 rounded-[4px] p-3 sm:p-3.5 flex flex-col justify-start gap-3 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg" style="background:#172554 !important;border-left:0 !important;"
+            class="locked-in-card-overlay absolute inset-0 z-30 rounded-[4px] p-3 sm:p-3.5 flex items-start justify-between gap-3 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg"
+            style="background:#172554 !important;border-left:0 !important;"
           >
-            <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="min-w-0 flex-1 flex flex-col items-start">
               <div class="flex items-center gap-2 min-w-0">
                 <span class="relative flex h-2 w-2 shrink-0">
                   <span class="${isTimerRunning ? 'animate-ping' : ''} absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
                   <span class="relative inline-flex rounded-full h-2 w-2 ${isTimerRunning ? 'bg-indigo-400' : 'bg-amber-400'}"></span>
                 </span>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-200/90 truncate">
-                  ${escapeHtml(block.title)}
-                </span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-200/90 truncate">${escapeHtml(block.title)}</span>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
-                <button
-                  type="button"
-                  onclick="toggleFocusTimer(event)"
-                  class="px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center gap-1"
-                >
-                  <span>${isTimerRunning ? '⏸ Pause' : '▶ Fortsetzen'}</span>
+              <div
+                id="minimized-overlay-timer-${block.id}"
+                class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none mt-2 shrink-0"
+              >${formatHMS(timerSeconds)}</div>
+              <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[11px] sm:text-xs text-slate-300/90 leading-snug mt-2">
+                ${escapeHtml(activeLockedTask.taskLabel || '')}
+              </p>
+            </div>
+
+            <div class="flex flex-col items-end gap-2 shrink-0" onclick="event.stopPropagation()">
+              <span class="minimized-locked-status inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wide text-amber-300 whitespace-nowrap" aria-label="Locked In Status">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg>
+                Locked In
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? 'Timer pausieren' : 'Timer fortsetzen'}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                  <span class="minimized-focus-toggle-icon" aria-hidden="true">${isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'}</span><span class="minimized-focus-toggle-label">${isTimerRunning ? 'Pause' : 'Fortsetzen'}</span>
                 </button>
-                <button
-                  type="button"
-                  onclick="reopenMinimizedLockedInModal(event)"
-                  class="px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-300/40 shadow-sm transition cursor-pointer inline-flex items-center gap-1"
-                >
+                <button type="button" onclick="reopenMinimizedLockedInModal(event)" class="px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-300/40 shadow-sm transition cursor-pointer inline-flex items-center gap-1">
                   <span>Zurück</span>
                 </button>
               </div>
             </div>
-
-            <div
-              id="minimized-overlay-timer-${block.id}"
-              class="tabular-nums-timer font-mono text-xl sm:text-2xl font-bold tracking-wider text-white leading-none shrink-0"
-            >
-              ${formatHMS(timerSeconds)}
-            </div>
-
-            <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[10px] sm:text-[11px] text-slate-300/90 leading-snug">
-              ${escapeHtml(activeLockedTask.taskLabel || '')}
-            </p>
           </div>
         `
         : '';
@@ -5225,7 +5544,7 @@
           <div class="todo-block-card index-card relative overflow-hidden" style="${isMinimizedFocusCard ? 'border-left: 0 !important;' : `border-left: 6px solid ${escapeHtml(block.barColor || '#4f46e5')};`}">
             ${overlayHtml}
 
-            <div class="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/75">
+            <div class="todo-block-header px-4 py-2 flex items-center justify-between gap-2 border-b border-slate-200 bg-transparent">
               <div class="flex items-center gap-2 min-w-0">
                 <span
                   class="card-drag-handle cursor-grab active:cursor-grabbing text-slate-400 hover:text-slate-700 select-none text-xs leading-none shrink-0"
@@ -7496,14 +7815,21 @@
 
       if (activeLockedTask) {
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
-        if (overlayTimerEl) {
-          overlayTimerEl.textContent = formatHMS(timerSeconds);
+        if (overlayTimerEl) overlayTimerEl.textContent = formatHMS(timerSeconds);
+        const overlayToggle = document.getElementById(`minimized-focus-toggle-${activeLockedTask.blockId}`);
+        if (overlayToggle) {
+          const icon = overlayToggle.querySelector('.minimized-focus-toggle-icon');
+          const label = overlayToggle.querySelector('.minimized-focus-toggle-label');
+          if (icon) icon.innerHTML = isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'; 
+          if (label) label.textContent = isTimerRunning ? 'Pause' : 'Fortsetzen';
+          overlayToggle.setAttribute('aria-label', isTimerRunning ? 'Timer pausieren' : 'Timer fortsetzen');
+          overlayToggle.title = isTimerRunning ? 'Timer pausieren' : 'Timer fortsetzen';
         }
       }
 
       const toggleBtn = document.getElementById('btn-timer-toggle');
       if (toggleBtn) {
-        toggleBtn.textContent = isTimerRunning ? '⏸ Pause' : '▶ Fokus starten';
+        toggleBtn.textContent = isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? '▶ Fortsetzen' : '▶ Fokus starten');
       }
 
       const minimizeBtn = document.getElementById('btn-locked-in-minimize');
@@ -7529,7 +7855,7 @@
       const noteMode = mode === 'notes';
       if (heading) {
         heading.innerHTML = noteMode
-          ? '<svg class="w-[34px] h-[34px] shrink-0 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 3.75h7.5L19 8.25v11A1.75 1.75 0 0117.25 21h-10.5A1.75 1.75 0 015 19.25V5.5A1.75 1.75 0 016.75 3.75H7zm7.25.5v4.5h4.5M8.5 12h7m-7 3.5h7"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>Notiz machen</span><span id="locked-in-header-timer" class="tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-0.5">' + formatHMS(timerSeconds) + '</span></span>'
+          ? '<svg class="w-[30px] h-[30px] shrink-0 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>Notiz machen</span><span id="locked-in-header-timer" class="tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-0.5">' + formatHMS(timerSeconds) + '</span></span>'
           : '<svg class="w-[18px] h-[18px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>Locked In Modus</span><span id="locked-in-header-timer" class="hidden tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-1">' + formatHMS(timerSeconds) + '</span></span>';
       }
       if (action) {
@@ -7873,9 +8199,31 @@
 
     function togglePopover(id) {
       const target = document.getElementById(id);
+      const trigger = document.getElementById('btn-bell');
       const willOpen = target.classList.contains('hidden');
-      document.getElementById('popover-bell').classList.add('hidden');
-      if (willOpen) target.classList.remove('hidden');
+      target.classList.add('hidden');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      if (willOpen) {
+        target.classList.remove('hidden');
+        if (trigger) trigger.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    function toggleBellPopover(event) {
+      if (event) event.stopPropagation();
+      const target = document.getElementById('popover-bell');
+      const trigger = document.getElementById('btn-bell');
+      if (!target || !trigger) return;
+      target.classList.remove('hidden');
+      trigger.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeBellPopover(event) {
+      if (event) event.stopPropagation();
+      const target = document.getElementById('popover-bell');
+      const trigger = document.getElementById('btn-bell');
+      if (target) target.classList.add('hidden');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
     }
 
     function syncBodyScrollLock() {
@@ -7893,13 +8241,6 @@
       document.body.classList.toggle('overflow-hidden', anyModalOpen);
     }
 
-    document.addEventListener('click', (e) => {
-      const bellWrap = document.getElementById('btn-bell')?.parentElement;
-      if (bellWrap && !bellWrap.contains(e.target)) {
-        document.getElementById('popover-bell')?.classList.add('hidden');
-      }
-    });
-
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (!document.getElementById('template-assignment-confirm-modal').classList.contains('hidden')) {
@@ -7914,7 +8255,6 @@
         closeJsonModal();
         closeNotesOverviewModal();
         closeSettingsModal();
-        document.getElementById('popover-bell').classList.add('hidden');
       }
     });
 
