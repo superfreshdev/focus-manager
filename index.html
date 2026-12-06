@@ -6,7 +6,7 @@
   <title>My Focus Manager</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="focus-manager-icon-192.png" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%236366f1'/%3E%3Cstop offset='1' stop-color='%23312e81'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M43 13H24c-7 0-11 4-11 11v27h9V38h18v-8H22v-5c0-3 1-4 4-4h17z' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%3Cdefs%3E%0A%20%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233472D6%22%2F%3E%0A%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23183D91%22%2F%3E%0A%20%20%3C%2FlinearGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2217%22%20fill%3D%22url%28%23bg%29%22%2F%3E%0A%3Cpath%20d%3D%22M45%2015H28C19.5%2015%2015%2019.8%2015%2028V49%0A%20%20%20%20%20%20%20%20%20M16%2034C19.5%2030.8%2024%2029.5%2030%2029.5H44%22%0A%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%226.2%22%0A%20%20%20%20%20%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3C%2Fsvg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -134,15 +134,6 @@
       border-color: var(--top-selected-border);
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
     }
-
-    .skin-category-box {
-      border: 1px dashed #cbd5e1;
-      border-radius: 4px;
-      background-color: rgba(248, 250, 252, 0.75);
-      padding: 0.625rem;
-    }
-    /* Creative Looks ohne die zusätzliche gestrichelte Umrandung; Clean Looks bleibt unverändert. */
-    .creative-looks-box { border-style: solid; border-color: #e2e8f0; }
 
 
     /* Skin-Auswahl: dezente, aufgehellte Akzentfläche für den aktiven Look */
@@ -707,6 +698,9 @@
     .cal-day-pill:hover {
       transform: translateY(-1px);
     }
+    .cal-day-pill.hours-view > span { gap: 5px !important; padding-left: 1px !important; padding-right: 1px !important; }
+    .cal-day-pill.hours-view > span > span { max-width: 100%; }
+
 
     .dev-footer {
       background-color: var(--top-bg);
@@ -940,6 +934,7 @@
 
 
     /* ===== Finale visuelle Anpassungen ===== */
+    #btn-jump-today-week.hidden { display: none !important; }
     .header-nav-control {
       box-sizing: border-box !important;
       height: 40px !important;
@@ -1268,6 +1263,33 @@
       line-height: 1 !important;
     }
     #popover-bell-close:hover { background: #cbd5e1 !important; color: #1e293b !important; border-color: #64748b !important; }
+
+    /* Export-Ansicht: kompakte Datei-Akkordeons und eigenständige JSON-Scrollfläche */
+    .backup-file-row { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid #e2e8f0; border-radius:6px; background:#fff; color:#334155; text-align:left; transition:background .15s,border-color .15s; }
+    .backup-file-row:hover { background:#f8fafc; border-color:#cbd5e1; }
+    .backup-file-row[aria-expanded="true"] { background:#f1f5f9; border-color:#94a3b8; box-shadow:inset 0 0 0 1px rgba(148,163,184,.12); }
+    .backup-file-name { display:block; min-width:0; flex:1 1 auto; font-size:12px; font-weight:650; text-align:left; }
+    .backup-file-meta { display:inline-flex; align-items:center; justify-content:flex-end; gap:9px; flex:0 0 auto; margin-left:auto; }
+    .backup-file-size { color:#a1a1aa; font-size:9px; font-weight:500; white-space:nowrap; }
+    .backup-file-chevron { width:14px; height:14px; flex:none; color:#64748b; transition:transform .16s ease; }
+    .backup-file-row[aria-expanded="true"] .backup-file-chevron { transform:rotate(180deg); color:#334155; }
+    .backup-view-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .backup-top-back { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; padding:7px 10px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:#475569; font-size:11px; font-weight:600; white-space:nowrap; }
+    .backup-top-back:hover { background:#f8fafc; border-color:#94a3b8; color:#1e293b; }
+    .backup-json-shell { margin-top:8px; overflow:hidden; border:1px solid #e2e8f0; border-radius:6px; background:#f8fafc; }
+    .backup-json-toolbar { display:flex; align-items:center; justify-content:flex-end; gap:8px; padding:7px 9px; border-bottom:1px solid #e2e8f0; background:#f1f5f9; }
+    .backup-font-btn { display:inline-flex; width:24px; height:24px; align-items:center; justify-content:center; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:#475569; font-size:15px; line-height:1; font-weight:600; }
+    .backup-font-btn:hover { background:#e2e8f0; }
+    .backup-json-scroll { height:420px; max-height:52vh; overflow:auto; padding:12px; background:#f8fafc; scrollbar-width:thin; scrollbar-color:#cbd5e1 #f1f5f9; }
+    .backup-json-scroll::-webkit-scrollbar { width:8px; height:8px; }
+    .backup-json-scroll::-webkit-scrollbar-track { background:#f1f5f9; border-radius:8px; }
+    .backup-json-scroll::-webkit-scrollbar-thumb { background:#cbd5e1; border:2px solid #f1f5f9; border-radius:8px; }
+    .backup-json-code { margin:0; min-width:max-content; color:#475569; font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace; line-height:1.55; white-space:pre; }
+    .backup-json-key { color:#64748b; } .backup-json-string { color:#0f766e; } .backup-json-number { color:#b45309; } .backup-json-boolean { color:#7c3aed; } .backup-json-punct { color:#94a3b8; }
+    .settings-skin-columns > div { padding-left:16px; padding-right:16px; }
+    .settings-skin-columns > div > div:first-child span { color:#94a3b8 !important; font-weight:600 !important; }
+    @media (max-width:640px) { .backup-json-scroll { height:360px; max-height:48vh; } }
+
 </style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
@@ -1295,9 +1317,9 @@
             type="button"
             onclick="jumpBackToCurrentWeek()"
             title="Zurück zum heutigen Tag springen"
-            class="hidden top-tile px-2.5 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-200 border-amber-400/50 cursor-pointer"
+            class="hidden top-tile header-nav-control px-2.5 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-200 border-amber-400/50 cursor-pointer"
           >
-            <span>↺ Heute</span>
+            <span id="btn-jump-today-label">↺ Heute</span>
           </button>
 
           <button
@@ -1723,24 +1745,25 @@
             </div>
           </div>
 
-          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Quartals- &amp; Monatsübersicht
-            </span>
-            <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5 shrink-0" role="group" aria-label="Reihenfolge wählen">
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div id="cal-view-switch" class="segmented-switch text-xs shrink-0" role="group" aria-label="Ansichtsmodus wählen">
+                <button id="cal-view-btn-calendar" type="button" onclick="setCalendarDisplayMode('calendar')" aria-pressed="true" class="is-active">Kalender</button>
+                <button id="cal-view-btn-hours" type="button" onclick="setCalendarDisplayMode('hours')" aria-pressed="false">Stunden</button>
+              </div>
+            <div id="cal-order-switch" class="segmented-switch text-xs shrink-0 ml-auto" role="group" aria-label="Reihenfolge wählen">
               <button
                 id="cal-order-btn-chrono"
                 type="button"
                 onclick="setCalendarSortOrder('chrono')"
-                class="px-2.5 py-1 rounded-[3px] text-xs font-bold transition cursor-pointer"
+                class="text-xs cursor-pointer"
               >
-                Chrono
+                Chronologisch
               </button>
               <button
                 id="cal-order-btn-present"
                 type="button"
                 onclick="setCalendarSortOrder('present')"
-                class="px-2.5 py-1 rounded-[3px] text-xs font-bold transition cursor-pointer"
+                class="text-xs cursor-pointer"
               >
                 Present
               </button>
@@ -2049,26 +2072,19 @@
             <p class="text-xs text-slate-500">Allgemeines, Template verwalten, My Quote &amp; Themes</p>
           </div>
         </div>
-        <button
-          type="button"
-          onclick="closeSettingsModal()"
-          aria-label="Einstellungen schließen"
-          class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition"
-        >
-          ✕
-        </button>
+        <button type="button" onclick="closeSettingsModal()" aria-label="Einstellungen schließen" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition">✕</button>
       </div>
 
       <!-- Switch in Einstellungen: Allgemeines | Template verwalten -->
-      <div class="pt-3 pb-2.5 border-b border-slate-200 shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="tablist" aria-label="Einstellungsbereich wählen">
+      <div id="settings-navigation-row" class="pt-3 pb-2.5 border-b border-slate-200 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex h-[34px] items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="tablist" aria-label="Einstellungsbereich wählen">
           <button
             id="btn-settings-section-general"
             type="button"
             role="tab"
             aria-selected="true"
             onclick="switchSettingsTopSection('general')"
-            class="px-3 py-1.5 rounded-[3px] text-xs font-bold transition cursor-pointer"
+            class="h-[28px] px-3 rounded-[3px] text-xs font-bold transition cursor-pointer"
           >
             Allgemeines
           </button>
@@ -2078,22 +2094,36 @@
             role="tab"
             aria-selected="false"
             onclick="switchSettingsTopSection('templates')"
-            class="px-3 py-1.5 rounded-[3px] text-xs font-bold transition cursor-pointer"
+            class="h-[28px] px-3 rounded-[3px] text-xs font-bold transition cursor-pointer"
           >
             Template verwalten
           </button>
         </div>
+        <select id="settings-language-select" aria-label="Sprache wählen" onchange="setAppLanguage(this.value)" class="h-[34px] min-w-[142px] rounded-[4px] border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer">
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="en">🇬🇧 English</option>
+        </select>
       </div>
 
-      <div class="overflow-y-auto pr-1 py-4 space-y-5 flex-1">
+      <div class="overflow-y-auto pr-1 py-4 space-y-5 flex-1" id="settings-scroll-area">
 
         <!-- ==================== TAB 1: ALLGEMEINES ==================== -->
         <div id="settings-panel-general" class="space-y-5">
 
+          <!-- DATENSICHERUNG -->
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten importieren / exportieren</span></p>
+            <p class="text-[11px] text-slate-500 mt-1">Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.</p>
+            <button type="button" onclick="openBackupView()" class="mt-3 w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+              <span>Gehe zu</span><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+
+
           <!-- Template auswählen -->
-          <div class="pb-4 border-b border-slate-200">
-            <div class="mb-2.5">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-700">Template auswählen</p>
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <div class="mb-2.5 px-1">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Template auswählen</span></p>
               <p class="text-[11px] text-slate-500">Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template</p>
             </div>
 
@@ -2115,10 +2145,10 @@
           </div>
 
           <!-- MY QUOTE -->
-          <div class="pb-4 border-b border-slate-200">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <div class="flex items-center justify-between gap-2 mb-3">
               <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-700">My Quote · Zitat auswählen</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 5C4.9 5 3.5 6.7 3.5 9.1c0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C11 6.9 9.6 5 7.2 5Zm10 0c-2.3 0-3.7 1.7-3.7 4.1 0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C21 6.9 19.6 5 17.2 5Z"/></svg><span>My Quote · Zitat auswählen</span></p>
                 <p class="text-[11px] text-slate-500">Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu</p>
               </div>
               <button
@@ -2188,10 +2218,10 @@
           </div>
 
           <!-- AKZENT-SKIN -->
-          <div class="pb-4 border-b border-slate-200">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">Akzent-Skin wählen</p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-              <div class="skin-category-box space-y-1.5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><path d="M7.5 10h.01M10.5 6.8h.01M15 7.5h.01M17.5 11h.01"/></svg><span>Akzent-Skin wählen</span></p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start settings-skin-columns">
+              <div class="space-y-1.5">
                 <div class="flex items-center justify-between pb-1.5 mb-1">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Clean Looks</span>
                 </div>
@@ -2218,7 +2248,7 @@
                 </button>
               </div>
 
-              <div class="skin-category-box creative-looks-box space-y-1.5">
+              <div class="space-y-1.5">
                 <div class="flex items-center justify-between pb-1.5 mb-1">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Creative Looks</span>
                 </div>
@@ -2258,6 +2288,34 @@
               </svg>
               JSON-Struktur anzeigen
             </button>
+          </div>
+        </div>
+
+        <div id="backup-view" class="hidden flex-col min-h-full gap-4" aria-live="polite">
+          <div class="backup-view-heading">
+            <div class="flex items-center gap-3 min-w-0">
+              <svg class="w-9 h-9 shrink-0 text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+              <div class="min-w-0"><p class="text-base font-bold text-slate-900" data-i18n="backupTitle">Datensicherung</p><p class="text-[11px] text-slate-500" data-i18n="backupSubtitle">Exportiere oder importiere deine Focus Manager Daten.</p></div>
+            </div>
+            <button type="button" onclick="closeBackupView()" class="backup-top-back">← <span data-i18n="back">Zurück</span></button>
+          </div>
+          <div class="inline-flex w-full rounded-lg border border-slate-200 bg-slate-100 p-1 gap-1" role="tablist">
+            <button id="backup-tab-export" type="button" onclick="switchBackupMode('export')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="export">Exportieren</button>
+            <button id="backup-tab-import" type="button" onclick="switchBackupMode('import')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="import">Importieren</button>
+          </div>
+          <section id="backup-export-panel" class="space-y-3">
+            <div class="rounded-lg border border-slate-200 p-3"><p class="text-xs font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p><p class="mt-1 text-[11px] text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p>
+              <button type="button" onclick="createBackupZip()" class="mt-3 rounded-md bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700" data-i18n="createExport">Export erstellen</button>
+            </div>
+            <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
+          </section>
+          <section id="backup-import-panel" class="hidden space-y-3">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2"><p class="text-xs font-semibold" data-i18n="chooseZip">ZIP-Sicherung auswählen</p><div class="flex flex-wrap items-center gap-2"><label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">Datei auswählen</label><span id="backup-file-name" class="text-xs text-slate-500" data-i18n="noFileSelected">Keine Datei ausgewählt</span><input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)"></div><p class="text-[11px] text-slate-500" data-i18n="importHint">Die Datei wird zuerst geprüft. Deine bestehenden Daten werden erst nach deiner Bestätigung ersetzt.</p></div>
+            <div id="backup-import-preview" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
+            <div id="backup-import-feedback" class="hidden rounded-lg p-3 text-xs font-semibold"></div>
+          </section>
+          <div class="mt-auto pt-5 sticky bottom-0 bg-white/95 pb-1">
+            <button type="button" onclick="closeBackupView()" class="rounded-[4px] border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">← <span data-i18n="back">Zurück</span></button>
           </div>
         </div>
 
@@ -2509,7 +2567,7 @@
       <div id="locked-in-main-view" class="locked-in-panel-enter">
         <div class="mt-1 mb-2 index-subbox py-2 px-3 text-center">
           <div id="focus-timer-display" class="tabular-nums-timer text-xl font-bold tracking-wider font-mono text-slate-900">00:25:00</div>
-          <div class="text-[9px] font-semibold uppercase tracking-widest text-slate-400 mt-0.5">Stunde : Minute : Sekunde</div>
+          <div id="focus-timer-units" class="text-[9px] font-semibold uppercase tracking-widest text-slate-400 mt-0.5">Stunde : Minute : Sekunde</div>
           <div class="flex items-center justify-center gap-2 mt-2">
             <button id="btn-timer-toggle" type="button" onclick="toggleFocusTimer()" class="px-3.5 py-1.5 rounded-[4px] text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">▶ Fokus starten</button>
             <button type="button" onclick="resetFocusTimer()" class="px-3.5 py-1.5 rounded-[4px] text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition cursor-pointer">Reset</button>
@@ -2597,6 +2655,7 @@
   </div>
 
   <!-- ==================== JAVASCRIPT LOGIK & STATE ==================== -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script>
     const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
     const QUOTES_STORAGE_KEY = 'my_focus_manager_quotes_v1';
@@ -2606,9 +2665,9 @@
     const DEFAULT_TEMPLATE_CATEGORIES = ['Start', 'Tagesablauf', 'Ende'];
 
     const dayOrder = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
-    const dayShortNames = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
-    const dayTwoLetterUpper = ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'];
-    const dayFullNames = {
+    let dayShortNames = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
+    let dayTwoLetterUpper = ['MO', 'DI', 'MI', 'DO', 'FR', 'SA', 'SO'];
+    let dayFullNames = {
       mo: 'Montag',
       di: 'Dienstag',
       mi: 'Mittwoch',
@@ -2617,7 +2676,7 @@
       sa: 'Samstag',
       so: 'Sonntag'
     };
-    const monthNames = [
+    let monthNames = [
       'Januar', 'Februar', 'März', 'April',
       'Mai', 'Juni', 'Juli', 'August',
       'September', 'Oktober', 'November', 'Dezember'
@@ -3243,6 +3302,7 @@
       currentYear: INITIAL_TODAY_PARTS.year,
       calendarViewYear: INITIAL_TODAY_PARTS.year,
       calendarSortOrder: 'chrono',
+      calendarDisplayMode: 'calendar',
       isCalendarArchiveOpen: false,
       currentMonthIndex: INITIAL_TODAY_PARTS.monthIndex,
       activeMainView: 'day',
@@ -3760,7 +3820,7 @@
 
       selectEl.disabled = false;
       selectEl.innerHTML =
-        `<option value="">Kein Template verwenden</option>` +
+        `<option value="">${appLanguage==='en'?'Do not use a template':'Kein Template verwenden'}</option>` +
         templates
           .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name || 'Unbenanntes Template')}</option>`)
           .join('');
@@ -3772,16 +3832,16 @@
         const hasTarget = Boolean(activeId && templates.some((t) => t.id === activeId));
         const assignments = appState.templateStore.weekdayAssignments || {};
         const allSelected = hasTarget && dayOrder.every((key) => assignments[key] === activeId);
-        const dayLabels = { mo: 'Mo', di: 'Di', mi: 'Mi', do: 'Do', fr: 'Fr', sa: 'Sa', so: 'So' };
+        const dayLabels = dayShortNames;
         assignmentEl.className = 'flex flex-wrap items-center gap-1.5';
         assignmentEl.innerHTML = `
-          <button type="button" onclick="toggleAllWeekdayTemplateAssignments()" ${hasTarget ? '' : 'disabled'} class="inline-flex items-center justify-center min-w-[72px] rounded-[4px] border px-3 py-1.5 text-[11px] font-semibold transition ${allSelected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : hasTarget ? 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">Alle Tage</button>
+          <button type="button" onclick="toggleAllWeekdayTemplateAssignments()" ${hasTarget ? '' : 'disabled'} class="inline-flex items-center justify-center min-w-[72px] rounded-[4px] border px-3 py-1.5 text-[11px] font-semibold transition ${allSelected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : hasTarget ? 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${appLanguage==='en'?'All Days':'Alle Tage'}</button>
           ${dayOrder.map((key) => {
             const assigned = assignments[key] || '';
             const selected = hasTarget && !allSelected && assigned === activeId;
             const occupied = Boolean(assigned && assigned !== activeId);
-            const owner = templates.find((t) => t.id === assigned)?.name || 'anderes Template';
-            return `<button type="button" onclick="toggleWeekdayTemplateAssignment('${key}')" ${hasTarget ? '' : 'disabled'} title="${occupied ? `Aktuell: ${escapeHtml(owner)} – Klick zum Ersetzen` : selected ? 'Klicken, um die Zuordnung zu entfernen' : 'Template diesem Tag zuordnen'}" class="inline-flex items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${selected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : occupied ? 'bg-slate-200 text-slate-600 border-slate-300' : hasTarget ? 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${dayLabels[key]}</button>`;
+            const owner = templates.find((t) => t.id === assigned)?.name || (appLanguage==='en'?'another template':'anderes Template');
+            return `<button type="button" onclick="toggleWeekdayTemplateAssignment('${key}')" ${hasTarget ? '' : 'disabled'} title="${occupied ? `${appLanguage==='en'?'Currently':'Aktuell'}: ${escapeHtml(owner)} – ${appLanguage==='en'?'Click to replace':'Klick zum Ersetzen'}` : selected ? (appLanguage==='en'?'Click to remove assignment':'Klicken, um die Zuordnung zu entfernen') : (appLanguage==='en'?'Assign template to this day':'Template diesem Tag zuordnen')}" class="inline-flex items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${selected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : occupied ? 'bg-slate-200 text-slate-600 border-slate-300' : hasTarget ? 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${dayLabels[key]}</button>`;
           }).join('')}
         `;
       }
@@ -4384,7 +4444,8 @@
           const cls = isSelected
             ? 'py-2 px-2.5 rounded-[4px] text-xs font-bold border bg-indigo-600 text-white border-indigo-700 shadow-2xs transition cursor-pointer'
             : 'py-2 px-2.5 rounded-[4px] text-xs font-bold border bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300 transition cursor-pointer';
-          return `<button type="button" data-section-btn="${escapeHtml(secName)}" onclick="selectCardEditorSectionByIndex(${sections.indexOf(secName)})" class="${cls}">${escapeHtml(secName)}</button>`;
+          const displayName = appLanguage==='en' ? ({'Tagesablauf':'Daily Flow','Morgen':'Morning','Vormittag':'Late Morning','Mittag':'Afternoon','Nachmittag':'Afternoon','Abend':'Evening','Nacht':'Night','Allgemein':'General'}[secName] || secName) : secName;
+          return `<button type="button" data-section-btn="${escapeHtml(secName)}" onclick="selectCardEditorSectionByIndex(${sections.indexOf(secName)})" class="${cls}">${escapeHtml(displayName)}</button>`;
         })
         .join('');
     }
@@ -4422,22 +4483,16 @@
 
       if (subtitleEl) {
         subtitleEl.textContent = isInfo
-          ? 'Infokarte mit Bullet Points (ohne Checkboxen), Zeit, Farbe & Bereich festlegen'
-          : 'Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen';
+          ? (appLanguage==='en'?'Set up an info card with bullet points (no checkboxes), time, color & category':'Infokarte mit Bullet Points (ohne Checkboxen), Zeit, Farbe & Bereich festlegen')
+          : (appLanguage==='en'?'Set header, checkbox tasks, time, color & category':'Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen');
       }
-      if (itemsLabelEl) {
-        itemsLabelEl.textContent = isInfo ? 'Info-Punkte (Bullet Points)' : 'Checkbox-To-Dos';
-      }
-      if (inputEl) {
-        inputEl.placeholder = isInfo
-          ? 'z. B. Zähneputzen, Stoßlüften, 15 Minuten Gymnastik machen...'
-          : 'To-Do formulieren (2 Zeilen sichtbar, unten rechts dynamisch vergrößerbar)...';
-      }
-      if (helperEl) {
-        helperEl.textContent = isInfo
-          ? 'Gilt als dauerhafte Info ohne Checkbox – Zeitangaben optional.'
-          : 'Zeiten summieren sich automatisch zur Kartendauer.';
-      }
+      if (itemsLabelEl) itemsLabelEl.textContent = isInfo ? (appLanguage==='en'?'Info Points (Bullet Points)':'Info-Punkte (Bullet Points)') : (appLanguage==='en'?'Checkbox To-Dos':'Checkbox-To-Dos');
+      if (inputEl) inputEl.placeholder = isInfo
+        ? (appLanguage==='en'?'e.g. Brush teeth, air the room, do 15 minutes of exercise...':'z. B. Zähneputzen, Stoßlüften, 15 Minuten Gymnastik machen...')
+        : (appLanguage==='en'?'Enter a to-do (2 lines visible; resize from the bottom right)...':'To-Do formulieren (2 Zeilen sichtbar, unten rechts dynamisch vergrößerbar)...');
+      if (helperEl) helperEl.textContent = isInfo
+        ? (appLanguage==='en'?'This is a permanent info item without a checkbox – time is optional.':'Gilt als dauerhafte Info ohne Checkbox – Zeitangaben optional.')
+        : (appLanguage==='en'?'Times are automatically added to the card duration.':'Zeiten summieren sich automatisch zur Kartendauer.');
     }
 
     let activeLockedTask = null;
@@ -4463,6 +4518,9 @@
       appState.selectedDayId = todayInfo.dayKey;
       appState.currentYear = todayParts.year;
       appState.currentMonthIndex = todayParts.monthIndex;
+      appState.activeMainView = 'day';
+      const initialTodayButton = document.getElementById('btn-jump-today-week');
+      if (initialTodayButton) initialTodayButton.classList.add('hidden');
       const activeTpl = getActiveTemplate();
       if (activeTpl && !appState.templateStore.assignmentMode) {
         dayOrder.forEach((key) => { appState.templateStore.weekdayAssignments[key] = activeTpl.id; });
@@ -4491,6 +4549,7 @@
       updateHeaderNoteBadge();
       renderCalendarQuarterView(appState.calendarViewYear);
       persistFullState();
+      translateStaticUi();
     };
 
     function persistFullState() {
@@ -4499,6 +4558,7 @@
           currentYear: appState.currentYear,
           calendarViewYear: appState.calendarViewYear,
           calendarSortOrder: appState.calendarSortOrder,
+          calendarDisplayMode: appState.calendarDisplayMode,
           currentMonthIndex: appState.currentMonthIndex,
           activeWeekId: appState.activeWeekId,
           selectedDayId: appState.selectedDayId,
@@ -4538,6 +4598,9 @@
         }
         if (parsed.calendarSortOrder === 'chrono' || parsed.calendarSortOrder === 'present' || parsed.calendarSortOrder === 'reverse') {
           appState.calendarSortOrder = parsed.calendarSortOrder === 'reverse' ? 'present' : parsed.calendarSortOrder;
+        }
+        if (parsed.calendarDisplayMode === 'calendar' || parsed.calendarDisplayMode === 'hours') {
+          appState.calendarDisplayMode = parsed.calendarDisplayMode;
         }
         if (parsed.activeNoteTab === 'today' || parsed.activeNoteTab === 'general') {
           appState.activeNoteTab = parsed.activeNoteTab;
@@ -4611,7 +4674,7 @@
           kwNumber,
           year: isoYear,
           monthIndex: targetDateObj.getMonth(),
-          label: `KW ${kwNumber}`,
+          label: `${appLanguage === 'en' ? 'Week' : 'KW'} ${kwNumber}`,
           days: daysObj
         };
       }
@@ -4700,6 +4763,7 @@
     }
 
     function openSettingsModal() {
+      translateStaticUi();
       document.getElementById('popover-bell').classList.add('hidden');
       renderGeneralTemplateControls();
       syncTemplateEditButtonAvailability();
@@ -5030,12 +5094,19 @@
       const todayNow = getTodayDateParts();
       const todayInfo = getIsoWeekInfoForDate(new Date(todayNow.year, todayNow.monthIndex, todayNow.day));
 
-      const isNotOnToday =
-        activeWeek.weekId !== todayInfo.weekId || appState.selectedDayId !== todayInfo.dayKey;
+      const selectedDay = getActiveDayRecord(appState.selectedDayId);
+      const selectedDayIso = selectedDay ? getDayIsoDate(selectedDay, activeWeek) : '';
+      const isDifferentConcreteDay = Boolean(selectedDayIso && selectedDayIso !== getTodayIsoString());
 
       const jumpTodayBtn = document.getElementById('btn-jump-today-week');
       if (jumpTodayBtn) {
-        jumpTodayBtn.classList.toggle('hidden', !isNotOnToday);
+        // Only show the shortcut while a specific non-today day is open.
+        // The CSS rule above ensures the hidden utility class wins over header display styling.
+        const showTodayButton = appState.activeMainView === 'day' && isDifferentConcreteDay;
+        jumpTodayBtn.classList.toggle('hidden', !showTodayButton);
+        const label = document.getElementById('btn-jump-today-label');
+        if (label) label.textContent = appLanguage === 'en' ? '↺ Today' : '↺ Heute';
+        jumpTodayBtn.title = appLanguage === 'en' ? 'Jump back to today' : 'Zurück zum heutigen Tag springen';
       }
 
       const isCalendarActive = appState.activeMainView === 'calendar';
@@ -5063,16 +5134,16 @@
         const isFullyDone = todoTasks.length > 0 && completedCount === todoTasks.length;
         const boltSvg = `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 1.5 4.8 13h5.5l-.8 9.5L19.2 10h-5.5l-.5-8.5Z"/></svg>`;
         const statusIndicator = isFullyDone
-          ? `<span class="w-4 h-4 rounded-[3px] bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold" title="Tag vollständig erledigt">✓</span>`
+          ? `<span class="w-4 h-4 rounded-[3px] bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold" title="${appLanguage==='en'?'Day fully completed':'Tag vollständig erledigt'}">✓</span>`
           : isPastDay
-            ? `<span class="w-4 h-4 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/60 flex items-center justify-center text-[10px] font-extrabold leading-none" title="Vergangener Tag: nicht vollständig erledigt" aria-label="Nicht vollständig erledigt">!</span>`
+            ? `<span class="w-4 h-4 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/60 flex items-center justify-center text-[10px] font-extrabold leading-none" title="${appLanguage==='en'?'Past day: not fully completed':'Vergangener Tag: nicht vollständig erledigt'}" aria-label="${appLanguage==='en'?'Not fully completed':'Nicht vollständig erledigt'}">!</span>`
             : isSelected
-              ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="Aktuell ausgewählter Fokus-Tag">${boltSvg}</span>`
-              : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="Zukünftiger Fokus-Tag">${boltSvg}</span>`;
+              ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="${appLanguage==='en'?'Currently selected focus day':'Aktuell ausgewählter Fokus-Tag'}">${boltSvg}</span>`
+              : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="${appLanguage==='en'?'Future focus day':'Zukünftiger Fokus-Tag'}">${boltSvg}</span>`;
 
         btn.innerHTML = `
           <div>
-            <div class="text-xs font-bold ${isSelected ? 'text-white' : 'text-gray-200'}">${day.short}</div>
+            <div class="text-xs font-bold ${isSelected ? 'text-white' : 'text-gray-200'}">${dayShortNames[dayKey]}</div>
             <div class="text-[11px] text-gray-400">${day.date}</div>
           </div>
           ${statusIndicator}
@@ -5084,13 +5155,13 @@
       const calBtn = document.createElement('button');
       calBtn.type = 'button';
       calBtn.onclick = () => switchToCalendarView();
-      calBtn.title = 'Jahres- & Quartalskalender anzeigen';
+      calBtn.title = appLanguage === 'en' ? 'Show Year & Quarter Calendar' : 'Jahres- & Quartalskalender anzeigen';
       calBtn.className = `calendar-tile-highlight flex-1 min-w-[92px] px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer ${
         isCalendarActive ? 'is-active' : ''
       }`;
       calBtn.innerHTML = `
         <div>
-          <div class="text-xs font-bold text-gray-200">Kalender</div>
+          <div class="text-xs font-bold text-gray-200">${appLanguage === 'en' ? 'Calendar' : 'Kalender'}</div>
           <div class="text-[11px] text-gray-400">${appState.calendarViewYear}</div>
         </div>
         <span class="w-4 h-4 rounded-[3px] bg-white/5 text-gray-400 border border-white/10 flex items-center justify-center">
@@ -5116,6 +5187,7 @@
 
       renderCalendarQuarterView(appState.calendarViewYear);
       selectDay(info.dayKey, true);
+      renderWeekStrip();
     }
 
     function switchToCalendarView() {
@@ -5234,7 +5306,7 @@
       if (dateEl) {
         dateEl.textContent = `, ${day.date}${displayYear}`;
       }
-      document.getElementById('active-week-indicator').textContent = `KW ${activeWeek.kwNumber}`;
+      document.getElementById('active-week-indicator').textContent = `${appLanguage === 'en' ? 'Week' : 'KW'} ${activeWeek.kwNumber}`;
       document.getElementById('reflection-date-label').textContent = `(${day.date}${displayYear})`;
       const templateLabelEl = document.getElementById('active-day-template-label');
       const templateLabelRowEl = document.getElementById('active-day-template-row');
@@ -5251,7 +5323,7 @@
         .filter((b) => (b.cardType || 'todo') !== 'info')
         .flatMap((b) => b.tasks);
       const doneCount = todoTasks.filter((t) => t.done).length;
-      document.getElementById('day-progress-pill').textContent = `${doneCount}/${todoTasks.length} erledigt`;
+      document.getElementById('day-progress-pill').textContent = `${doneCount}/${todoTasks.length} ${appLanguage==='en'?'completed':'erledigt'}`;
 
       const sectionGroups = buildSectionGroups(day);
       const startGroup = sectionGroups[0];
@@ -5353,7 +5425,7 @@
               ondrop="handleEmptySectionDrop(event, '${escapeHtml(secGroup.name)}')"
             >
               <span>Empty</span>
-              <span class="text-[11px] not-italic text-slate-400">Karteikarte hierher ziehen</span>
+              <span class="text-[11px] not-italic text-slate-400">${appLanguage==='en'?'Drag card here':'Karteikarte hierher ziehen'}</span>
             </div>
           </section>
         `;
@@ -5411,11 +5483,11 @@
                 Locked In
               </span>
               <div class="flex items-center gap-1.5">
-                <button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? 'Timer pausieren' : 'Timer fortsetzen'}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
-                  <span class="minimized-focus-toggle-icon" aria-hidden="true">${isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'}</span><span class="minimized-focus-toggle-label">${isTimerRunning ? 'Pause' : 'Fortsetzen'}</span>
+                <button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen')}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                  <span class="minimized-focus-toggle-icon" aria-hidden="true">${isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'}</span><span class="minimized-focus-toggle-label">${isTimerRunning ? 'Pause' : (appLanguage==='en'?'Resume':'Fortsetzen')}</span>
                 </button>
                 <button type="button" onclick="reopenMinimizedLockedInModal(event)" class="px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-300/40 shadow-sm transition cursor-pointer inline-flex items-center gap-1">
-                  <span>Zurück</span>
+                  <span>${appLanguage==='en'?'Back':'Zurück'}</span>
                 </button>
               </div>
             </div>
@@ -5603,7 +5675,7 @@
         editBtn.className = cardEditorState.isSwatchDeleteMode
           ? 'px-2.5 py-1 rounded-[4px] text-[11px] font-bold bg-indigo-600 text-white border border-indigo-700 transition cursor-pointer shadow-2xs'
           : 'px-2.5 py-1 rounded-[4px] text-[11px] font-bold bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 transition cursor-pointer';
-        editBtn.textContent = cardEditorState.isSwatchDeleteMode ? 'Fertig' : 'Bearbeiten';
+        editBtn.textContent = cardEditorState.isSwatchDeleteMode ? (appLanguage==='en'?'Done':'Fertig') : (appLanguage==='en'?'Edit':'Bearbeiten');
       }
 
       const swatches = getAllCardColorSwatches();
@@ -5869,7 +5941,7 @@
         isSwatchDeleteMode: false
       };
 
-      syncCardEditorModalDom('Karteikarte bearbeiten', 'Änderungen speichern', true);
+      syncCardEditorModalDom(appLanguage==='en'?'Edit Card':'Karteikarte bearbeiten', appLanguage==='en'?'Save Changes':'Änderungen speichern', true);
       document.getElementById('card-editor-modal').classList.remove('hidden');
       syncBodyScrollLock();
     }
@@ -5900,7 +5972,7 @@
         isSwatchDeleteMode: false
       };
 
-      syncCardEditorModalDom('Template-Karte erstellen', 'Karte zum Template hinzufügen', false);
+      syncCardEditorModalDom(appLanguage==='en'?'Create Template Card':'Template-Karte erstellen', appLanguage==='en'?'Add card to template':'Karte zum Template hinzufügen', false);
       document.getElementById('card-editor-modal').classList.remove('hidden');
       syncBodyScrollLock();
     }
@@ -5942,7 +6014,7 @@
         isSwatchDeleteMode: false
       };
 
-      syncCardEditorModalDom('Template-Karte bearbeiten', 'Änderungen übernehmen', true);
+      syncCardEditorModalDom(appLanguage==='en'?'Edit Template Card':'Template-Karte bearbeiten', appLanguage==='en'?'Apply Changes':'Änderungen übernehmen', true);
       document.getElementById('card-editor-modal').classList.remove('hidden');
       syncBodyScrollLock();
     }
@@ -5966,6 +6038,7 @@
       document.getElementById('card-editor-new-task').value = '';
       const newDurInput = document.getElementById('card-editor-new-task-duration');
       const newUnitSelect = document.getElementById('card-editor-new-task-unit');
+      if (newUnitSelect && newUnitSelect.options.length > 1) newUnitSelect.options[1].textContent = appLanguage==='en' ? 'Hour' : 'Std';
       if (newDurInput) newDurInput.value = '';
       if (newUnitSelect) newUnitSelect.value = 'minutes';
       document.getElementById('card-editor-error').classList.add('hidden');
@@ -6034,7 +6107,7 @@
 
       if (counterEl) {
         counterEl.textContent = isInfo
-          ? `${tasks.length} ${tasks.length === 1 ? 'Info-Punkt' : 'Info-Punkte'}`
+          ? `${tasks.length} ${appLanguage==='en'?(tasks.length===1?'Info Point':'Info Points'):(tasks.length === 1 ? 'Info-Punkt' : 'Info-Punkte')}`
           : `${tasks.length} ${tasks.length === 1 ? 'To-Do' : 'To-Dos'}`;
       }
       updateEditorDurationSummary();
@@ -6044,8 +6117,8 @@
           <div class="text-xs text-slate-400 italic py-2 px-2.5 border border-dashed border-slate-200 rounded-[4px] bg-slate-50/60">
             ${
               isInfo
-                ? 'Noch keine Info-Punkte hinzugefügt. Formuliere oben einen Hinweis und klicke auf +.'
-                : 'Noch keine To-Dos hinzugefügt. Formuliere oben eine Aufgabe, lege optional Minuten/Stunden fest und klicke auf +.'
+                ? (appLanguage==='en'?'No info points added yet. Enter a note above and click +.':'Noch keine Info-Punkte hinzugefügt. Formuliere oben einen Hinweis und klicke auf +.')
+                : (appLanguage==='en'?'No to-dos added yet. Enter a task above, optionally set minutes/hours, and click +.':'Noch keine To-Dos hinzugefügt. Formuliere oben eine Aufgabe, lege optional Minuten/Stunden fest und klicke auf +.')
             }
           </div>
         `;
@@ -6084,7 +6157,7 @@
                       class="bg-white border border-slate-300 rounded-[3px] px-2 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
                     >
                       <option value="minutes" ${initDur.unit === 'minutes' ? 'selected' : ''}>Min</option>
-                      <option value="hours" ${initDur.unit === 'hours' ? 'selected' : ''}>Std</option>
+                      <option value="hours" ${initDur.unit === 'hours' ? 'selected' : ''}>${appLanguage==='en'?'Hour':'Std'}</option>
                     </select>
                   </div>
                   <div class="flex items-center gap-1.5">
@@ -6972,14 +7045,14 @@
 
       listContainer.classList.remove('hidden');
       headingEl.textContent = isToday
-        ? `Zettel · Heute (${day.date}${getActiveDayYear(day, week)})`
-        : 'Zettel · Allgemein';
-      countBadgeEl.textContent = `${notes.length} ${notes.length === 1 ? 'Notiz' : 'Notizen'}`;
+        ? `${appLanguage==='en'?'Notes · Today':'Zettel · Heute'} (${day.date}${getActiveDayYear(day, week)})`
+        : (appLanguage==='en'?'Notes · General':'Zettel · Allgemein');
+      countBadgeEl.textContent = `${notes.length} ${notes.length === 1 ? (appLanguage==='en'?'Note':'Notiz') : (appLanguage==='en'?'Notes':'Notizen')}`;
 
       if (notes.length === 0) {
         listEl.innerHTML = `
           <div class="text-xs text-slate-500 italic py-1 px-1">
-            ${isToday ? 'Noch keine Notiz für heute vorhanden.' : 'Noch keine allgemeinen Notizen vorhanden.'}
+            ${isToday ? (appLanguage==='en'?'No note for today yet.':'Noch keine Notiz für heute vorhanden.') : (appLanguage==='en'?'No general notes yet.':'Noch keine allgemeinen Notizen vorhanden.')}
           </div>
         `;
         return;
@@ -7474,12 +7547,12 @@
       }
 
       listContainer.classList.remove('hidden');
-      countBadgeEl.textContent = `${entries.length} ${entries.length === 1 ? 'Eintrag' : 'Einträge'}`;
+      countBadgeEl.textContent = `${entries.length} ${appLanguage==='en'?(entries.length===1?'entry':'entries'):(entries.length===1?'Eintrag':'Einträge')}`;
 
       if (entries.length === 0) {
         listEl.innerHTML = `
           <div class="text-xs text-slate-500 italic py-2 px-1">
-            Noch kein Fazit für diesen Tag gespeichert.
+            ${appLanguage==='en'?'No reflection saved for this day yet.':'Noch kein Fazit für diesen Tag gespeichert.'}
           </div>
         `;
         return;
@@ -7572,6 +7645,52 @@
       syncCalendarYearButtons();
     }
 
+    function setCalendarDisplayMode(mode) {
+      if (mode !== 'calendar' && mode !== 'hours') return;
+      appState.calendarDisplayMode = mode;
+      persistFullState();
+      renderCalendarQuarterView(appState.calendarViewYear);
+    }
+
+    function syncCalendarDisplayModeButtons() {
+      const isHours = appState.calendarDisplayMode === 'hours';
+      const btnCalendar = document.getElementById('cal-view-btn-calendar');
+      const btnHours = document.getElementById('cal-view-btn-hours');
+      if (btnCalendar) {
+        btnCalendar.classList.toggle('is-active', !isHours);
+        btnCalendar.setAttribute('aria-pressed', String(!isHours));
+      }
+      if (btnHours) {
+        btnHours.classList.toggle('is-active', isHours);
+        btnHours.setAttribute('aria-pressed', String(isHours));
+      }
+      const switchEl = document.getElementById('cal-view-switch');
+      if (switchEl) switchEl.classList.toggle('is-second', isHours);
+    }
+
+    function getCompletedMinutesForCalendarDate(year, monthIndex, dayNum) {
+      const dateObj = new Date(year, monthIndex, dayNum);
+      const info = getIsoWeekInfoForDate(dateObj);
+      const week = appState.weeksStore[info.weekId];
+      const dayRec = week && week.days ? week.days[info.dayKey] : null;
+      if (!dayRec || !Array.isArray(dayRec.blocks)) return 0;
+      const tasks = dayRec.blocks
+        .filter(block => block && (block.cardType || 'todo') !== 'info')
+        .flatMap(block => Array.isArray(block.tasks) ? block.tasks : []);
+      return tasks.reduce((sum, task) => {
+        if (!task || task.done !== true) return sum;
+        return sum + getTaskDurationInMinutes(task);
+      }, 0);
+    }
+
+    function formatCalendarHours(totalMinutes) {
+      const total = Math.max(0, Math.round(Number(totalMinutes) || 0));
+      const hours = Math.floor(total / 60);
+      const minutes = total % 60;
+      const separator = appLanguage === 'en' ? '.' : ',';
+      return total === 0 ? '—' : (minutes === 0 ? `${hours}` : `${hours}${separator}${String(minutes).padStart(2, '0')}`);
+    }
+
     function setCalendarSortOrder(order) {
       if (order !== 'chrono' && order !== 'present') return;
       appState.calendarSortOrder = order;
@@ -7583,18 +7702,16 @@
       const isChrono = appState.calendarSortOrder !== 'present';
       const btnChrono = document.getElementById('cal-order-btn-chrono');
       const btnPresent = document.getElementById('cal-order-btn-present');
+      const orderSwitch = document.getElementById('cal-order-switch');
+      if (orderSwitch) orderSwitch.classList.toggle('is-second', !isChrono);
 
       if (btnChrono) {
-        btnChrono.className = isChrono
-          ? 'px-2.5 py-1 rounded-[3px] text-xs font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer'
-          : 'px-2.5 py-1 rounded-[3px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        btnChrono.className = isChrono ? 'is-active' : '';
         btnChrono.setAttribute('aria-pressed', String(isChrono));
       }
 
       if (btnPresent) {
-        btnPresent.className = !isChrono
-          ? 'px-2.5 py-1 rounded-[3px] text-xs font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer'
-          : 'px-2.5 py-1 rounded-[3px] text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        btnPresent.className = !isChrono ? 'is-active' : '';
         btnPresent.setAttribute('aria-pressed', String(!isChrono));
       }
     }
@@ -7650,7 +7767,7 @@
       const info = getIsoWeekInfoForDate(dateObj);
       const wk = appState.weeksStore[info.weekId];
       if (!wk || !wk.days || !wk.days[info.dayKey]) {
-        return { state: 'none', label: 'Noch nichts geplant' };
+        return { state: 'none', label: appLanguage==='en'?'Nothing planned yet':'Noch nichts geplant' };
       }
 
       const dayRec = wk.days[info.dayKey];
@@ -7661,26 +7778,26 @@
       const actuallyPlanned = isDayActuallyPlanned(dayRec);
 
       if (!actuallyPlanned) {
-        return { state: 'none', label: 'Noch nichts konkret geplant' };
+        return { state: 'none', label: appLanguage==='en'?'Nothing planned in detail yet':'Noch nichts konkret geplant' };
       }
       if (todoTasks.length > 0 && doneTasks === todoTasks.length) {
-        return { state: 'done', label: `Alle Aufgaben erledigt (${doneTasks}/${todoTasks.length})` };
+        return { state: 'done', label: `${appLanguage==='en'?'All tasks completed':'Alle Aufgaben erledigt'} (${doneTasks}/${todoTasks.length})` };
       }
       // Unfinished past days stay neutral: they are historical, not actionable warnings.
       if (dateIso < todayIso) {
-        return { state: 'none', label: 'Vergangener Tag – keine aktuelle Planung' };
+        return { state: 'none', label: appLanguage==='en'?'Past day – no current plan':'Vergangener Tag – keine aktuelle Planung' };
       }
       if (doneTasks > 0) {
-        return { state: 'none', label: `Noch nicht vollständig erledigt (${doneTasks}/${todoTasks.length})` };
+        return { state: 'none', label: `${appLanguage==='en'?'Not fully completed':'Noch nicht vollständig erledigt'} (${doneTasks}/${todoTasks.length})` };
       }
-      return { state: 'none', label: `${todoTasks.length} offene Aufgaben` };
+      return { state: 'none', label: `${todoTasks.length} ${appLanguage==='en'?'open tasks':'offene Aufgaben'}` };
     }
 
     function renderCalendarQuarterView(year = appState.calendarViewYear) {
       appState.calendarViewYear = year;
       const headingEl = document.getElementById('calendar-year-heading');
       if (headingEl) {
-        headingEl.textContent = `Kalenderjahr ${year}`;
+        headingEl.textContent = `${appLanguage==='en'?'Calendar Year':'Kalenderjahr'} ${year}`;
       }
 
       const todayNow = getTodayDateParts();
@@ -7692,15 +7809,16 @@
 
       syncCalendarYearButtons();
       syncCalendarSortButtons();
+      syncCalendarDisplayModeButtons();
 
       const container = document.getElementById('calendar-quarters-container');
       if (!container) return;
 
       const quarters = [
-        { qLabel: 'Q1', title: '1. Quartal · Jan – Mär', months: [0, 1, 2], index: 1 },
-        { qLabel: 'Q2', title: '2. Quartal · Apr – Jun', months: [3, 4, 5], index: 2 },
-        { qLabel: 'Q3', title: '3. Quartal · Jul – Sep', months: [6, 7, 8], index: 3 },
-        { qLabel: 'Q4', title: '4. Quartal · Okt – Dez', months: [9, 10, 11], index: 4 }
+        { qLabel: 'Q1', title: appLanguage==='en'?'1st Quarter · Jan – Mar':'1. Quartal · Jan – Mär', months: [0, 1, 2], index: 1 },
+        { qLabel: 'Q2', title: appLanguage==='en'?'2nd Quarter · Apr – Jun':'2. Quartal · Apr – Jun', months: [3, 4, 5], index: 2 },
+        { qLabel: 'Q3', title: appLanguage==='en'?'3rd Quarter · Jul – Sep':'3. Quartal · Jul – Sep', months: [6, 7, 8], index: 3 },
+        { qLabel: 'Q4', title: appLanguage==='en'?'4th Quarter · Oct – Dec':'4. Quartal · Okt – Dez', months: [9, 10, 11], index: 4 }
       ];
       let orderedQuarters = quarters;
       if (appState.calendarSortOrder === 'present') {
@@ -7733,8 +7851,11 @@
 
                   const statusInfo = getDayStatusForCalendarDate(year, mIdx, dNum);
                   const pillState = statusInfo.state === 'done' ? (isToday ? 'today-done' : 'done') : (isToday ? 'today' : 'none');
-
-                  const tooltipText = `${twoLetterDay} ${String(dNum).padStart(2, '0')}.${String(mIdx + 1).padStart(2, '0')}.${year} – ${statusInfo.label}`;
+                  const isHoursView = appState.calendarDisplayMode === 'hours';
+                  const completedMinutes = isHoursView ? getCompletedMinutesForCalendarDate(year, mIdx, dNum) : 0;
+                  const hoursLabel = isHoursView ? formatCalendarHours(completedMinutes) : '';
+                  const dateLabel = `${twoLetterDay} ${String(dNum).padStart(2, '0')}.${String(mIdx + 1).padStart(2, '0')}.${year}`;
+                  const tooltipText = `${dateLabel} – ${isHoursView ? `${hoursLabel} · ` : ''}${statusInfo.label}`;
 
                   return `
                     <button
@@ -7743,11 +7864,12 @@
                       onclick="jumpToCalendarDay(${year}, ${mIdx}, ${dNum})"
                       title="${escapeHtml(tooltipText)}"
                       aria-label="${escapeHtml(tooltipText)}"
-                      class="cal-day-pill group cursor-pointer focus:outline-none"
+                      class="cal-day-pill group cursor-pointer focus:outline-none${isHoursView ? ' hours-view' : ''}"
                     >
-                      <span class="inline-flex flex-col items-center justify-center gap-0.5 px-1.5 py-1 rounded-[4px] border leading-none">
-                        <span class="text-[8px] font-semibold uppercase opacity-60 leading-none">${twoLetterDay}</span>
-                        <span class="text-sm font-bold tabular-nums-timer leading-none">${dNum}</span>
+                      <span class="inline-flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-[4px] border leading-none">
+                        ${isHoursView
+                          ? `<span class="text-[8px] font-bold tabular-nums opacity-65 leading-none whitespace-nowrap">${dNum}</span><span class="text-[10px] font-bold tabular-nums-timer leading-none whitespace-nowrap${completedMinutes === 0 ? ' opacity-55' : ''}">${hoursLabel}</span>`
+                          : `<span class="text-[8px] font-semibold uppercase opacity-60 leading-none">${twoLetterDay}</span><span class="text-sm font-bold tabular-nums-timer leading-none">${dNum}</span>`}
                       </span>
                     </button>
                   `;
@@ -7758,7 +7880,7 @@
                 <div class="${year === todayNow.year && mIdx === todayNow.monthIndex ? 'calendar-current-month' : 'border border-slate-200'} bg-slate-100 rounded-lg p-3 flex flex-col">
                   <div class="flex items-center justify-between px-2 py-1.5 mb-2 rounded-[4px] bg-white">
                     <span class="text-xs font-bold text-slate-900">${monthNames[mIdx]}</span>
-                    <span class="text-[10px] font-semibold text-slate-500">${daysInMonth} Tage</span>
+                    <span class="text-[10px] font-semibold text-slate-500">${daysInMonth} ${appLanguage==='en'?'days':'Tage'}</span>
                   </div>
                   <div class="flex flex-wrap justify-center gap-1 content-start w-full">
                     ${dayPillsHtml}
@@ -7771,7 +7893,7 @@
           return `
             <section class="space-y-2.5">
               <div class="flex items-center justify-between px-0.5">
-                <span class="calendar-quarter-badge inline-flex items-center px-2.5 py-1 rounded-[4px] text-[10px] font-bold tracking-wide">Quartal ${q.qLabel.slice(1)}/4</span>
+                <span class="calendar-quarter-badge inline-flex items-center px-2.5 py-1 rounded-[4px] text-[10px] font-bold tracking-wide">${appLanguage==='en'?'Quarter':'Quartal'} ${q.qLabel.slice(1)}/4</span>
                 <span class="text-[10px] font-medium text-slate-400 tracking-wide">${q.title.split('·')[1].trim()}</span>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
@@ -7804,6 +7926,12 @@
 
     // ==================== 'LOCKED IN' FOKUS-TIMER (HH:MM:SS) ====================
     function syncLockedInModalUi() {
+      const unitsEl = document.getElementById('focus-timer-units');
+      if (unitsEl) unitsEl.textContent = appLanguage==='en' ? 'Hours : Min : Seconds' : 'Stunde : Minute : Sekunde';
+      const minimizeLabel = document.getElementById('btn-locked-in-minimize');
+      if (minimizeLabel) minimizeLabel.textContent = appLanguage==='en' ? 'Minimize' : 'Minimieren';
+      const completeButton = document.querySelector('#locked-in-complete-control > button');
+      if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
         displayEl.textContent = formatHMS(timerSeconds);
@@ -7821,15 +7949,15 @@
           const icon = overlayToggle.querySelector('.minimized-focus-toggle-icon');
           const label = overlayToggle.querySelector('.minimized-focus-toggle-label');
           if (icon) icon.innerHTML = isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'; 
-          if (label) label.textContent = isTimerRunning ? 'Pause' : 'Fortsetzen';
-          overlayToggle.setAttribute('aria-label', isTimerRunning ? 'Timer pausieren' : 'Timer fortsetzen');
-          overlayToggle.title = isTimerRunning ? 'Timer pausieren' : 'Timer fortsetzen';
+          if (label) label.textContent = isTimerRunning ? 'Pause' : (appLanguage==='en'?'Resume':'Fortsetzen');
+          overlayToggle.setAttribute('aria-label', isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen'));
+          overlayToggle.title = isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen');
         }
       }
 
       const toggleBtn = document.getElementById('btn-timer-toggle');
       if (toggleBtn) {
-        toggleBtn.textContent = isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? '▶ Fortsetzen' : '▶ Fokus starten');
+        toggleBtn.textContent = isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? (appLanguage==='en'?'▶ Resume':'▶ Fortsetzen') : (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten'));
       }
 
       const minimizeBtn = document.getElementById('btn-locked-in-minimize');
@@ -7839,11 +7967,11 @@
         if (canMinimize) {
           minimizeBtn.className =
             'py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 transition cursor-pointer';
-          minimizeBtn.title = 'In minimierten Karten-Overlay wechseln';
+          minimizeBtn.title = appLanguage==='en'?'Switch to minimized card overlay':'In minimierten Karten-Overlay wechseln';
         } else {
           minimizeBtn.className =
             'py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 border border-slate-300 text-slate-400 opacity-55 cursor-not-allowed transition';
-          minimizeBtn.title = 'Starte zuerst den Fokus-Timer, um das Fenster zu minimieren';
+          minimizeBtn.title = appLanguage==='en'?'Start the focus timer first to minimize the window':'Starte zuerst den Fokus-Timer, um das Fenster zu minimieren';
         }
       }
     }
@@ -7851,20 +7979,19 @@
     function setLockedInHeaderMode(mode) {
       const heading = document.getElementById('locked-in-modal-heading');
       const action = document.getElementById('locked-in-header-action');
-      const timer = document.getElementById('locked-in-header-timer');
       const noteMode = mode === 'notes';
       if (heading) {
         heading.innerHTML = noteMode
-          ? '<svg class="w-[30px] h-[30px] shrink-0 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>Notiz machen</span><span id="locked-in-header-timer" class="tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-0.5">' + formatHMS(timerSeconds) + '</span></span>'
-          : '<svg class="w-[18px] h-[18px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>Locked In Modus</span><span id="locked-in-header-timer" class="hidden tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-1">' + formatHMS(timerSeconds) + '</span></span>';
+          ? '<svg class="w-[30px] h-[30px] shrink-0 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>' + (appLanguage==='en'?'Add Note':'Notiz machen') + '</span><span id="locked-in-header-timer" class="tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-0.5">' + formatHMS(timerSeconds) + '</span></span>'
+          : '<svg class="w-[18px] h-[18px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>' + (appLanguage==='en'?'Locked In Mode':'Locked In Modus') + '</span><span id="locked-in-header-timer" class="hidden tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-1">' + formatHMS(timerSeconds) + '</span></span>';
       }
       if (action) {
-        action.textContent = noteMode ? 'Zurück' : '✕';
+        action.textContent = noteMode ? (appLanguage==='en'?'Back':'Zurück') : '✕';
         action.className = noteMode
           ? 'shrink-0 px-3.5 py-2 inline-flex items-center justify-center rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition'
           : 'shrink-0 min-w-8 h-8 px-2 inline-flex items-center justify-center border border-slate-300 bg-white text-slate-600 hover:text-indigo-700 hover:bg-slate-50 hover:border-slate-400 rounded-[4px] text-sm font-semibold cursor-pointer';
-        action.setAttribute('aria-label', noteMode ? 'Zurück zum Fokus' : 'Fokus-Session abbrechen');
-        action.title = noteMode ? 'Zurück zum Fokus' : 'Fokus-Session abbrechen';
+        action.setAttribute('aria-label', noteMode ? (appLanguage==='en'?'Back to Focus':'Zurück zum Fokus') : (appLanguage==='en'?'End Focus Session':'Fokus-Session abbrechen'));
+        action.title = noteMode ? (appLanguage==='en'?'Back to Focus':'Zurück zum Fokus') : (appLanguage==='en'?'End Focus Session':'Fokus-Session abbrechen');
       }
     }
 
@@ -7915,7 +8042,9 @@
       setLockedInHeaderMode('focus');
       document.getElementById('locked-in-task-title').textContent = task.label;
       document.getElementById('locked-in-task-title').title = task.label;
-      document.getElementById('locked-in-task-meta').textContent = `${day.fullDate} · ${block.title}`;
+      const focusDayKey = appState.selectedDayId;
+      const localizedFocusDate = appLanguage==='en' ? `${dayFullNames[focusDayKey] || day.fullDate.split(',')[0]}, ${day.date}` : day.fullDate;
+      document.getElementById('locked-in-task-meta').textContent = `${localizedFocusDate} · ${block.title}`;
       syncLockedInModalUi();
       renderDayContent();
 
@@ -8002,10 +8131,10 @@
       if (!control) return;
       control.innerHTML = `
         <div class="w-full rounded-[4px] border border-amber-300 bg-amber-50 p-2">
-          <div class="text-center text-xs font-bold text-amber-900 mb-2">Ganz sicher?!</div>
+          <div class="text-center text-xs font-bold text-amber-900 mb-2">${appLanguage==='en'?'Are you sure?':'Ganz sicher?!'}</div>
           <div class="flex gap-2">
-            <button type="button" onclick="confirmCompleteLockedInTask(true)" class="flex-1 py-1.5 rounded-[3px] text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">Ja</button>
-            <button type="button" onclick="confirmCompleteLockedInTask(false)" class="flex-1 py-1.5 rounded-[3px] text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700">Nein</button>
+            <button type="button" onclick="confirmCompleteLockedInTask(true)" class="flex-1 py-1.5 rounded-[3px] text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">${appLanguage==='en'?'Yes':'Ja'}</button>
+            <button type="button" onclick="confirmCompleteLockedInTask(false)" class="flex-1 py-1.5 rounded-[3px] text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700">${appLanguage==='en'?'No':'Nein'}</button>
           </div>
         </div>`;
     }
@@ -8013,7 +8142,7 @@
     function confirmCompleteLockedInTask(confirmed) {
       if (!confirmed) {
         const control = document.getElementById('locked-in-complete-control');
-        if (control) control.innerHTML = `<button type="button" onclick="completeLockedInTask()" class="w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">✓ Aufgabe abschließen</button>`;
+        if (control) control.innerHTML = `<button type="button" onclick="completeLockedInTask()" class="w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">${appLanguage==='en'?'✓ Complete Task':'✓ Aufgabe abschließen'}</button>`;
         return;
       }
       if (!activeLockedTask) return;
@@ -8075,14 +8204,14 @@
       focusNoteCategory = category === 'general' ? 'general' : 'dated';
       const dated = document.getElementById('focus-note-tab-dated');
       const general = document.getElementById('focus-note-tab-general');
-      if (dated) dated.className = `focus-note-tab rounded-[4px] border px-2.5 py-1.5 text-xs font-semibold ${focusNoteCategory === 'dated' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-300'}`;
-      if (general) general.className = `focus-note-tab rounded-[4px] border px-2.5 py-1.5 text-xs font-semibold ${focusNoteCategory === 'general' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-300'}`;
+      if (dated) { dated.className = `focus-note-tab rounded-[4px] border px-2.5 py-1.5 text-xs font-semibold ${focusNoteCategory === 'dated' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-300'}`; dated.innerHTML = `${appLanguage==='en'?'Today':'Heute'} <span id="focus-note-count-dated" class="focus-note-count">0</span>`; }
+      if (general) { general.className = `focus-note-tab rounded-[4px] border px-2.5 py-1.5 text-xs font-semibold ${focusNoteCategory === 'general' ? 'bg-indigo-600 text-white border-indigo-700' : 'bg-white text-slate-700 border-slate-300'}`; general.innerHTML = `${appLanguage==='en'?'General':'Allgemein'} <span id="focus-note-count-general" class="focus-note-count">0</span>`; }
       const input = document.getElementById('focus-note-input');
-      if (input) input.placeholder = focusNoteCategory === 'general' ? 'Allgemeine Notiz festhalten …' : 'Notiz für heute festhalten …';
+      if (input) input.placeholder = focusNoteCategory === 'general' ? (appLanguage==='en'?'Write a general note…':'Allgemeine Notiz festhalten …') : (appLanguage==='en'?'Write a note for today…':'Notiz für heute festhalten …');
       editingFocusNoteId = null;
       if (input) input.value = '';
       const saveBtn = document.getElementById('focus-note-save-button');
-      if (saveBtn) saveBtn.textContent = 'Notiz speichern';
+      if (saveBtn) saveBtn.textContent = appLanguage==='en'?'Save Note':'Notiz speichern';
       renderFocusNoteList();
     }
 
@@ -8117,9 +8246,9 @@
       populateModalDateFilter();
       if (input) input.value = '';
       const saveBtn = document.getElementById('focus-note-save-button');
-      if (saveBtn) saveBtn.textContent = 'Notiz speichern';
+      if (saveBtn) saveBtn.textContent = appLanguage==='en'?'Save Note':'Notiz speichern';
       const feedback = document.getElementById('focus-note-feedback');
-      if (feedback) { feedback.textContent = 'Notiz gespeichert.'; feedback.classList.remove('hidden'); }
+      if (feedback) { feedback.textContent = appLanguage==='en'?'Note saved.':'Notiz gespeichert.'; feedback.classList.remove('hidden'); }
       renderFocusNoteList();
     }
 
@@ -8132,7 +8261,7 @@
       const input = document.getElementById('focus-note-input');
       if (input) { input.value = note.text || ''; input.focus(); }
       const saveBtn = document.getElementById('focus-note-save-button');
-      if (saveBtn) saveBtn.textContent = 'Änderungen speichern';
+      if (saveBtn) saveBtn.textContent = appLanguage==='en'?'Save Changes':'Änderungen speichern';
       const feedback = document.getElementById('focus-note-feedback');
       if (feedback) feedback.classList.add('hidden');
     }
@@ -8146,7 +8275,7 @@
         const input = document.getElementById('focus-note-input');
         if (input) input.value = '';
         const saveBtn = document.getElementById('focus-note-save-button');
-        if (saveBtn) saveBtn.textContent = 'Notiz speichern';
+        if (saveBtn) saveBtn.textContent = appLanguage==='en'?'Save Note':'Notiz speichern';
       }
       persistFullState();
       updateHeaderNoteBadge();
@@ -8166,10 +8295,10 @@
       if (generalCount) generalCount.textContent = String(appState.generalNotes.length);
       const headingEl = document.getElementById('focus-note-list-heading');
       const countEl = document.getElementById('focus-note-list-count');
-      if (headingEl) headingEl.textContent = focusNoteCategory === 'general' ? 'Zettelpunkt allgemein' : 'Zettelpunkt heute';
-      if (countEl) countEl.textContent = `${target ? target.list.length : 0} ${target && target.list.length === 1 ? 'Notiz' : 'Notizen'}`;
+      if (headingEl) headingEl.textContent = focusNoteCategory === 'general' ? (appLanguage==='en'?'Notes · General':'Zettelpunkt allgemein') : (appLanguage==='en'?'Notes · Today':'Zettelpunkt heute');
+      if (countEl) countEl.textContent = `${target ? target.list.length : 0} ${appLanguage==='en'?(target && target.list.length===1?'Note':'Notes'):(target && target.list.length===1?'Notiz':'Notizen')}`;
       if (!target || !target.list.length) {
-        listEl.innerHTML = '<div class="text-[11px] text-slate-400 italic py-1 px-1">Noch leer.</div>';
+        listEl.innerHTML = `<div class="text-[11px] text-slate-400 italic py-1 px-1">${appLanguage==='en'?'Nothing here yet.':'Noch leer.'}</div>`;
         return;
       }
       listEl.innerHTML = target.list.map((note, index) => `
@@ -8189,6 +8318,7 @@
     // ==================== THEMES & POPOVERS ====================
     function setTheme(themeName) {
       document.body.setAttribute('data-theme', themeName);
+      try { localStorage.setItem('my_focus_manager_theme_v1', themeName); } catch (e) {}
       const settings = document.getElementById('settings-modal');
       if (settings) settings.setAttribute('data-active-theme', themeName);
       ['indigo-pro', 'emerald-focus', 'graphite-mono', 'lady-focus', 'ocean-ocean-drive', 'oranjo-mango'].forEach((t) => {
@@ -8258,6 +8388,141 @@
       }
     });
 
+    // ==================== LANGUAGE + BACKUP / RESTORE ====================
+    const LANGUAGE_STORAGE_KEY = 'my_focus_manager_language_v1';
+    // Repair-build migration: make the first launch of this build German by default.
+    // After that, the user's explicit language choice is persisted normally.
+    const LANGUAGE_DEFAULT_MIGRATION_KEY = 'my_focus_manager_language_default_de_v2';
+    try {
+      if (localStorage.getItem(LANGUAGE_DEFAULT_MIGRATION_KEY) !== '1') {
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
+        localStorage.setItem(LANGUAGE_DEFAULT_MIGRATION_KEY, '1');
+      }
+    } catch (e) { /* Continue with the in-memory German fallback. */ }
+    const THEME_STORAGE_KEY = 'my_focus_manager_theme_v1';
+    const BACKUP_KEYS = [STATE_STORAGE_KEY, QUOTES_STORAGE_KEY, TEMPLATES_STORAGE_KEY, CUSTOM_SWATCHES_STORAGE_KEY, THEME_STORAGE_KEY, LANGUAGE_STORAGE_KEY];
+    let appLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'de';
+    let backupZipBlob = null;
+    let backupZipName = '';
+    let pendingImportData = null;
+    let settingsSubView = 'main';
+    const UI_TRANSLATIONS = { en: {
+      'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','Template auswählen':'Select Template',
+      'My Quote · Zitat auswählen':'My Quote · Select Quote','Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu':'Choose your active quote or add a new one',
+      'Daten importieren / exportieren':'Import / Export Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
+      'Gehe zu':'Go to','Datensicherung':'Backup','Exportiere oder importiere deine Focus Manager Daten.':'Export or import your Focus Manager data.',
+      'Erstelle eine ZIP-Sicherung des aktuellen Datenstands.':'Create a ZIP backup of your current data.',
+      'Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.':'The export includes your configuration and all four quarters of the current calendar year.',
+      'Export erstellen':'Create Export','Exportieren':'Export','Importieren':'Import','Zurück':'Back','ZIP-Sicherung auswählen':'Choose ZIP Backup',
+      'Die Datei wird zuerst geprüft. Deine bestehenden Daten werden erst nach deiner Bestätigung ersetzt.':'The file will be checked first. Your existing data will only be replaced after your confirmation.',
+      'Beinhaltet:':'Includes:','Möchtest du diese Daten in deinen Focus Manager übernehmen?':'Do you want to restore this data to your Focus Manager?',
+      'Ja, Daten übernehmen':'Yes, Restore Data','Import erfolgreich. Die Daten wurden übernommen.':'Import successful. Your data has been restored.',
+      'Template-Verwaltung':'Template Management','Erstelle ein neues Template oder bearbeite ein vorhandenes':'Create a new template or edit an existing one',
+      'Kein Template verwenden':'Do not use a template','Wochentage zuweisen':'Assign Weekdays','Änderungen werden direkt gespeichert':'Changes are saved automatically',
+      'Ausrichtung':'Alignment','Linksbündig':'Left Aligned','Mittig':'Centered','Rechtsbündig':'Right Aligned',
+      'Neues Zitat eingeben...':'Enter a new quote...','+ Hinzufügen':'+ Add','Hinzufügen':'Add','Akzent-Skin wählen':'Choose Accent Skin',
+      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Notiz-Übersicht':'Notes Overview',
+      'Wechsle zwischen allgemeinen Notizen und speziellen Daten':'Switch between general notes and specific dates','Spezielle Daten':'Specific Dates',
+      'Allgemeine Notizen':'General Notes','Notiz machen':'Add Note','+ Notiz machen':'+ Add Note','Notiz schreiben (mehrere Zeilen möglich)...':'Write a note (multiple lines possible)...',
+      '+ Notiz speichern':'+ Save Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','0 Notizen':'0 Notes',
+      'Quartals- & Monatsübersicht':'Overview','Overview':'Overview','Kalender':'Calendar','Stunden':'Hours','Quartalsübersicht':'Quarterly Overview','Monatsübersicht':'Monthly Overview',
+      'Erledigt':'Completed','Chrono':'Chronological','Chronologisch':'Chronological','Präsent':'Current','Tagesfortschritt:':'Daily Progress:','Karte erstellen':'Create Card',
+      'Fokus':'Focus','Heute':'Today','Zurück zum heutigen Tag springen':'Jump to today','Kalender':'Calendar','Jahres- & Quartalskalender anzeigen':'Show Year & Quarter Calendar',
+      'Notiz-Übersicht öffnen (Allgemeines & Spezielle Daten)':'Open Notes Overview (General & Specific Dates)',
+      'Allgemeines, Template verwalten, My Quote & Themes':'General, Templates, My Quote & Themes',
+      'Notiz machen (nicht vergessen)':'Add Note (don’t forget)','(nicht vergessen)':'(don’t forget)','Noch keine Notiz für heute vorhanden.':'No note for today yet.',
+      'Noch keine allgemeinen Notizen vorhanden.':'No general notes yet.','Keine allgemeinen Notizen vorhanden.':'No general notes available.',
+      'Keine Notizen für spezielle Daten gefunden.':'No notes found for specific dates.','Neue allgemeine Notiz hinzufügen...':'Add a new general note...',
+      'Allgemeine Notiz festhalten …':'Write a general note…','Notiz für heute festhalten …':'Write a note for today…',
+      'Template erstellen':'Create Template','Template bearbeiten':'Edit Template','Gespeichertes Template auswählen:':'Select a saved template:',
+      'Template löschen':'Delete Template','Template-Name:':'Template Name:','Kategorien':'Categories','Kategorie hinzufügen':'Add Category',
+      'JSON-Struktur anzeigen':'View JSON Structure','Abbrechen':'Cancel','Speichern':'Save','Änderungen übernehmen':'Apply Changes',
+      'Karte zum Template hinzufügen':'Add Card to Template','Template-Karte erstellen':'Create Template Card','Template-Karte bearbeiten':'Edit Template Card',
+      'Benachrichtigungsfunktion ist noch':'Notifications are not available yet.','Updates und Neuigkeiten':'Updates & News',
+      'Einstellungen schließen':'Close Settings','Sprache wählen':'Choose Language','Wähle einen Eintrag':'Choose an item',
+      'Vordefiniert sind':'Predefined categories are','Du kannst sie bearbeiten, löschen oder weitere Kategorien hinzufügen.':'You can edit or delete them, or add more categories.',
+      'Kalender':'Calendar','KW 49':'Week 49','Tagesfortschritt:':'Daily Progress:','Heute (':'Today (','Tagesfortschritt':'Daily Progress',
+      'Notiz machen':'Add Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','Notiz-Übersicht':'Notes Overview',
+      'Fazit':'Reflection','Notizbereich wählen':'Choose note section','Notizkategorie wählen':'Choose note category','Jahres- & Quartalskalender anzeigen':'Show Year & Quarter Calendar',
+      'Karteikarte erstellen':'Create Flashcard','Neue Karteikarte erstellen':'Create New Flashcard','Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen':'Set header, checkbox tasks with time, color & section',
+      'Karten-Header / Titel':'Card Header / Title','Checkbox-To-Dos':'Checkbox Tasks','Neue Notiz hinzufügen...':'Add a new note...',
+      'Noch keine Notiz für heute vorhanden.':'No note for today yet.','Noch keine allgemeinen Notizen vorhanden.':'No general notes yet.',
+      'Allgemeine Notizen':'General Notes','Spezielle Daten':'Specific Dates','Zettel · Allgemein':'Notes · General','Zettel · Heute':'Notes · Today',
+      'Erledigt':'Completed','Chrono':'Chronological','Präsent':'Current','Template-Aktion wählen':'Choose template action',
+      'Template erstellen':'Create Template','Template bearbeiten':'Edit Template','Gespeichertes Template auswählen:':'Select a saved template:',
+      'Template löschen':'Delete Template','Template-Name:':'Template Name:','Kategorien':'Categories','Kategorie hinzufügen':'Add Category',
+      'Kategorie':'Category','Karte':'Card','Aufgabe':'Task','Speichern':'Save','Abbrechen':'Cancel','Löschen':'Delete',
+      'Notiz bearbeiten':'Edit note','Notiz löschen':'Delete note','Tag vollständig erledigt':'Day fully completed',
+      'Vergangener Tag: nicht vollständig erledigt':'Past day: not fully completed','Aktuell ausgewählter Fokus-Tag':'Currently selected focus day','Zukünftiger Fokus-Tag':'Future focus day',
+       'Karteikarte bearbeiten':'Edit Card','Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen':'Set header, checkbox tasks, time, color & category',
+       'Infokarte mit Bullet Points (ohne Checkboxen), Zeit, Farbe & Bereich festlegen':'Set up an info card with bullet points (no checkboxes), time, color & category',
+       'Checkbox-To-Dos':'Checkbox To-Dos','Info-Punkte (Bullet Points)':'Info Points (Bullet Points)',
+       'To-Do formulieren (2 Zeilen sichtbar, unten rechts dynamisch vergrößerbar)...':'Enter a to-do (2 lines visible; resize from the bottom right)...',
+       'z. B. Zähneputzen, Stoßlüften, 15 Minuten Gymnastik machen...':'e.g. Brush teeth, air the room, do 15 minutes of exercise...',
+       'Zeiten summieren sich automatisch zur Kartendauer.':'Times are automatically added to the card duration.',
+       'Gilt als dauerhafte Info ohne Checkbox – Zeitangaben optional.':'This is a permanent info item without a checkbox – time is optional.',
+       'Kartenfarbe':'Card Color','Bearbeiten':'Edit','Fertig':'Done','Standardfarben sind geschützt. Klicke auf':'Default colors are protected. Click',
+       'Karte dauerhaft entfernen':'Permanently remove card','Karte löschen':'Delete Card','Diese Karteikarte inklusive aller Einträge wirklich löschen?':'Are you sure you want to delete this card and all its entries?','Endgültig löschen':'Delete Permanently',
+       'Diese Karteikarte inklusive aller Einträge wirklich löschen?':'Are you sure you want to delete this flashcard and all its entries?',
+       'Endgültig löschen':'Delete Permanently','Änderungen speichern':'Save Changes','Karte hinzufügen':'Add Card',
+       'Eintrag & Zeit bearbeiten':'Edit item & time','Eintrag bearbeiten':'Edit item','Eintrag entfernen':'Remove item',
+       'Geplante Fokuszeit':'Planned focus time','Zeiteinheit für Eintrag':'Time unit for item','Eintrag hinzufügen':'Add item',
+       'Farbe wählen':'Choose color','Allgemein':'General','Zettelpunkt allgemein':'Notes · General',
+       'Fokus-Fenster minimieren':'Minimize focus window','Stunde : Minute : Sekunde':'Hours : Min : Seconds'
+    }};
+    function updateLocalizedCalendarNames(){
+      if(appLanguage==='en'){
+        dayShortNames={mo:'Mon',di:'Tue',mi:'Wed',do:'Thu',fr:'Fri',sa:'Sat',so:'Sun'};
+        dayTwoLetterUpper=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+        dayFullNames={mo:'Monday',di:'Tuesday',mi:'Wednesday',do:'Thursday',fr:'Friday',sa:'Saturday',so:'Sunday'};
+        monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+      } else {
+        dayShortNames={mo:'Mo',di:'Di',mi:'Mi',do:'Do',fr:'Fr',sa:'Sa',so:'So'};
+        dayTwoLetterUpper=['MO','DI','MI','DO','FR','SA','SO'];
+        dayFullNames={mo:'Montag',di:'Dienstag',mi:'Mittwoch',do:'Donnerstag',fr:'Freitag',sa:'Samstag',so:'Sonntag'};
+        monthNames=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+      }
+    }
+    function translateStaticUi(){
+      const dict=UI_TRANSLATIONS.en;
+      if(appLanguage==='en'){
+        const skip='input,textarea,select option,script,style,pre,code,#active-quote-text,#settings-quotes-list,#locked-in-task-title,.task-row-item,.card-title-compact,.paper-note-sheet,[data-user-content]';
+        const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(node){
+          const parent=node.parentElement;if(!parent||parent.closest(skip))return NodeFilter.FILTER_REJECT;
+          const raw=node.nodeValue,trimmed=raw.trim();return dict[trimmed]?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;
+        }});
+        const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+        nodes.forEach(node=>{const raw=node.nodeValue,trimmed=raw.trim(),leading=raw.match(/^\s*/)?.[0]||'',trailing=raw.match(/\s*$/)?.[0]||'';node.nodeValue=leading+dict[trimmed]+trailing;});
+        document.querySelectorAll('input[placeholder],textarea[placeholder],[title],[aria-label]').forEach(el=>{['placeholder','title','aria-label'].forEach(attr=>{const v=el.getAttribute(attr);if(v&&dict[v])el.setAttribute(attr,dict[v]);});});
+        const jumpTodayLabel=document.getElementById('btn-jump-today-label');if(jumpTodayLabel)jumpTodayLabel.textContent=appLanguage==='en'?'↺ Today':'↺ Heute';
+         const jumpTodayButton=document.getElementById('btn-jump-today-week');if(jumpTodayButton)jumpTodayButton.title=appLanguage==='en'?'Jump back to today':'Zurück zum heutigen Tag springen';
+         const defaultTemplateOption=document.querySelector('#general-use-template-select option[value=""]');if(defaultTemplateOption && defaultTemplateOption.textContent!=='Do not use a template')defaultTemplateOption.textContent='Do not use a template';
+        const emptyEditOption=document.querySelector('#template-edit-select option[value=""]');if(emptyEditOption && emptyEditOption.textContent!=='– No template saved yet –')emptyEditOption.textContent='– No template saved yet –';
+        document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.getAttribute('data-i18n');const map={chooseFile:'Choose File',noFileSelected:'No file selected',backupTitle:'Backup',backupSubtitle:'Export or import your Focus Manager data.',back:'Back',export:'Export',import:'Import',exportDesc:'Create a ZIP backup of your current data.',exportHint:'The export includes your configuration and all four quarters of the current calendar year.',createExport:'Create Export',chooseZip:'Choose ZIP Backup',importHint:'The file will be checked first. Your existing data will only be replaced after your confirmation.'};if(map[key] && el.textContent!==map[key])el.textContent=map[key];});
+      }
+      document.documentElement.lang=appLanguage;
+      const select=document.getElementById('settings-language-select');if(select)select.value=appLanguage;
+      updateLocalizedCalendarNames();
+    }
+    function uiText(value){return appLanguage==='en'?(UI_TRANSLATIONS.en[value]||value):value;}
+    function setAppLanguage(lang){
+      if(!['de','en'].includes(lang) || lang===appLanguage)return;
+      try { localStorage.setItem(LANGUAGE_STORAGE_KEY,lang); } catch(e) { /* Sprache bleibt beim nächsten Laden ggf. unverändert. */ }
+      // Ein sauberer Neuaufbau setzt alle statischen und dynamischen Texte konsistent zurück.
+      // Der Übersetzungs-Observer ist unten gegen Rückkopplung abgesichert.
+      location.reload();
+    }
+    function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
+    function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
+    function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});}
+    function getBackupSnapshot(){const data={};BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});return data;}
+    function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
+    async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{const year=new Date().getFullYear(),snapshot=getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=`FocusManager_Backup_${year}_${new Date().toISOString().slice(0,10)}.zip`;const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
+    function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
+    async function inspectBackupZip(event){const file=event.target.files?.[0];const preview=document.getElementById('backup-import-preview');const feedback=document.getElementById('backup-import-feedback');preview.classList.add('hidden');feedback.classList.add('hidden');pendingImportData=null;if(!file)return;try{if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');const zip=await JSZip.loadAsync(file);const configFile=zip.file('config.json');if(!configFile)throw new Error('config.json missing');const config=JSON.parse(await configFile.async('string'));if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');if(!valid)throw new Error('Invalid storage data');const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);pendingImportData=config.storage;const state=pendingImportData[STATE_STORAGE_KEY];if(state&&state.weeksStore){for(let q=1;q<=4;q++){const qFile=zip.file(`planning/${config.year}-Q${q}.json`);if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});}}}}const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');preview.innerHTML=`<p class="text-xs font-bold">${appLanguage==='en'?'Recognized files':'Erkannte Dateien'}</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul><p class="mt-3 text-xs font-semibold">${appLanguage==='en'?'Do you want to restore these data into your Focus Manager?':'Möchtest du diese Daten in deinen Focus Manager übernehmen?'}</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">${appLanguage==='en'?'Yes, restore data':'Ja, Daten übernehmen'}</button>`;preview.classList.remove('hidden');}catch(err){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');}}
+    function confirmBackupImport(){if(!pendingImportData)return;try{BACKUP_KEYS.forEach(k=>{const v=pendingImportData[k];if(v===null||typeof v==='undefined')localStorage.removeItem(k);else localStorage.setItem(k,(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?String(v):JSON.stringify(v));});const fb=document.getElementById('backup-import-feedback');fb.textContent=appLanguage==='en'?'Import successful. Your data has been restored.':'Import erfolgreich. Die Daten wurden übernommen.';fb.className='rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 p-3 text-xs font-semibold';fb.classList.remove('hidden');pendingImportData=null;setTimeout(()=>location.reload(),1100);}catch(err){const fb=document.getElementById('backup-import-feedback');fb.textContent=(appLanguage==='en'?'Import failed: ':'Import fehlgeschlagen: ')+(err.message||err);fb.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';fb.classList.remove('hidden');}}
+    document.addEventListener('DOMContentLoaded',()=>{const savedTheme=localStorage.getItem(THEME_STORAGE_KEY);if(savedTheme&&/^(indigo-pro|emerald-focus|graphite-mono|lady-focus|ocean-ocean-drive|oranjo-mango)$/.test(savedTheme))setTheme(savedTheme);translateStaticUi();});
+
     // ==================== JSON-STRUKTUR MODAL ====================
     function openJsonModal() {
       closeSettingsModal();
@@ -8290,6 +8555,126 @@
         setTimeout(() => fb.classList.add('hidden'), 2000);
       });
     }
-  </script>
+  
+    // ===== Export-Vorschau: ein Dokument geöffnet, feste Scrollfläche, skalierbare Schrift =====
+    let backupPreviewOpenIndex = -1;
+    let backupPreviewFontSize = 12;
+    let backupPreviewObjectUrl = null;
+
+    function backupFormatSize(byteLength) {
+      const kb = byteLength / 1024;
+      return (kb < 10 ? kb.toFixed(1) : kb.toFixed(1)) + ' KB';
+    }
+    function backupHighlightJson(source) {
+      const safe = escapeHtml(source);
+      return safe.replace(/("(?:\\.|[^"\\])*"(?=\s*:)|"(?:\\.|[^"\\])*"|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b|\b(?:true|false|null)\b|[{}\[\],:])/g, (token, offset) => {
+        let cls = 'backup-json-punct';
+        if (token.startsWith('"')) cls = /^\s*:/.test(safe.slice(offset + token.length)) ? 'backup-json-key' : 'backup-json-string';
+        else if (/^(true|false|null)$/.test(token)) cls = 'backup-json-boolean';
+        else if (/^-?\d/.test(token)) cls = 'backup-json-number';
+        return `<span class="${cls}">${token}</span>`;
+      });
+    }
+    function renderBackupFileList(files) {
+      const result = document.getElementById('backup-export-result');
+      let out = `<p class="text-xs font-semibold">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2" id="backup-file-list">`;
+      files.forEach((file, index) => {
+        out += `<div class="backup-file-entry">
+          <button type="button" class="backup-file-row" data-backup-file-index="${index}" aria-expanded="${backupPreviewOpenIndex===index?'true':'false'}" onclick="toggleBackupFilePreview(${index})">
+            <span class="backup-file-name">${escapeHtml(file.name)}</span>
+            <span class="backup-file-meta"><span class="backup-file-size">${backupFormatSize(new Blob([file.content]).size)}</span><svg class="backup-file-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          </button>
+          <div class="backup-file-preview ${backupPreviewOpenIndex===index?'':'hidden'}" data-backup-preview-index="${index}">
+            <div class="backup-json-shell">
+              <div class="backup-json-toolbar">
+                <button type="button" class="backup-font-btn" aria-label="${appLanguage==='en'?'Decrease font size':'Schrift verkleinern'}" title="−" onclick="changeBackupPreviewFont(-1)">−</button>
+                <span id="backup-json-font-size" class="text-[10px] font-semibold text-slate-500 tabular-nums">${backupPreviewFontSize} px</span>
+                <button type="button" class="backup-font-btn" aria-label="${appLanguage==='en'?'Increase font size':'Schrift vergrößern'}" title="+" onclick="changeBackupPreviewFont(1)">+</button>
+              </div>
+              <div class="backup-json-scroll"><pre class="backup-json-code" style="font-size:${backupPreviewFontSize}px">${backupHighlightJson(file.content)}</pre></div>
+            </div>
+          </div>
+        </div>`;
+      });
+      out += '</div>';
+      result.insertAdjacentHTML('beforeend', out);
+      updateBackupPreviewFontSize();
+    }
+    function updateBackupPreviewFontSize() {
+      document.querySelectorAll('#backup-export-result .backup-json-code').forEach(el => el.style.fontSize = backupPreviewFontSize + 'px');
+      const label = document.getElementById('backup-json-font-size');
+      if (label) label.textContent = backupPreviewFontSize + ' px';
+    }
+    function changeBackupPreviewFont(delta) {
+      backupPreviewFontSize = Math.max(9, Math.min(20, backupPreviewFontSize + delta));
+      updateBackupPreviewFontSize();
+    }
+    function toggleBackupFilePreview(index) {
+      backupPreviewOpenIndex = backupPreviewOpenIndex === index ? -1 : index;
+      document.querySelectorAll('#backup-file-list .backup-file-row').forEach((button, i) => button.setAttribute('aria-expanded', i === backupPreviewOpenIndex ? 'true' : 'false'));
+      document.querySelectorAll('#backup-file-list .backup-file-preview').forEach((panel, i) => panel.classList.toggle('hidden', i !== backupPreviewOpenIndex));
+    }
+    async function createBackupZip() {
+      const result = document.getElementById('backup-export-result');
+      result.classList.remove('hidden');
+      result.innerHTML = `<p class="text-xs text-slate-500">${appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…'}</p>`;
+      if (typeof JSZip === 'undefined') {
+        result.innerHTML = `<p class="text-xs text-red-600">${appLanguage==='en'?'JSZip could not be loaded. Please check your internet connection.':'JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.'}</p>`;
+        return;
+      }
+      try {
+        const year = new Date().getFullYear();
+        const snapshot = getBackupSnapshot();
+        const createdAt = new Date().toISOString();
+        const config = {format:'focus-manager-backup', version:1, year, createdAt, storage:snapshot};
+        const files = [{name:'config.json', content:JSON.stringify(config,null,2)}];
+        for (let q=1; q<=4; q++) {
+          files.push({name:`${year}-Q${q}.json`, content:JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2)});
+        }
+        const zip = new JSZip();
+        zip.file('config.json', files[0].content);
+        const folder = zip.folder('planning');
+        files.slice(1).forEach(file => folder.file(file.name, file.content));
+        backupZipBlob = await zip.generateAsync({type:'blob', compression:'DEFLATE', compressionOptions:{level:6}});
+        backupZipName = `FocusManager_Backup_${year}_${new Date().toISOString().slice(0,10)}.zip`;
+        if (backupPreviewObjectUrl) URL.revokeObjectURL(backupPreviewObjectUrl);
+        backupPreviewObjectUrl = URL.createObjectURL(backupZipBlob);
+        backupPreviewOpenIndex = -1;
+        const size = backupFormatSize(backupZipBlob.size);
+        result.innerHTML = `<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date(createdAt).toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div>`;
+        renderBackupFileList(files);
+      } catch (err) {
+        result.innerHTML = `<p class="text-xs text-red-600">${escapeHtml(err.message||String(err))}</p>`;
+      }
+    }
+
+
+    // Ergänzende UI-Übersetzungen für statische und später dynamisch gerenderte App-Texte.
+    Object.assign(UI_TRANSLATIONS.en, {
+      'Neues Zitat eingeben...':'Enter a new quote...','+ Hinzufügen':'+ Add','Hinzufügen':'Add',
+      'Wochentage zuweisen':'Assign Weekdays','Änderungen werden direkt gespeichert':'Changes are saved automatically',
+      'Template-Verwaltung':'Template Management','Erstelle ein neues Template oder bearbeite ein vorhandenes':'Create a new template or edit an existing one',
+      'Kein Template verwenden':'Do not use a template','Neue Kategorie hinzufügen':'Add new category','+ Kategorie':'+ Category',
+      'Karte hinzufügen':'Add Card','Template speichern':'Save Template','Template-Entwurf':'Template Draft','Kartentyp':'Card Type',
+      'Kartenfarben bearbeiten':'Edit Card Colors','Karten-Header / Titel':'Card Header','Card Header / Title':'Card Header',
+      '2 von 2 Karten':'2 of 2 Cards','Zurücksetzen':'Reset','Zeiten summieren sich':'Times are added together',
+      'Archiv':'Archive','Zurück zum Tagesplan':'Back to Daily Plan','Klicke auf einen beliebigen Tag':'Click on any day',
+      'Fazit vom Tag':'Daily Reflection','Gedanken oder wichtige Hinweise für diesen Bereich festhalten':'Write down thoughts or important notes for this section',
+      'Stimmung und Tagesblick, kurz reflektieren':'Reflect briefly on your mood and the day','Stimmung & Tagesrückblick kurz reflektieren':'Briefly reflect on your mood and the day',
+      '+ Fazit schreiben':'+ Write Reflection','Zettel und Tagesfazit':'Notes and Daily Reflection',
+      'Noch kein Fazit':'No reflection yet','Noch kein Fazit für diesen Tag gespeichert.':'No reflection saved for this day yet.','0 Einträge':'0 entries','Karteikarte hierhinziehen':'Drag card here',
+      '0 von 1 erledigt':'0 of 1 completed','erledigt':'completed','Karte erstellen':'Create Card','Notizen':'Notes',
+      'Kalenderwoche':'Week','Quartalsübersicht':'Quarterly Overview','Monatsübersicht':'Monthly Overview',
+      'Neues Zitat eingeben':'Enter a new quote','Akzent-Skin wählen':'Choose Accent Skin',
+      'Allgemeines':'General','Template verwalten':'Manage Templates','Template auswählen':'Select Template',
+      'My Quote · Zitat auswählen':'My Quote · Select Quote','Daten importieren / exportieren':'Import / Export Data',
+      'Gehe zu':'Go to','Karten-Header':'Card Header','Stunden':'Hours','Minuten':'Minutes','Datei auswählen':'Choose File','Keine Datei ausgewählt':'No file selected','(nicht vergessen)':'(don’t forget)','Zettel · Tagesfazit':'Notes · Daily Reflection','Klicke auf einen beliebigen Tag, um direkt in diese Woche & den Tagesplan zu springen.':'Click any day to jump directly to that week and its daily plan.'
+    });
+    // Intentionally no global MutationObserver for translations.
+    // The previous observer rescanned the entire application DOM for every mutation,
+    // which could lock the page while timers/cards/calendar were updating.
+    // Initial UI translation is applied after DOM readiness and after the main app render.
+
+</script>
 </body>
 </html>
