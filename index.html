@@ -929,7 +929,7 @@
     /* Kartenüberschrift optisch mittig zum unveränderten Griff-Icon ausrichten. */
     .todo-block-card .card-title-compact { transform:translateY(2px); }
     /* My Quote: oben und unten ausgewogener Innenabstand. */
-    #quote-loose-header { padding-top:8px; padding-bottom:8px; }
+    #quote-loose-header { padding-top:8px; padding-bottom:8px; margin-top:-6px; }
 
 
 
@@ -1289,6 +1289,17 @@
     .settings-skin-columns > div { padding-left:16px; padding-right:16px; }
     .settings-skin-columns > div > div:first-child span { color:#94a3b8 !important; font-weight:600 !important; }
     @media (max-width:640px) { .backup-json-scroll { height:360px; max-height:48vh; } }
+
+
+    /* Settings accordions */
+    #settings-panel-general details.settings-accordion { border-radius:12px; overflow:hidden; }
+    #settings-panel-general details.settings-accordion > summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    #settings-panel-general details.settings-accordion > summary::-webkit-details-marker { display:none; }
+    #settings-panel-general .settings-accordion-chevron { width:16px; height:16px; flex:none; transition:transform .18s ease; }
+    #settings-panel-general details[open] .settings-accordion-chevron { transform:rotate(180deg); }
+    #settings-panel-general .settings-accordion-content { padding-top:12px; margin-top:12px; border-top:1px solid rgba(148,163,184,.28); }
+    #settings-panel-general details.settings-danger > summary { color:#be123c; }
+    #settings-panel-general details.settings-danger > summary .settings-accordion-chevron { color:#e11d48; }
 
 </style>
 </head>
@@ -2111,52 +2122,43 @@
         <div id="settings-panel-general" class="space-y-5">
 
           <!-- DATENSICHERUNG -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten importieren / exportieren</span></p>
-            <p class="text-[11px] text-slate-500 mt-1">Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.</p>
-            <button type="button" onclick="openBackupView()" class="mt-3 w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten importieren / exportieren</span></p>
+              <p class="text-[11px] text-slate-500 mt-1">Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.</p></div>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="settings-accordion-content"><button type="button" onclick="openBackupView()" class="w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
               <span>Gehe zu</span><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button>
-          </div>
-
+            </button></div>
+          </details>
 
           <!-- Template auswählen -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <div class="mb-2.5 px-1">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Template auswählen</span></p>
-              <p class="text-[11px] text-slate-500">Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template</p>
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Template auswählen</span></p><p class="text-[11px] text-slate-500 mt-1">Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template</p></div>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="settings-accordion-content">
+              <select id="general-use-template-select" aria-label="Template auswählen" onchange="handleSelectActiveTemplate(this.value)" class="select-clean w-full border border-slate-300 rounded-[4px] py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"><option value="">Kein Template verwenden</option></select>
+              <div class="mt-3 space-y-2"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span><span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span></div><div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div></div>
             </div>
-
-            <select
-              id="general-use-template-select"
-              aria-label="Template auswählen"
-              onchange="handleSelectActiveTemplate(this.value)"
-              class="select-clean w-full border border-slate-300 rounded-[4px] py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"
-            >
-              <option value="">Kein Template verwenden</option>
-            </select>
-            <div class="mt-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span>
-                <span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span>
-              </div>
-              <div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div>
-            </div>
-          </div>
+          </details>
 
           <!-- MY QUOTE -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <div class="flex items-center justify-between gap-2 mb-3">
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary class="flex items-center justify-between gap-2">
               <div>
                 <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 5C4.9 5 3.5 6.7 3.5 9.1c0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C11 6.9 9.6 5 7.2 5Zm10 0c-2.3 0-3.7 1.7-3.7 4.1 0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C21 6.9 19.6 5 17.2 5Z"/></svg><span>My Quote · Zitat auswählen</span></p>
                 <p class="text-[11px] text-slate-500">Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu</p>
               </div>
+              <div class="flex items-center gap-3 shrink-0">
               <button
                 id="btn-quote-toggle"
                 type="button"
                 role="switch"
                 aria-checked="true"
-                onclick="toggleQuoteVisibility()"
+                onclick="event.stopPropagation(); toggleQuoteVisibility()"
                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-indigo-600 transition-colors duration-200 focus:outline-none"
                 title="My Quote oben ein- oder ausblenden"
               >
@@ -2165,8 +2167,10 @@
                   class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-5"
                 ></span>
               </button>
-            </div>
-
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </summary>
+            <div class="settings-accordion-content">
             <div id="settings-quotes-list" class="space-y-2 max-h-52 overflow-y-auto pr-0.5 mb-3"></div>
 
             <div class="mb-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -2215,11 +2219,13 @@
                 + Hinzufügen
               </button>
             </div>
-          </div>
+            </div>
+          </details>
+
 
           <!-- AKZENT-SKIN -->
-          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><path d="M7.5 10h.01M10.5 6.8h.01M15 7.5h.01M17.5 11h.01"/></svg><span>Akzent-Skin wählen</span></p>
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><path d="M7.5 10h.01M10.5 6.8h.01M15 7.5h.01M17.5 11h.01"/></svg><span>Akzent-Skin wählen</span></p></div><svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="settings-accordion-content">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start settings-skin-columns">
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between pb-1.5 mb-1">
@@ -2275,20 +2281,29 @@
                 </button>
               </div>
             </div>
-          </div>
+            </div>
+          </details>
 
-          <div>
-            <button
-              type="button"
-              onclick="openJsonModal()"
-              class="w-full py-2.5 px-3 rounded-[4px] text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center gap-2 transition cursor-pointer"
-            >
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
-              </svg>
-              JSON-Struktur anzeigen
-            </button>
-          </div>
+
+          <!-- LOKALE DATEN ZURÜCKSETZEN: bewusst als letzter Bereich -->
+          <details class="settings-accordion settings-danger rounded-xl border border-rose-300 bg-rose-50/50 p-4">
+            <summary>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span data-i18n="resetLocalTitle">Lokale Daten löschen</span></p>
+              <p class="text-[11px] text-rose-600/80 mt-1" data-i18n="resetLocalDescription">Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.</p></div>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="settings-accordion-content border-rose-200">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="showLocalResetConfirmation()" class="rounded-md border border-rose-400 bg-white hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition" data-i18n="resetLocalButton">Local Storage Data löschen</button>
+                <div id="local-reset-confirmation" class="hidden flex flex-wrap items-center gap-2" role="group" aria-live="polite">
+                  <span class="text-xs font-semibold text-rose-800" data-i18n="resetLocalConfirm">Bist du sicher, dass du alle lokalen Daten löschen möchtest?</span>
+                  <button type="button" onclick="confirmLocalDataReset()" class="rounded-md bg-rose-600 hover:bg-rose-700 px-3 py-2 text-xs font-bold text-white" data-i18n="yes">Ja</button>
+                  <button type="button" onclick="cancelLocalDataReset()" class="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" data-i18n="no">Nein</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
         </div>
 
         <div id="backup-view" class="hidden flex-col min-h-full gap-4" aria-live="polite">
@@ -2917,11 +2932,13 @@
     const defaultQuoteState = {
       enabled: true,
       alignment: 'left',
-      activeQuoteId: 'q-unbroken',
+      activeQuoteId: 'q-hungry',
       quotes: [
-        { id: 'q-unbroken', text: 'Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.' },
-        { id: 'q-think-different', text: 'Think Different' },
-        { id: 'q-one-percent', text: 'One percent better every day.' }
+        { id: 'q-hungry', text: 'Bleib hungrig, bleib wagemutig.', textEn: 'Stay hungry, stay foolish.', alternative: 'Bleib hungrig, bleib unkonventionell.' },
+        { id: 'q-one-percent', text: 'Jeden Tag 1 % besser.', textEn: '1% better every day.', alternative: 'Werde jeden Tag ein Prozent besser.' },
+        { id: 'q-bad-moments', text: 'Wir haben nur schlechte Momente, keinen schlechten Tag. Es hängt davon ab, wie wir darüber denken.', textEn: 'We only have bad moments, not a bad day. It depends on how we think about it.', alternative: 'Es gibt nur schlechte Momente, keinen schlechten Tag – es kommt darauf an, wie wir sie bewerten.' },
+        { id: 'q-shawshank', text: 'Entscheide dich fürs Leben – oder gib dich dem Sterben hin.', textEn: 'Get busy living or get busy dying.', alternative: 'Entscheide dich, ob du wirklich lebst oder innerlich stirbst.' },
+        { id: 'q-unbroken', text: 'Ein Moment des Schmerzes ist ein ganzes Leben voller Ruhm wert.', textEn: 'A moment of pain is worth a lifetime of glory.' }
       ]
     };
 
@@ -2938,6 +2955,8 @@
     `;
 
     const CUSTOM_SWATCHES_STORAGE_KEY = 'my_focus_manager_custom_swatches_v1';
+    const CLEAN_RESET_STORAGE_KEY = 'my_focus_manager_clean_reset_v1';
+    const RESET_SANITIZED_STORAGE_KEY = 'my_focus_manager_reset_sanitized_v2';
 
     const CARD_COLOR_OPTIONS = [
       { id: 'blue', hex: '#2563eb', builtIn: true },
@@ -3553,6 +3572,15 @@
 
     function applyDefaultStructureToDay(day, weekId = 'default') {
       if (!day) return;
+      // After a confirmed local-data reset, never repopulate empty days with
+      // built-in sample cards. This guard is centralized here because several
+      // load/navigation/template paths can request the default structure.
+      if (localStorage.getItem(CLEAN_RESET_STORAGE_KEY) === '1') {
+        day.blocks = [];
+        day.appliedTemplateId = '';
+        day.planned = false;
+        return;
+      }
       day.blocks = buildDefaultBlocksForDay(weekId, day.id);
       day.appliedTemplateId = '';
       day.planned = false;
@@ -4511,11 +4539,67 @@
 
     window.onload = function () {
       loadPersistedState();
+      // A factory reset must suppress the hard-coded starter week embedded in
+      // this HTML file on EVERY page load. A one-time marker alone is not enough:
+      // the original starter objects are recreated from source after each reload.
+      const resetIsActive = localStorage.getItem(CLEAN_RESET_STORAGE_KEY) === '1';
+      const resetNeedsFinalSanitization =
+        resetIsActive && localStorage.getItem(RESET_SANITIZED_STORAGE_KEY) !== '1';
+
+      if (resetIsActive) {
+        Object.values(initialKw49Days).forEach((day) => {
+          day.blocks = [];
+          day.todayNotes = [];
+          day.planned = false;
+          day.appliedTemplateId = '';
+          day.reflection = { draft: '', entries: [] };
+        });
+      }
+
+      if (resetNeedsFinalSanitization) {
+        appState.weeksStore = {};
+        appState.generalNotes = [];
+        appState.templateStore = {
+          activeTemplateId: '',
+          weekdayAssignments: {},
+          assignmentMode: false,
+          templates: []
+        };
+        appState.activeWeekId = '';
+        appState.selectedDayId = CURRENT_TODAY_DAY_ID;
+      }
       const todayParts = getTodayDateParts();
       const todayDate = new Date(todayParts.year, todayParts.monthIndex, todayParts.day);
       const todayInfo = ensureWeekInStoreForDate(todayDate);
       appState.activeWeekId = todayInfo.weekId;
       appState.selectedDayId = todayInfo.dayKey;
+
+      // Final first-reset sweep: clear every stored day, not just the visible day
+      // or current week. This catches legacy/custom cards persisted under any
+      // week key and guarantees Start / Tagesablauf / Ende contain no cards.
+      if (resetNeedsFinalSanitization) {
+        Object.values(appState.weeksStore || {}).forEach((week) => {
+          Object.values((week && week.days) || {}).forEach((day) => {
+            if (!day || typeof day !== 'object') return;
+            day.blocks = [];
+            day.todayNotes = [];
+            day.planned = false;
+            day.appliedTemplateId = '';
+            day.reflection = { draft: '', entries: [] };
+          });
+        });
+        appState.generalNotes = [];
+        appState.templateStore = {
+          activeTemplateId: '',
+          weekdayAssignments: {},
+          assignmentMode: false,
+          templates: []
+        };
+        try {
+          localStorage.setItem(RESET_SANITIZED_STORAGE_KEY, '1');
+          localStorage.removeItem(TEMPLATES_STORAGE_KEY);
+        } catch (e) { /* ignore */ }
+      }
       appState.currentYear = todayParts.year;
       appState.currentMonthIndex = todayParts.monthIndex;
       appState.activeMainView = 'day';
@@ -4581,7 +4665,18 @@
         if (parsed.weeksStore && typeof parsed.weeksStore === 'object') {
           appState.weeksStore = parsed.weeksStore;
         }
-        if (Array.isArray(parsed.generalNotes)) {
+        // A confirmed factory reset must also discard the in-memory starter week
+        // and any day records that may have survived an older reset implementation.
+        if (parsed.cleanResetPending === true) {
+          appState.weeksStore = {};
+          appState.generalNotes = [];
+          appState.templateStore = {
+            activeTemplateId: '',
+            weekdayAssignments: {},
+            assignmentMode: false,
+            templates: []
+          };
+        } else if (Array.isArray(parsed.generalNotes)) {
           appState.generalNotes = parsed.generalNotes;
         }
         if (parsed.activeWeekId && appState.weeksStore[parsed.activeWeekId]) {
@@ -4657,8 +4752,12 @@
           const assignedTemplate = assignedId ? appState.templateStore.templates.find((t) => t.id === assignedId) : null;
           if (assignedTemplate && dayIso >= todayIso) {
             applyTemplateToDay(dayRecord, assignedTemplate);
-          } else if (dayIso >= todayIso) {
+          } else if (dayIso >= todayIso && localStorage.getItem(CLEAN_RESET_STORAGE_KEY) !== '1') {
             applyDefaultStructureToDay(dayRecord, weekId);
+          } else if (dayIso >= todayIso) {
+            dayRecord.blocks = [];
+            dayRecord.appliedTemplateId = '';
+            dayRecord.planned = false;
           } else {
             // Newly opened historical days stay empty and neutral; no retroactive template/default tasks.
             dayRecord.blocks = [];
@@ -4811,6 +4910,11 @@
       });
     }
 
+    function getLocalizedQuoteText(quote) {
+      if (!quote) return '';
+      return appLanguage === 'en' ? (quote.textEn || quote.text || '') : (quote.text || '');
+    }
+
     function renderQuoteBanner() {
       const looseHeader = document.getElementById('quote-loose-header');
       const quoteTextEl = document.getElementById('active-quote-text');
@@ -4828,9 +4932,10 @@
 
       if (enabled && activeObj) {
         looseHeader.classList.remove('hidden');
-        const links = extractQuoteLinks(activeObj.text);
-        const cleanQuote = stripQuoteLinks(activeObj.text);
-        quoteTextEl.textContent = `„${cleanQuote || activeObj.text}“`;
+        const localizedText = getLocalizedQuoteText(activeObj);
+        const links = extractQuoteLinks(localizedText);
+        const cleanQuote = stripQuoteLinks(localizedText);
+        quoteTextEl.textContent = `„${cleanQuote || localizedText}“`;
         renderQuoteLinksBar(links, alignment);
       } else {
         looseHeader.classList.add('hidden');
@@ -4943,7 +5048,8 @@
 
       const target = appState.quoteSettings.quotes.find((q) => q.id === quoteId);
       if (target) {
-        target.text = updatedRaw;
+        if (appLanguage === 'en' && target.textEn !== undefined) target.textEn = updatedRaw;
+        else target.text = updatedRaw;
       }
 
       editingQuoteId = null;
@@ -4962,8 +5068,9 @@
           const isActive = q.id === activeQuoteId;
           const canDelete = quotes.length > 1;
           const isEditing = editingQuoteId === q.id;
-          const detectedLinks = extractQuoteLinks(q.text);
-          const cleanQuoteOnly = stripQuoteLinks(q.text);
+          const localizedText = getLocalizedQuoteText(q);
+          const detectedLinks = extractQuoteLinks(localizedText);
+          const cleanQuoteOnly = stripQuoteLinks(localizedText);
 
           if (isEditing) {
             return `
@@ -4973,7 +5080,7 @@
                   rows="3"
                   onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); saveEditedCustomQuote('${q.id}'); } if(event.key === 'Escape'){ cancelEditCustomQuote(); }"
                   class="w-full bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 resize-y leading-relaxed"
-                >${escapeHtml(q.text)}</textarea>
+                >${escapeHtml(localizedText)}</textarea>
                 <div class="flex items-center justify-end gap-1.5">
                   <button
                     type="button"
@@ -5010,7 +5117,7 @@
                   class="mt-0.5 w-4 h-4 accent-indigo-600 cursor-pointer shrink-0"
                 />
                 <span class="min-w-0 flex-1 ${getQuoteAlignmentClass(appState.quoteSettings.alignment)}">
-                  <span class="italic leading-snug break-words">„${escapeHtml(cleanQuoteOnly || q.text)}“</span>
+                  <span class="italic leading-snug break-words">„${escapeHtml(cleanQuoteOnly || localizedText)}“</span>
                   ${
                     detectedLinks.length > 0
                       ? `<span class="mt-1 flex flex-wrap items-center gap-1 not-italic">
@@ -8408,6 +8515,7 @@
     let settingsSubView = 'main';
     const UI_TRANSLATIONS = { en: {
       'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','Template auswählen':'Select Template',
+      'Lokale Daten löschen':'Delete Local Data','Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.':'Deletes your saved Focus Manager data and personal settings in this browser. The Focus Manager will then be restored to its default settings.','Local Storage Data löschen':'Delete Local Storage Data','Bist du sicher, dass du alle lokalen Daten löschen möchtest?':'Are you sure you want to delete all local data?','Ja':'Yes','Nein':'No',
       'My Quote · Zitat auswählen':'My Quote · Select Quote','Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu':'Choose your active quote or add a new one',
       'Daten importieren / exportieren':'Import / Export Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
       'Gehe zu':'Go to','Datensicherung':'Backup','Exportiere oder importiere deine Focus Manager Daten.':'Export or import your Focus Manager data.',
@@ -8512,6 +8620,43 @@
       // Der Übersetzungs-Observer ist unten gegen Rückkopplung abgesichert.
       location.reload();
     }
+    function showLocalResetConfirmation() {
+      const panel = document.getElementById('local-reset-confirmation');
+      if (panel) panel.classList.remove('hidden');
+    }
+    function cancelLocalDataReset() {
+      const panel = document.getElementById('local-reset-confirmation');
+      if (panel) panel.classList.add('hidden');
+    }
+    function confirmLocalDataReset() {
+      try {
+        // Nur Daten dieses Focus-Managers entfernen – keine anderen Website-Daten.
+        Object.keys(localStorage).filter((key) => key.startsWith('my_focus_manager_')).forEach((key) => localStorage.removeItem(key));
+        localStorage.setItem(CLEAN_RESET_STORAGE_KEY, '1');
+        localStorage.setItem(THEME_STORAGE_KEY, 'indigo-pro');
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
+        localStorage.setItem(LANGUAGE_DEFAULT_MIGRATION_KEY, '1');
+        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({
+          currentYear: new Date().getFullYear(),
+          calendarViewYear: new Date().getFullYear(),
+          calendarSortOrder: 'chrono',
+          calendarDisplayMode: 'calendar',
+          currentMonthIndex: new Date().getMonth(),
+          activeWeekId: '',
+          selectedDayId: CURRENT_TODAY_DAY_ID,
+          activeNoteTab: 'today',
+          generalNotes: [],
+          weeksStore: {},
+          cleanResetPending: true
+        }));
+        // Quotes and templates are deliberately removed so their built-in defaults load on restart.
+        location.reload();
+      } catch (error) {
+        const panel = document.getElementById('local-reset-confirmation');
+        if (panel) panel.insertAdjacentHTML('beforeend', `<span class="text-xs text-rose-700">${escapeHtml(appLanguage === 'en' ? 'Reset failed. Please try again.' : 'Zurücksetzen fehlgeschlagen. Bitte erneut versuchen.')}</span>`);
+      }
+    }
+
     function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
     function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
     function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});}
