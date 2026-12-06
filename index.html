@@ -2548,7 +2548,7 @@
         </button>
       </div>
 
-      <div id="modal-notes-list" class="mt-3 space-y-2 overflow-y-auto pr-1 flex-1 min-h-[180px]"></div>
+      <div id="modal-notes-list" class="mt-3 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden pr-1 space-y-0 overscroll-contain"></div>
     </div>
   </div>
 
@@ -7332,7 +7332,7 @@
             const keyStr = `general-gen-gen-${n.id}`;
             if (appState.editingModalNoteId === keyStr) {
               return `
-                <div class="index-subbox p-3 space-y-2 text-xs">
+                <div class="px-1 py-3 space-y-2 text-xs border-b border-dashed border-slate-300">
                   <textarea id="modal-edit-input-${keyStr}" rows="3" class="w-full min-h-[70px] bg-white border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 resize-y leading-relaxed">${escapeHtml(n.text)}</textarea>
                   <div class="flex justify-end gap-1.5">
                     <button type="button" onclick="cancelEditModalNote()" class="px-2.5 py-1 rounded-[3px] text-[11px] bg-white border border-slate-300 text-slate-700 cursor-pointer">Abbrechen</button>
@@ -7342,7 +7342,7 @@
               `;
             }
             return `
-              <div class="index-subbox p-3 flex items-start justify-between gap-3 text-xs">
+              <div class="px-1 py-3 flex items-start justify-between gap-3 text-xs border-b border-dashed border-slate-300">
                 <div class="min-w-0 flex-1">
                   <p class="text-slate-800 break-words whitespace-pre-line leading-relaxed">${escapeHtml(n.text)}</p>
                   ${n.createdAt ? `<span class="text-[10px] text-slate-400 mt-1 block">${escapeHtml(n.createdAt)}</span>` : ''}
@@ -7375,7 +7375,7 @@
           const keyStr = `dated-${item.weekId}-${item.dayKey}-${item.id}`;
           if (appState.editingModalNoteId === keyStr) {
             return `
-              <div class="index-subbox p-3 space-y-2 text-xs">
+              <div class="px-1 py-3 space-y-2 text-xs border-b border-dashed border-slate-300">
                 <div class="text-[11px] font-bold text-indigo-700">${escapeHtml(item.weekdayShort)}, ${escapeHtml(item.dateLabel)}</div>
                 <textarea id="modal-edit-input-${keyStr}" rows="3" class="w-full min-h-[70px] bg-white border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 resize-y leading-relaxed">${escapeHtml(item.text)}</textarea>
                 <div class="flex justify-end gap-1.5">
@@ -7386,7 +7386,7 @@
             `;
           }
           return `
-            <div class="index-subbox p-3 flex items-start justify-between gap-3 text-xs">
+            <div class="px-1 py-3 flex items-start justify-between gap-3 text-xs border-b border-dashed border-slate-300">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 mb-1">
                   <span class="px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(item.weekdayShort)}, ${escapeHtml(item.dateLabel)}</span>
