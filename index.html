@@ -334,24 +334,78 @@
       border-left: 0 !important;
       backdrop-filter: blur(6px);
       -webkit-backdrop-filter: blur(6px);
-      transition: background 0.2s ease, box-shadow 0.2s ease;
+      transition: none !important;
       box-sizing:border-box;
       min-height:132px;
       justify-content:flex-start !important;
       gap:12px !important;
     }
     .todo-block-card:has(.locked-in-card-overlay) { min-height:132px; }
-    .locked-in-card-overlay .minimized-focus-description { -webkit-line-clamp:2; }
+    .todo-block-card:has(.locked-in-card-overlay):hover {
+      transform:none !important;
+      filter:none !important;
+    }
+    .locked-in-card-overlay .minimized-focus-description { -webkit-line-clamp:4; }
 
-    .locked-in-card-overlay:hover {
-      background: #1e3a8a;
+    /* Die minimierte Fokuskarte bleibt bei Mausbewegungen vollständig unverändert. */
+    /* Dezenter, fortlaufender Hinweis, sobald der minimierte Fokus-Timer abgelaufen ist. */
+    .locked-in-card-overlay.locked-in-expired {
+      animation: lockedInExpiredPulse 1.3s ease-in-out infinite;
+      will-change: background-color;
+    }
+    @keyframes lockedInExpiredPulse {
+      0%, 100% { background-color: #172554; }
+      50% { background-color: #294477; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .locked-in-card-overlay.locked-in-expired { animation: none; background-color: #172554 !important; }
     }
 
-    .focus-task-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; }
+    .focus-task-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; text-overflow: ellipsis; }
     .locked-in-panel-enter { animation: focusPanelEnter 0.22s ease-out both; }
     .locked-in-panel-exit { animation: focusPanelExit 0.18s ease-in both; }
     @keyframes focusPanelEnter { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
     @keyframes focusPanelExit { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    /* Ein Timerwert mit eindeutigem Status-Badge: flexibel und barrierearm. */
+    .focus-timer-status-row {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+      width:100%;
+    }
+    .focus-timer-expired-value { color:#D9485F !important; }
+    .focus-overtime-badge {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:4px 9px;
+      border:1px solid rgba(217,72,95,.28);
+      border-radius:7px;
+      background:#FEE2E2;
+      color:#991B1B;
+      font-size:10px;
+      line-height:1.2;
+      font-weight:800;
+      letter-spacing:.055em;
+      white-space:nowrap;
+      vertical-align:middle;
+      flex:0 0 auto;
+      position:relative;
+      top:2px;
+    }
+    .locked-in-card-overlay .focus-timer-expired-value { color:#FFB3B8 !important; }
+    .locked-in-card-overlay .focus-overtime-badge {
+      background:#FECACA;
+      border-color:rgba(254,202,202,.65);
+      color:#7F1D1D;
+    }
+    @media (max-width: 360px) {
+      .focus-timer-status-row { gap:6px; }
+      .focus-overtime-badge { font-size:9px; padding:3px 7px; }
+    }
+
     .tabular-nums-timer {
       font-variant-numeric: tabular-nums;
     }
@@ -763,6 +817,8 @@
     [data-theme="lady-focus"] { --soft-accent:#fdf2f8; --soft-border:#f9a8d4; --soft-ink:#9d174d; --action-solid:#be185d; --action-hover:#9d174d; --action-text:#fff; }
     [data-theme="ocean-ocean-drive"] { --soft-accent:#eff8fb; --soft-border:#9ccbdc; --soft-ink:#145d78; --action-solid:#1683ad; --action-hover:#126b8e; --action-text:#fff; }
     [data-theme="oranjo-mango"] { --soft-accent:#fff8f1; --soft-border:#edc4a8; --soft-ink:#98512d; --action-solid:#c66a35; --action-hover:#a85327; --action-text:#fff; }
+    [data-theme] .locked-in-complete-button { background-color:var(--action-solid) !important; color:var(--action-text, #fff) !important; }
+    [data-theme] .locked-in-complete-button:hover { background-color:var(--action-hover) !important; }
     .cal-day-pill[data-pill-state="today"] > span { background:var(--soft-accent) !important; border:2px solid var(--accent) !important; color:var(--soft-ink) !important; }
     .cal-day-pill[data-pill-state="today-done"] > span { background:#dcfce7 !important; border:3px solid var(--accent) !important; color:#14532d !important; }
     [data-theme] .calendar-tile-highlight { border-color:var(--soft-border); }
@@ -782,19 +838,18 @@
     #locked-in-header-action:hover { background:#475569 !important; }
     #locked-in-modal-heading svg { width:18px !important; height:18px !important; flex:none !important; }
     #locked-in-modal-heading span span + span { margin-top:1px !important; }
-    #locked-in-task-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-    #locked-in-task-meta { margin-bottom:2px !important; font-size:9px !important; }
-    #locked-in-task-title { font-size:14px !important; }
+    #locked-in-task-title { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
+    #locked-in-task-meta { margin-bottom:2px !important; font-size:10px !important; }
+    #locked-in-task-title { font-size:13px !important; line-height:1.38 !important; }
     #locked-in-main-view > button[onclick="openFocusNotesView()"] { margin-top:18px !important; }
     #locked-in-modal .locked-in-minimized-task { font-size:12px !important; line-height:1.35 !important; }
     #locked-in-modal .locked-in-minimized-timer { font-size:15px !important; }
-    #popover-bell { max-width:calc(100vw - 24px); }
-    #btn-settings svg { width:18px !important; height:18px !important; overflow:visible; }
+#btn-settings svg { width:18px !important; height:18px !important; overflow:visible; }
 
 
     /* Minimierte Fokuskarte: Inhalt bleibt kompakt und vollständig lesbar */
     .locked-in-minimized-card, [id*="locked-in-minimized"] { overflow:visible; }
-    .locked-in-minimized-card p, [id*="locked-in-minimized"] p { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .locked-in-minimized-card p, [id*="locked-in-minimized"] p { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; }
     .locked-in-minimized-card .timer, [id*="locked-in-minimized"] .timer { font-size:14px !important; }
 
 
@@ -952,31 +1007,8 @@
       width: 19px !important;
       height: 19px !important;
     }
-    #btn-bell.header-nav-control {
-      width: 40px !important;
-      min-width: 40px !important;
-      padding: 0 !important;
-    }
-    #btn-header-notes.header-nav-control { min-width: 40px; }
-    #btn-bell { position: relative; }
-    #popover-bell {
-      position: absolute !important;
-      top: calc(100% + 9px) !important;
-      right: 0 !important;
-      left: auto !important;
-      margin-top: 0 !important;
-      width: min(320px, calc(100vw - 24px)) !important;
-      max-width: calc(100vw - 24px) !important;
-      padding: 14px 15px !important;
-      border-radius: 8px !important;
-      border: 1px solid rgba(148,163,184,.55) !important;
-      box-shadow: 0 12px 30px rgba(15,23,42,.22) !important;
-      z-index: 100 !important;
-    }
-    #popover-bell p { font-size: 13px !important; line-height: 1.45 !important; color: #334155 !important; }
-    #popover-bell-close { width: 27px; height: 27px; border-radius: 6px; }
-
-    /* Tageskarten: kein Header-Hintergrund, nur eine feine Trennlinie. */
+#btn-header-notes.header-nav-control { min-width: 40px; }
+/* Tageskarten: kein Header-Hintergrund, nur eine feine Trennlinie. */
     .todo-block-header {
       min-height: 0 !important;
       padding-top: 7px !important;
@@ -1045,16 +1077,16 @@
 
     /* Datum, Aufgabenname und Abstände im normalen Locked-In-Fenster. */
     #locked-in-task-meta {
-      font-size: 12px !important;
+      font-size: 10px !important;
       color: #64748b !important;
       line-height: 1.35 !important;
       margin-bottom: 3px !important;
     }
     #locked-in-task-title {
-      color: #334155 !important;
-      font-size: 15px !important;
+      color: #343A40 !important;
+      font-size: 13px !important;
       line-height: 1.4 !important;
-      -webkit-line-clamp: 2 !important;
+      -webkit-line-clamp: 4 !important;
     }
 
     /* Minimierte Fokuskarte: links kompakte Infos, rechts Status und Aktionen. */
@@ -1075,16 +1107,17 @@
     .locked-in-card-overlay .minimized-focus-description {
       display: -webkit-box !important;
       -webkit-box-orient: vertical !important;
-      -webkit-line-clamp: 2 !important;
+      -webkit-line-clamp: 4 !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
       overflow-wrap: anywhere !important;
       margin-top: 9px !important;
-      line-height: 1.35 !important;
-      max-height: 2.7em !important;
+      font-size: 12.5px !important;
+      line-height: 1.45 !important;
+      max-height: 5.8em !important;
     }
     .locked-in-card-overlay .tabular-nums-timer {
-      font-size: 17px !important;
+      font-size: 19px !important;
       margin-top: 8px !important;
       line-height: 1 !important;
     }
@@ -1108,16 +1141,25 @@
       border: 0 !important; background: transparent !important; padding: 0 !important;
       border-radius: 0 !important; color: #fbbf24 !important; min-height: 0 !important;
     }
+    .locked-in-card-overlay .minimized-locked-status svg { width:14px !important; height:14px !important; color:#fbbf24 !important; }
     .locked-in-card-overlay .minimized-focus-toggle { min-width: 112px !important; min-height: 36px !important; }
     @media (max-width: 420px) {
       .locked-in-card-overlay { gap: 8px !important; padding: 10px !important; }
       .locked-in-card-overlay > .flex.flex-col.items-end { max-width: 56%; }
       .locked-in-card-overlay > .flex.flex-col.items-end > div { gap: 4px !important; }
       .locked-in-card-overlay button { padding-left: 7px !important; padding-right: 7px !important; }
-      .locked-in-card-overlay .minimized-focus-description { font-size: 10px !important; }
+      .locked-in-card-overlay .minimized-focus-description { font-size: 12.5px !important; }
     }
 
 
+
+    /* Tagesnotiz-Datumsmarkierungen folgen immer dem aktuell gewählten Theme. */
+    .notes-date-badge {
+      background: var(--top-selected-bg, rgba(99,102,241,.12)) !important;
+      color: var(--accent, #4f46e5) !important;
+      border-color: var(--top-selected-border, rgba(129,140,248,.65)) !important;
+    }
+    .notes-date-heading { color: var(--accent, #4f46e5) !important; }
 
     /* ===== Nachjustierung: kompakter Header, einheitliche Notizsymbole und saubere Checkbox-Ausrichtung ===== */
     .header-nav-control {
@@ -1127,14 +1169,12 @@
       align-items: center !important;
       justify-content: center !important;
     }
-    #btn-settings.header-nav-control,
-    #btn-bell.header-nav-control {
+    #btn-settings.header-nav-control {
       width: 34px !important;
       min-width: 34px !important;
       padding: 0 !important;
     }
     #btn-settings.header-nav-control svg { width: 19px !important; height: 19px !important; }
-    #btn-bell.header-nav-control svg { width: 17px !important; height: 17px !important; }
     #btn-header-notes.header-nav-control {
       min-width: 34px !important;
       padding: 0 9px !important;
@@ -1146,6 +1186,21 @@
     }
     #settings-modal .flex.items-center.gap-2\.5 > span:first-child {
       width: 32px !important; height: 32px !important;
+    }
+
+    /* Nummer und erste Textzeile im Karteneditor teilen dieselbe optische Zeilenmitte.
+       Mehrzeilige Beschreibungen wachsen darunter weiter, ohne die Nummer zu verschieben. */
+    .card-editor-task-row { align-items: flex-start !important; }
+    .card-editor-task-number {
+      line-height: 1.35 !important;
+      margin-top: 0.65px !important;
+      padding: 0 !important;
+    }
+    .card-editor-task-label {
+      display: block !important;
+      min-width: 0 !important;
+      line-height: 1.35 !important;
+      overflow-wrap: anywhere !important;
     }
 
     /* Checkbox bleibt am oberen Anfang der To-do-Zeile – auf Höhe des Griff-Icons. */
@@ -1199,6 +1254,7 @@
     }
 
     /* Notizansicht im Locked-In-Modus: Titel und Blatt-Icon proportional verkleinert. */
+    #focus-timer-display { font-size:30px !important; line-height:1.05 !important; letter-spacing:.035em !important; }
     #locked-in-modal-heading { gap: 9px !important; }
     #locked-in-modal-heading > svg { width: 30px !important; height: 30px !important; min-width: 30px !important; }
     #locked-in-modal-heading > span > span:first-child {
@@ -1233,54 +1289,7 @@
       display: inline-flex !important;
       align-items: center !important;
     }
-    /* Benachrichtigungs-Pop-up: Inhalt passt in die Box; rechts bleibt ein fixer X-Bereich. */
-    #popover-bell {
-      box-sizing: border-box !important;
-      width: max-content !important;
-      min-width: min(280px, calc(100vw - 24px)) !important;
-      max-width: min(340px, calc(100vw - 24px)) !important;
-      padding: 10px 11px !important;
-      border-radius: 4px !important;
-      overflow: hidden !important;
-    }
-    #popover-bell > div {
-      display: flex !important;
-      align-items: flex-start !important;
-      justify-content: space-between !important;
-      gap: 12px !important;
-      width: 100% !important;
-      min-width: 0 !important;
-    }
-    #popover-bell > div > div { flex: 1 1 auto !important; min-width: 0 !important; }
-    #popover-bell p {
-      display: block !important;
-      margin: 0 !important;
-      width: 100% !important;
-      max-width: none !important;
-      min-width: 0 !important;
-      font-size: 12px !important;
-      line-height: 1.4 !important;
-      text-align: left !important;
-      white-space: normal !important;
-      overflow-wrap: anywhere !important;
-      word-break: normal !important;
-    }
-    #popover-bell-close {
-      position: relative !important;
-      flex: 0 0 27px !important;
-      width: 27px !important;
-      height: 27px !important;
-      min-width: 27px !important;
-      margin: 0 !important;
-      border: 1px solid #94a3b8 !important;
-      border-radius: 4px !important;
-      background: #e2e8f0 !important;
-      color: #475569 !important;
-      font-size: 13px !important;
-      font-weight: 700 !important;
-      line-height: 1 !important;
-    }
-    #popover-bell-close:hover { background: #cbd5e1 !important; color: #1e293b !important; border-color: #64748b !important; }
+
 
     /* Export-Ansicht: kompakte Datei-Akkordeons und eigenständige JSON-Scrollfläche */
     .backup-file-row { width:100%; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:9px 10px; border:1px solid #e2e8f0; border-radius:6px; background:#fff; color:#334155; text-align:left; transition:background .15s,border-color .15s; }
@@ -1319,6 +1328,766 @@
     #settings-panel-general details.settings-danger > summary { color:#be123c; }
     #settings-panel-general details.settings-danger > summary .settings-accordion-chevron { color:#e11d48; }
 
+
+
+    /* Template-Verwaltung: gleiche Karten- und Kopfzeilen-Optik wie Allgemeines,
+       bei unveränderter Template-Konfigurationsstruktur und den bestehenden Switches. */
+    #settings-panel-templates > .flex.flex-wrap.items-center.justify-between {
+      min-height:58px;
+      padding:14px 16px;
+      border:1px solid #e2e8f0;
+      border-radius:12px;
+      background:rgba(248,250,252,.72);
+      box-sizing:border-box;
+    }
+    #settings-panel-templates > .space-y-3\.5 > #template-edit-selector-box,
+    #settings-panel-templates > .space-y-3\.5 > div:has(> label[for="template-name-input"]),
+    #settings-panel-templates > .space-y-3\.5 > div:has(#btn-template-section-categories) {
+      border:1px solid #e2e8f0;
+      border-radius:12px;
+      background:rgba(248,250,252,.68);
+      padding:14px 16px;
+      box-sizing:border-box;
+    }
+    #settings-panel-templates #template-edit-selector-box { background:#f8fafc; }
+    #settings-panel-templates #template-name-input,
+    #settings-panel-templates #template-edit-select { background:#fff; }
+    #settings-panel-templates #tpl-categories-list > *,
+    #settings-panel-templates #tpl-category-cards-container > * {
+      border-radius:8px;
+    }
+    #settings-panel-templates .template-manager-content-card {
+      border:1px solid #e2e8f0;
+      border-radius:12px;
+      background:rgba(248,250,252,.68);
+      padding:14px 16px;
+    }
+    #settings-panel-templates #tpl-new-category-input + button { height:38px; min-height:38px; align-self:stretch; }
+    @media (max-width:680px) {
+      #settings-panel-templates > .flex.flex-wrap.items-center.justify-between { padding:12px; }
+      #settings-panel-templates > .space-y-3\.5 > #template-edit-selector-box,
+      #settings-panel-templates > .space-y-3\.5 > div:has(> label[for="template-name-input"]),
+      #settings-panel-templates > .space-y-3\.5 > div:has(#btn-template-section-categories) { padding:12px; }
+    }
+
+    /* Integrierte Einstellungsansicht: dunkler Header/Footer, heller Arbeitsbereich. */
+    body.settings-open .top-control-zone { position:sticky; top:0; z-index:45; padding-bottom:0 !important; }
+    body.settings-open .top-control-zone > div { padding-bottom:10px !important; }
+    body.settings-open .top-control-zone nav[aria-label="Wochentage und Kalender"] { display:none !important; }
+    body.settings-open #btn-settings.is-settings-active {
+      color:var(--top-text, #fafafa) !important;
+      background:var(--top-selected-bg) !important;
+      border:1px solid var(--top-selected-border) !important;
+      box-shadow:none !important;
+    }
+    #main-workspace { overflow:hidden; }
+    #swipe-stage { transition:transform .28s cubic-bezier(.22,.7,.25,1), opacity .22s ease; }
+    body.settings-open #swipe-stage {
+      transform:translateX(-46px);
+      opacity:0;
+      visibility:hidden;
+      pointer-events:none;
+      position:absolute;
+      inset:0;
+      width:100%;
+    }
+    #settings-modal:not(.hidden) { display:block; animation:settingsSlideIn .28s cubic-bezier(.22,.7,.25,1) both; }
+    .settings-page-shell { min-height:100%; }
+    .settings-page-heading { min-height:48px; border-bottom:1px solid #e2e8f0; }
+    .settings-page-heading > div:first-child > span:first-child { width:34px !important; height:34px !important; }
+    .settings-back-top { flex:0 0 auto; }
+    .settings-back-bottom { min-width:190px; }
+    #settings-navigation-row { margin-top:12px; }
+    #settings-scroll-area { overflow:visible !important; padding-top:16px !important; padding-bottom:16px !important; }
+    .settings-accordion-grid:not(.hidden) {
+      display:grid !important;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      align-items:start;
+      gap:14px !important;
+    }
+    .settings-accordion-grid > details.settings-accordion { min-width:0; height:fit-content; }
+    .settings-accordion-grid > details.settings-danger { grid-column:1 / -1; }
+    #settings-panel-general details.settings-accordion[open] { border-color:#94a3b8; box-shadow:0 0 0 1px rgba(100,116,139,.18); }
+    #settings-panel-general details.settings-accordion[open] > summary { margin:-1px; }
+    #settings-panel-general details.settings-danger[open] { border-color:#e11d48; box-shadow:0 0 0 1px rgba(225,29,72,.12); }
+    .settings-page-footer { margin-top:4px; border-top:1px solid #e2e8f0; }
+    @keyframes settingsSlideIn { from { opacity:0; transform:translateX(42px); } to { opacity:1; transform:translateX(0); } }
+    @media (max-width:680px) {
+      .settings-accordion-grid { grid-template-columns:minmax(0,1fr); gap:11px !important; }
+      .settings-accordion-grid > details.settings-danger { grid-column:auto; }
+      #settings-navigation-row { align-items:flex-start !important; }
+      #settings-navigation-row > div[role="tablist"] { max-width:100%; }
+      #settings-navigation-row > select { margin-left:auto; }
+      .settings-page-heading { align-items:flex-start !important; }
+      .settings-back-top { padding:7px 8px !important; font-size:10px !important; }
+      .settings-back-top span, .settings-back-bottom span { white-space:normal; }
+      .settings-back-bottom { min-width:0; max-width:100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #swipe-stage, #settings-modal:not(.hidden) { transition:none !important; animation:none !important; }
+    }
+
+  
+    /* Klickbarer Markenbereich: nur beim Hover ein dezenter Rahmen, niemals ein aktiver Tab. */
+    .brand-home-button { border:1px solid transparent; background:transparent; color:inherit; transition:border-color .16s ease, background-color .16s ease, box-shadow .16s ease; }
+    .brand-home-button:hover { border-color:rgba(255,255,255,.24); background:rgba(255,255,255,.055); box-shadow:0 0 0 1px rgba(255,255,255,.035); }
+    .brand-home-button:focus-visible { outline:2px solid rgba(255,255,255,.55); outline-offset:2px; }
+    .brand-home-button:active { background:rgba(255,255,255,.075); }
+
+    /* Integrierte Anleitungsansicht – gleiche Seitenstruktur wie Notizen und Einstellungen. */
+    body.guides-open .top-control-zone { position:sticky; top:0; z-index:45; padding-bottom:0 !important; }
+    body.guides-open .top-control-zone > div { padding-bottom:10px !important; }
+    body.guides-open .top-control-zone nav[aria-label="Wochentage und Kalender"] { display:none !important; }
+    body.guides-open #swipe-stage { transform:translateX(-46px); opacity:0; visibility:hidden; pointer-events:none; position:absolute; inset:0; width:100%; }
+    #guides-page:not(.hidden) { display:block; animation:settingsSlideIn .28s cubic-bezier(.22,.7,.25,1) both; }
+    body.guides-open #btn-header-guides.is-guides-active { color:var(--top-text,#fafafa) !important; background:var(--top-selected-bg) !important; border:1px solid var(--top-selected-border) !important; box-shadow:none !important; }
+    #guides-page .guides-heading-icon { width:48px !important; height:48px !important; color:#111827 !important; }
+    #guides-page .guides-heading-icon svg { width:42px !important; height:42px !important; }
+    .guides-page-subtitle { font-size:12px !important; line-height:1.05 !important; }
+    .guides-tab { background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; }
+    .guides-tab:hover { background:#e2e8f0; }
+    .guides-tab.is-active { background:var(--action-solid,#4f46e5); color:var(--action-text,#fff); border-color:var(--action-hover,#4338ca); }
+    .guides-tab .switch-count { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 4px; border-radius:3px; background:rgba(100,116,139,.14); font-size:10px; line-height:1; }
+    .guides-tab.is-active .switch-count { background:rgba(255,255,255,.2); }
+
+    /* My Focus Manager – integrierte Notizenansicht mit festem Gold-Akzent */
+    body.notes-open .top-control-zone { position:sticky; top:0; z-index:45; padding-bottom:0 !important; }
+    body.notes-open .top-control-zone > div { padding-bottom:10px !important; }
+    body.notes-open .top-control-zone nav[aria-label="Wochentage und Kalender"] { display:none !important; }
+    body.notes-open #swipe-stage {
+      transform:translateX(-46px); opacity:0; visibility:hidden; pointer-events:none;
+      position:absolute; inset:0; width:100%;
+    }
+    #notes-overview-modal:not(.hidden) { display:block; animation:settingsSlideIn .28s cubic-bezier(.22,.7,.25,1) both; }
+    #notes-overview-modal .settings-page-heading { border-bottom:1px solid #e2e8f0; }
+    #notes-overview-modal .settings-page-shell > .flex.justify-end { border-top:1px solid #e2e8f0; }
+    body.notes-open #btn-header-notes.is-notes-active {
+      color:var(--top-text, #fafafa) !important;
+      background:rgba(251,191,36,.12) !important;
+      border:1px solid rgba(251,191,36,.62) !important;
+      box-shadow:none !important;
+    }
+    #btn-header-notes.is-notes-active > svg { color:#fbbf24 !important; }
+    #notes-overview-modal .notes-heading-icon { width:48px !important; height:48px !important; color:#111827 !important; }
+    #notes-overview-modal .notes-heading-icon svg { width:42px !important; height:42px !important; }
+    #notes-overview-modal .settings-page-heading > div:first-child { gap:6px !important; }
+    .notes-page-subtitle { font-size:12px !important; line-height:1.05 !important; }
+    .settings-heading-icon { width:48px !important; height:48px !important; background:transparent !important; border:0 !important; }
+    .settings-heading-icon svg { width:44px !important; height:44px !important; }
+    #settings-modal .settings-page-heading > div:first-child { gap:6px !important; }
+    #settings-page-subtitle { font-size:12px !important; line-height:1.05 !important; margin-top:0 !important; }
+    #btn-template-section-categories, #btn-template-section-cards { align-items:center !important; line-height:1.15 !important; }
+    #btn-template-section-categories > span, #btn-template-section-cards > span {
+      display:inline-flex !important; align-items:center !important; vertical-align:middle !important;
+      line-height:1 !important; position:relative; top:0 !important;
+    }
+    #tpl-new-category-input { height:38px !important; min-height:38px !important; box-sizing:border-box !important; }
+    #template-name-input { height:38px !important; min-height:38px !important; box-sizing:border-box !important; }
+    /* Die minimierte Fokuskarte bleibt auch beim Darüberfahren vollständig ruhig. */
+    .locked-in-card-overlay,
+    .locked-in-card-overlay:hover,
+    .locked-in-card-overlay:focus,
+    .locked-in-card-overlay:focus-within {
+      transform:none !important;
+      box-shadow:inherit !important;
+    }
+    .locked-in-card-overlay:not(.locked-in-expired):hover,
+    .locked-in-card-overlay:not(.locked-in-expired):focus,
+    .locked-in-card-overlay:not(.locked-in-expired):focus-visible,
+    .locked-in-card-overlay:not(.locked-in-expired):focus-within {
+      background:#172554 !important;
+      background-color:#172554 !important;
+      color:#fff !important;
+      filter:none !important;
+      opacity:1 !important;
+      border-color:rgba(129,140,248,.55) !important;
+      transform:none !important;
+    }
+    .locked-in-card-overlay.locked-in-expired:hover,
+    .locked-in-card-overlay.locked-in-expired:focus,
+    .locked-in-card-overlay.locked-in-expired:focus-visible,
+    .locked-in-card-overlay.locked-in-expired:focus-within {
+      color:#fff !important;
+      filter:none !important;
+      opacity:1 !important;
+      border-color:rgba(129,140,248,.55) !important;
+      animation:lockedInExpiredPulse 1.3s ease-in-out infinite !important;
+      transform:none !important;
+    }
+    .locked-in-card-overlay:not(.locked-in-expired) {
+      transition:none !important;
+    }
+    .todo-block-card:has(.locked-in-card-overlay):hover {
+      transform:none !important;
+      filter:none !important;
+    }
+    @media (max-width: 640px) {
+      #notes-overview-modal .settings-page-heading, #guides-page .settings-page-heading { align-items:flex-start !important; }
+      #notes-overview-modal .settings-back-top { padding-left:9px !important; padding-right:9px !important; }
+      #notes-overview-modal #modal-notes-list { height:auto !important; max-height:44vh !important; min-height:180px !important; }
+    }
+
+
+    #locked-in-modal #locked-in-task-title { color:#343A40 !important; }
+    #locked-in-modal .locked-in-minimized-task { font-size:12.5px !important; line-height:1.35 !important; }
+    .locked-in-minimized-card p, [id*="locked-in-minimized"] p { line-height:1.35 !important; }
+
+
+    #settings-modal .settings-heading-icon { width:48px !important; height:48px !important; background:transparent !important; border:0 !important; }
+    #settings-modal .settings-heading-icon svg { width:44px !important; height:44px !important; }
+
+    /* Der Zackenpfeil bleibt kompakt; sein letzter Aufwärtstrich trifft exakt die Pfeilspitze. */
+    .brand-mark svg, .focus-start-badge svg { overflow:visible; }
+
+    /* Guides: ein gemeinsamer, rechtsbündiger Segmented-Control wie in den Einstellungen. */
+    .guides-segmented-switch { gap:2px; }
+    .guides-tab { min-height:32px; border:0 !important; border-radius:3px !important; background:transparent; color:#475569; transition:background-color .16s ease,color .16s ease; }
+    .guides-tab + .guides-tab { border-left:1px solid #cbd5e1 !important; }
+    .guides-tab:hover:not(.is-active) { background:#e2e8f0; }
+    .guides-tab.is-active { background:var(--action-solid,#4f46e5) !important; color:var(--action-text,#fff) !important; border-color:transparent !important; }
+    .guides-tab .switch-count { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 4px; border-radius:3px; background:rgba(100,116,139,.14); font-size:10px; line-height:1; }
+    .guides-tab.is-active .switch-count { background:rgba(255,255,255,.2); }
+    @media (max-width:640px) {
+      #guides-page .guides-segmented-switch { max-width:100%; }
+      #guides-page .guides-tab { padding-left:9px !important; padding-right:9px !important; font-size:11px !important; }
+    }
+
+    /* Die minimierte Locked-In-Karte darf auf Hover/Fokus keinerlei visuelle Änderung zeigen. */
+    .locked-in-card-overlay,
+    .locked-in-card-overlay:hover,
+    .locked-in-card-overlay:active,
+    .locked-in-card-overlay:focus,
+    .locked-in-card-overlay:focus-visible,
+    .locked-in-card-overlay:focus-within {
+      transform:none !important;
+      filter:none !important;
+      opacity:1 !important;
+      box-shadow:inherit !important;
+      transition:none !important;
+      color:#fff !important;
+    }
+    .locked-in-card-overlay:not(.locked-in-expired),
+    .locked-in-card-overlay:not(.locked-in-expired):hover,
+    .locked-in-card-overlay:not(.locked-in-expired):active,
+    .locked-in-card-overlay:not(.locked-in-expired):focus,
+    .locked-in-card-overlay:not(.locked-in-expired):focus-visible,
+    .locked-in-card-overlay:not(.locked-in-expired):focus-within {
+      background:#172554 !important;
+      background-color:#172554 !important;
+      border-color:rgba(129,140,248,.55) !important;
+    }
+    .locked-in-card-overlay.locked-in-expired,
+    .locked-in-card-overlay.locked-in-expired:hover,
+    .locked-in-card-overlay.locked-in-expired:active,
+    .locked-in-card-overlay.locked-in-expired:focus,
+    .locked-in-card-overlay.locked-in-expired:focus-visible,
+    .locked-in-card-overlay.locked-in-expired:focus-within {
+      animation:lockedInExpiredPulse 1.3s ease-in-out infinite !important;
+      border-color:rgba(129,140,248,.55) !important;
+    }
+    .todo-block-card:has(.locked-in-card-overlay),
+    .todo-block-card:has(.locked-in-card-overlay):hover,
+    .todo-block-card:has(.locked-in-card-overlay):focus-within {
+      transform:none !important;
+      filter:none !important;
+    }
+
+
+
+    /* Finale Abstimmung: Brand-Hoverrahmen exakt auf die Höhe der Tageskacheln bringen. */
+    .brand-home-button {
+      height:46px !important;
+      min-height:46px !important;
+      box-sizing:border-box !important;
+      padding-top:3px !important;
+      padding-bottom:3px !important;
+      padding-left:4px !important;
+      padding-right:4px !important;
+      align-self:center !important;
+    }
+    #week-flex-bar > button {
+      height:46px !important;
+      min-height:46px !important;
+      box-sizing:border-box !important;
+    }
+    /* Der Abschlussbereich folgt mit bewusst mehr Luft auf die Löschaktion. */
+    #settings-modal .settings-page-footer {
+      margin-top:24px !important;
+      padding-top:12px !important;
+      border-top:1px solid #e2e8f0 !important;
+    }
+    #guides-page .settings-page-shell > .flex.justify-end,
+    #notes-overview-modal .settings-page-shell > .flex.justify-end {
+      margin-top:18px !important;
+      padding-top:12px !important;
+      border-top:1px solid #e2e8f0 !important;
+    }
+    /* Die Brand-Fläche bleibt ein neutraler Rückweg, nie ein aktiver Navigationstab. */
+    .brand-home-button:focus:not(:focus-visible) { outline:none !important; }
+
+
+    /* Finale Kopfzeilen-Abstimmung nach den letzten Referenzbildern */
+    /* Alle drei integrierten Seiten erhalten eine klar erkennbare, durchgehende Trennlinie direkt unter der Kopfzeile. */
+    #settings-modal .settings-page-heading,
+    #guides-page .settings-page-heading,
+    #notes-overview-modal .settings-page-heading {
+      position:relative !important;
+      display:flex !important;
+      width:100% !important;
+      box-sizing:border-box !important;
+      padding-bottom:14px !important;
+      border-bottom:1px solid #cbd5e1 !important;
+    }
+    #settings-modal .settings-page-heading::after,
+    #guides-page .settings-page-heading::after,
+    #notes-overview-modal .settings-page-heading::after {
+      content:"";
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:0;
+      height:1px;
+      background:#cbd5e1;
+      pointer-events:none;
+    }
+    /* Das Zahnrad soll die Höhe beider Textzeilen aufnehmen und optisch mittig sitzen. */
+    #settings-modal .settings-page-heading > div:first-child {
+      align-items:center !important;
+      gap:6px !important;
+    }
+    #settings-modal .settings-heading-icon {
+      width:54px !important;
+      height:54px !important;
+      min-width:54px !important;
+      background:transparent !important;
+      border:0 !important;
+      align-self:center !important;
+    }
+    #settings-modal .settings-heading-icon svg {
+      width:52px !important;
+      height:52px !important;
+      display:block !important;
+    }
+    /* Das Listenzeichen der Anleitungen bleibt gut lesbar, aber tritt optisch zurück. */
+    #guides-page .guides-heading-icon {
+      width:38px !important;
+      height:38px !important;
+      min-width:38px !important;
+      align-self:center !important;
+    }
+    #guides-page .guides-heading-icon svg {
+      width:32px !important;
+      height:32px !important;
+      display:block !important;
+    }
+    #guides-page .settings-page-heading > div:first-child,
+    #notes-overview-modal .settings-page-heading > div:first-child {
+      align-items:center !important;
+    }
+    /* Brand-Hoverfläche: gleiche Außenhöhe wie die Tageskacheln, kleineres Logo und mehr Luft rechts. */
+    .brand-home-button {
+      height:46px !important;
+      min-height:46px !important;
+      padding-top:0 !important;
+      padding-bottom:0 !important;
+      padding-left:4px !important;
+      padding-right:10px !important;
+      gap:4px !important;
+      box-sizing:border-box !important;
+      align-self:center !important;
+    }
+    .brand-home-button .brand-mark {
+      width:26px !important;
+      height:26px !important;
+      min-width:26px !important;
+      flex:0 0 26px !important;
+    }
+    .brand-home-button .brand-mark svg {
+      width:24px !important;
+      height:24px !important;
+    }
+    /* Die Wochentage rücken näher an die obere Kopfzeile. */
+    .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      margin-top:5px !important;
+    }
+    @media (max-width:640px) {
+      #settings-modal .settings-heading-icon { width:48px !important; height:48px !important; min-width:48px !important; }
+      #settings-modal .settings-heading-icon svg { width:46px !important; height:46px !important; }
+      #settings-modal .settings-page-heading { gap:8px !important; }
+      #guides-page .guides-heading-icon { width:34px !important; height:34px !important; min-width:34px !important; }
+      #guides-page .guides-heading-icon svg { width:29px !important; height:29px !important; }
+    }
+
+
+    /* Finale Feinkorrektur: Zahnrad exakt 32x32 px, ohne zusätzliches Padding; mittig zu beiden Titelzeilen. */
+    #settings-modal .settings-page-heading > div:first-child {
+      align-items: center !important;
+      gap: 4px !important;
+    }
+    #settings-modal .settings-heading-icon {
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+      min-height: 32px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+      border: 0 !important;
+      align-self: center !important;
+      display: inline-flex !important;
+      flex: 0 0 32px !important;
+    }
+    #settings-modal .settings-heading-icon svg {
+      width: 32px !important;
+      height: 32px !important;
+      display: block !important;
+      flex: none !important;
+    }
+
+    /* Verbindliche Header-Maße in den integrierten Ansichten. */
+    body.settings-open .top-control-zone,
+    body.notes-open .top-control-zone,
+    body.guides-open .top-control-zone {
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+      box-sizing: border-box !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      overflow: visible !important;
+    }
+    body.settings-open .top-control-zone > div,
+    body.notes-open .top-control-zone > div,
+    body.guides-open .top-control-zone > div {
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+      box-sizing: border-box !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    body.settings-open .top-control-zone > div > header,
+    body.notes-open .top-control-zone > div > header,
+    body.guides-open .top-control-zone > div > header {
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+      box-sizing: border-box !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+      align-items: center !important;
+    }
+    .brand-home-button {
+      margin-left: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box !important;
+    }
+    #settings-modal .settings-heading-icon svg {
+      width: 32px !important;
+      height: 32px !important;
+      min-width: 32px !important;
+      min-height: 32px !important;
+      display: block !important;
+      flex: 0 0 32px !important;
+    }
+
+    /* Stabile gemeinsame Kopfzeile: identische Höhe in Tagesplan und integrierten Ansichten. */
+    .top-control-zone > div {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .top-control-zone > div > header {
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+      align-items: center !important;
+      flex: 0 0 64.67px !important;
+    }
+    .brand-home-button {
+      margin-left: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .brand-home-button h1 {
+      font-size: 17px !important;
+      line-height: 1.2 !important;
+    }
+    /* Gear, Guides- und Notes-Heading-Icons: dezentes sehr dunkles Grau. */
+    #settings-modal .settings-page-heading > div:first-child { gap: 12px !important; }
+    #settings-modal .settings-heading-icon,
+    #settings-modal .settings-heading-icon svg,
+    #guides-page .guides-heading-icon,
+    #guides-page .guides-heading-icon svg,
+    #notes-overview-modal .notes-heading-icon,
+    #notes-overview-modal .notes-heading-icon svg {
+      color: #343a40 !important;
+    }
+    #settings-modal .settings-heading-icon {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      min-height: 30px !important;
+      flex: 0 0 30px !important;
+    }
+    #settings-modal .settings-heading-icon svg {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      min-height: 30px !important;
+      flex: 0 0 30px !important;
+    }
+
+
+
+    /* ===== Header-Finalisierung: konstante obere Zeile und ruhige Tagesnavigation ===== */
+    .top-control-zone > div {
+      padding-top: 0 !important;
+      padding-bottom: 12px !important;
+      box-sizing: border-box !important;
+    }
+    .top-control-zone > div > header {
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+      flex: 0 0 64.67px !important;
+      box-sizing: border-box !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      margin: 0 !important;
+      align-items: center !important;
+    }
+    .brand-home-button {
+      height: 38px !important;
+      min-height: 38px !important;
+      max-height: 38px !important;
+      margin-left: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box !important;
+      align-self: center !important;
+    }
+    .brand-home-button h1 {
+      font-size: 17px !important;
+      line-height: 1.2 !important;
+    }
+    /* Tagesplan: ausgewogene 12px-Abstände ober- und unterhalb der Wochenleiste. */
+    .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      /* Berücksichtigt den Innenraum der fixen 64.67px-Kopfzeile; deren Höhe bleibt unverändert. */
+      margin-top: -1px !important;
+    }
+    #week-flex-bar {
+      align-items: center !important;
+      min-height: 46px !important;
+    }
+    #week-flex-bar > button {
+      height: 46px !important;
+      min-height: 46px !important;
+      box-sizing: border-box !important;
+      align-self: center !important;
+    }
+    /* Integrierte Ansichten zeigen ausschließlich die konstante obere Zeile. */
+    body.settings-open .top-control-zone,
+    body.notes-open .top-control-zone,
+    body.guides-open .top-control-zone,
+    body.settings-open .top-control-zone > div,
+    body.notes-open .top-control-zone > div,
+    body.guides-open .top-control-zone > div {
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box !important;
+    }
+    /* Überschriften-Icons der integrierten Seiten. */
+    #settings-modal .settings-page-heading > div:first-child { gap: 12px !important; }
+    #settings-modal .settings-heading-icon,
+    #settings-modal .settings-heading-icon svg {
+      color: #343a40 !important;
+    }
+    #settings-modal .settings-heading-icon {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      min-height: 30px !important;
+      flex: 0 0 30px !important;
+    }
+    #settings-modal .settings-heading-icon svg {
+      width: 30px !important;
+      height: 30px !important;
+      min-width: 30px !important;
+      min-height: 30px !important;
+      flex: 0 0 30px !important;
+      display: block !important;
+    }
+    #guides-page .guides-heading-icon,
+    #guides-page .guides-heading-icon svg,
+    #notes-overview-modal .notes-heading-icon,
+    #notes-overview-modal .notes-heading-icon svg {
+      color: #343a40 !important;
+    }
+    #notes-overview-modal .notes-heading-icon {
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      min-height: 38px !important;
+      flex: 0 0 38px !important;
+    }
+    #notes-overview-modal .notes-heading-icon svg {
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      min-height: 38px !important;
+      display: block !important;
+      flex: 0 0 38px !important;
+    }
+
+
+
+    /* ===== Tagesnavigation: mehr Höhe und identische vertikale Außenabstände ===== */
+    .top-control-zone > div {
+      padding-bottom: 10px !important;
+    }
+    .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      margin-top: 10px !important;
+    }
+    #week-flex-bar {
+      min-height: 49.83px !important;
+      align-items: center !important;
+    }
+    #week-flex-bar > button {
+      height: 49.83px !important;
+      min-height: 49.83px !important;
+      box-sizing: border-box !important;
+      align-self: center !important;
+    }
+    /* Der Brand-Hoverrahmen bleibt exakt auf die Tageskacheln abgestimmt. */
+    .brand-home-button {
+      height: 49.83px !important;
+      min-height: 49.83px !important;
+      max-height: 49.83px !important;
+      box-sizing: border-box !important;
+      align-self: center !important;
+    }
+
+
+
+    /* ===== Umgesetzte Anpassungen ===== */
+    /* Marken-Button im Header: feste Außenhöhe von 38px. */
+    .brand-home-button {
+      height: 38px !important;
+      min-height: 38px !important;
+      max-height: 38px !important;
+      box-sizing: border-box !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      align-self: center !important;
+    }
+
+    /* Wochenleiste: exakt 12px Abstand zur Kopfzeile und zum dunklen Bereich darunter. */
+    .top-control-zone > div {
+      padding-bottom: 12px !important;
+    }
+    .top-control-zone header {
+      padding-bottom: 0 !important;
+    }
+    .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      margin-top: 12px !important;
+      margin-bottom: 0 !important;
+    }
+
+    /* Quote-Beschriftung bewusst klein, dezent und in derselben Slate-Farbe. */
+    #quote-loose-header > div:first-child {
+      font-size: 11px !important;
+      line-height: 1.35 !important;
+      font-weight: 500 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      color: #64748b !important;
+    }
+
+
+
+    /* ===== Korrigierter Header-Abstand und Quote-Schrift ===== */
+    /* Oberer Header bleibt in seiner natürlichen Höhe; Marken-Button exakt 38px. */
+    #brand-home-button.brand-home-button {
+      height: 38px !important;
+      min-height: 38px !important;
+      max-height: 38px !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      box-sizing: border-box !important;
+      align-self: center !important;
+    }
+    /* Wochenleiste: wie in der vorherigen Ansicht gleichmäßiger Abstand oben und unten. */
+    .top-control-zone > div {
+      padding-bottom: 10px !important;
+    }
+    .top-control-zone > div > header {
+      padding-bottom: 0 !important;
+      margin-bottom: 0 !important;
+    }
+    .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      margin-top: 10px !important;
+      margin-bottom: 0 !important;
+    }
+    /* my quote bleibt klein und dezent, erhält aber die gewünschte kräftige Schrift. */
+    #quote-loose-header > div:first-child {
+      font-size: 11px !important;
+      line-height: 1.35 !important;
+      font-weight: 700 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      color: #64748b !important;
+    }
+
+    /* ===== Wochenleiste: exakt 16px Abstand oben und unten ===== */
+    /* Der gemeinsame obere Header bleibt in allen Ansichten unverändert hoch.
+       Nur im Tagesplan erhält die Wochenleiste ihre beiden 16px Außenabstände. */
+    body:not(.settings-open):not(.notes-open):not(.guides-open) .top-control-zone > div {
+      padding-bottom: 16px !important;
+    }
+    body:not(.settings-open):not(.notes-open):not(.guides-open) .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      margin-top: 16px !important;
+      margin-bottom: 0 !important;
+    }
+
+    /* Beim Wechsel in integrierte Ansichten bleibt die Kopfzeile exakt 64.67px hoch;
+       die Wochenleiste wird wie bisher ausgeblendet und erzeugt keinen Layout-Shift. */
+    body.settings-open .top-control-zone,
+    body.notes-open .top-control-zone,
+    body.guides-open .top-control-zone,
+    body.settings-open .top-control-zone > div,
+    body.notes-open .top-control-zone > div,
+    body.guides-open .top-control-zone > div,
+    body.settings-open .top-control-zone > div > header,
+    body.notes-open .top-control-zone > div > header,
+    body.guides-open .top-control-zone > div > header {
+      box-sizing: border-box !important;
+      height: 64.67px !important;
+      min-height: 64.67px !important;
+      max-height: 64.67px !important;
+    }
+
+
+    /* ===== Korrektur Wochenleiste: kein zusätzlicher Abstand oberhalb ===== */
+    /* Die vorhandene Kopfzeile liefert bereits ihren regulären Abstand.
+       Deshalb beginnt die Wochenleiste direkt danach; der untere 16px-Abstand bleibt bestehen. */
+    body:not(.settings-open):not(.notes-open):not(.guides-open) .top-control-zone nav[aria-label="Wochentage und Kalender"] {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+    }
+    body:not(.settings-open):not(.notes-open):not(.guides-open) .top-control-zone > div {
+      padding-bottom: 16px !important;
+    }
 </style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
@@ -1329,15 +2098,14 @@
 
       <!-- Kopfzeile -->
       <header class="flex items-center justify-between gap-3 pb-1">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <div class="w-7 h-7 flex items-center justify-center shrink-0 text-white">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3.5 18.5L9.5 12.5L13 15.5L20 6" />
-              <path d="M14.5 5.5H20.5V11.5" />
+        <button type="button" id="brand-home-button" onclick="returnToDayPlanFromBrand()" title="Zum Tagesplan" aria-label="My Focus Manager – zum Tagesplan" class="brand-home-button inline-flex items-center gap-1.5 min-w-0 rounded-md px-1 py-1 -ml-1 select-none cursor-pointer">
+          <span class="brand-mark w-9 h-9 flex items-center justify-center shrink-0 text-white" aria-hidden="true">
+            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 17L8 12L10 17L19 4.5M14.8 5.4L19 4.5L18.5 9.2" />
             </svg>
-          </div>
+          </span>
           <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">My Focus Manager</h1>
-        </div>
+        </button>
 
         <!-- Rechte Header-Icons als sauberer Einzeiler -->
         <div class="flex items-center gap-2 shrink-0 whitespace-nowrap">
@@ -1354,8 +2122,9 @@
           <button
             id="btn-header-notes"
             type="button"
+            aria-pressed="false"
             onclick="openNotesOverviewModal()"
-            title="Notiz-Übersicht öffnen (Allgemeines &amp; Spezielle Daten)"
+            title="Meine Notizen öffnen (Allgemeine &amp; Tagesnotizen)"
             class="top-tile header-nav-control px-2 sm:px-3 py-1.5 inline-flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-gray-100 cursor-pointer"
           >
             <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg>
@@ -1365,31 +2134,23 @@
             </span>
           </button>
 
-          <!-- Glocke (Updates) -->
-          <div class="relative">
-            <button
-              id="btn-bell"
-              type="button"
-              onclick="toggleBellPopover(event)"
-              aria-label="Updates und Neuigkeiten"
-              aria-controls="popover-bell"
-              aria-expanded="false"
-              class="top-tile header-nav-control p-2 relative text-gray-300 hover:text-white cursor-pointer"
-            >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-              </svg>
-            </button>
-
-            <div id="popover-bell" class="hidden absolute right-0 mt-2 w-72 sm:w-80 bg-white text-slate-900 border border-slate-300 rounded-[4px] shadow-xl p-3.5 z-50" role="dialog" aria-label="Benachrichtigungen">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <p class="text-xs leading-snug text-slate-700">Benachrichtigungsfunktion ist noch<br>nicht programmiert.</p>
-                </div>
-                <button id="popover-bell-close" type="button" onclick="closeBellPopover(event)" aria-label="Schließen" title="Schließen" class="shrink-0 inline-flex items-center justify-center border border-slate-300 rounded-[4px] text-slate-500 hover:bg-slate-100 hover:text-slate-900 cursor-pointer">✕</button>
-              </div>
-            </div>
-          </div>
+          <!-- Meine Anleitungen -->
+          <button
+            id="btn-header-guides"
+            type="button"
+            aria-pressed="false"
+            onclick="openGuidesView()"
+            title="Meine Anleitungen öffnen"
+            aria-label="Meine Anleitungen öffnen"
+            class="top-tile header-nav-control p-2 text-gray-300 hover:text-white cursor-pointer"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="6" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="5" cy="12" r="1.15" fill="currentColor" stroke="none"/>
+              <circle cx="5" cy="18" r="1.15" fill="currentColor" stroke="none"/>
+              <path stroke-linecap="round" d="M10 6h9M10 12h9M10 18h9"/>
+            </svg>
+          </button>
 
           <!-- Zahnrad (Einstellungen) -->
           <button
@@ -1397,6 +2158,7 @@
             type="button"
             onclick="openSettingsModal()"
             aria-label="Einstellungen öffnen"
+            aria-pressed="false"
             title="Einstellungen, Templates &amp; My Quote öffnen"
             class="top-tile header-nav-control p-2 text-gray-300 hover:text-white cursor-pointer"
           >
@@ -1415,7 +2177,417 @@
   </div>
 
   <!-- ==================== 2. ARBEITSBEREICH ==================== -->
-  <main id="main-workspace" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6 pb-10">
+  <main id="main-workspace" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6 pb-10 relative">
+      <!-- ==================== MODAL 1: EINSTELLUNGEN (ALLGEMEINES, TEMPLATE VERWALTEN, MY QUOTE, THEMES) ==================== -->
+  <section id="settings-modal" class="hidden settings-page w-full" aria-label="Einstellungen">
+    <div class="settings-page-shell w-full flex flex-col">
+      <div class="settings-page-heading flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="settings-heading-icon flex items-center justify-center shrink-0 text-slate-800">
+            <svg class="block text-slate-800" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" style="width:32px;height:32px;display:block;flex:none"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.88 2h-3.76a.49.49 0 0 0-.49.41L9.27 4.95c-.59.23-1.14.55-1.63.95l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.3 6.3 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.37.3.61.22l2.39-.96c.49.4 1.04.72 1.63.95l.36 2.54c.04.24.24.41.49.41h3.76c.25 0 .45-.17.49-.41l.36-2.54c.59-.23 1.14-.55 1.63-.95l2.39.96c.24.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" clip-rule="evenodd"/></svg>
+          </span>
+          <div class="min-w-0">
+            <div class="min-w-0 flex flex-col">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Einstellungen</h2>
+              <span id="settings-page-subtitle" class="text-xs font-medium text-slate-500 leading-tight mt-0">Allgemeines</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" aria-label="Zurück zum Tagesplan" class="settings-back-top inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap">← <span>Zurück zum Tagesplan</span></button>
+      </div>
+
+      <!-- Switch in Einstellungen: Allgemeines | Template verwalten -->
+      <div id="settings-navigation-row" class="pt-3 pb-2.5 shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex h-[34px] items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="tablist" aria-label="Einstellungsbereich wählen">
+          <button
+            id="btn-settings-section-general"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            onclick="switchSettingsTopSection('general')"
+            class="h-[28px] px-3 rounded-[3px] text-xs font-bold transition cursor-pointer"
+          >
+            Allgemeines
+          </button>
+          <button
+            id="btn-settings-section-templates"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            onclick="switchSettingsTopSection('templates')"
+            class="h-[28px] px-3 rounded-[3px] text-xs font-bold transition cursor-pointer"
+          >
+            Template verwalten
+          </button>
+        </div>
+        <select id="settings-language-select" aria-label="Sprache wählen" onchange="setAppLanguage(this.value)" class="h-[34px] min-w-[142px] rounded-[4px] border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer">
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="en">🇬🇧 English</option>
+        </select>
+      </div>
+
+      <div class="overflow-y-auto pr-1 py-4 space-y-5 flex-1" id="settings-scroll-area">
+
+        <!-- ==================== TAB 1: ALLGEMEINES ==================== -->
+        <div id="settings-panel-general" class="settings-accordion-grid">
+
+          <!-- DATENSICHERUNG -->
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten importieren / exportieren</span></p>
+              <p class="text-[11px] text-slate-500 mt-1">Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.</p></div>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="settings-accordion-content"><button type="button" onclick="openBackupView()" class="w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
+              <span>Gehe zu</span><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button></div>
+          </details>
+
+          <!-- Template auswählen -->
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Template auswählen</span></p><p class="text-[11px] text-slate-500 mt-1">Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template</p></div>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="settings-accordion-content">
+              <select id="general-use-template-select" aria-label="Template auswählen" onchange="handleSelectActiveTemplate(this.value)" class="select-clean w-full border border-slate-300 rounded-[4px] py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"><option value="">Kein Template verwenden</option></select>
+              <div class="mt-3 space-y-2"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span><span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span></div><div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div></div>
+            </div>
+          </details>
+
+          <!-- MY QUOTE -->
+          <details id="settings-quote-accordion" class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 5C4.9 5 3.5 6.7 3.5 9.1c0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C11 6.9 9.6 5 7.2 5Zm10 0c-2.3 0-3.7 1.7-3.7 4.1 0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C21 6.9 19.6 5 17.2 5Z"/></svg><span>My Quote · Zitat auswählen</span></p>
+                <p class="text-[11px] text-slate-500">Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+              <button
+                id="btn-quote-toggle"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                onclick="event.stopPropagation(); toggleQuoteVisibility()"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-indigo-600 transition-colors duration-200 focus:outline-none"
+                title="My Quote oben ein- oder ausblenden"
+              >
+                <span
+                  id="quote-toggle-knob"
+                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-5"
+                ></span>
+              </button>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </summary>
+            <div class="settings-accordion-content">
+            <div id="settings-quotes-list" class="space-y-2 max-h-52 overflow-y-auto pr-0.5 mb-3"></div>
+
+            <div class="mb-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ausrichtung</span>
+              <div id="quote-align-group" class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="group" aria-label="My Quote Ausrichtung wählen">
+                <button
+                  id="btn-quote-align-left"
+                  type="button"
+                  onclick="setQuoteAlignment('left')"
+                  class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+                >
+                  Linksbündig
+                </button>
+                <button
+                  id="btn-quote-align-center"
+                  type="button"
+                  onclick="setQuoteAlignment('center')"
+                  class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+                >
+                  Mittig
+                </button>
+                <button
+                  id="btn-quote-align-right"
+                  type="button"
+                  onclick="setQuoteAlignment('right')"
+                  class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+                >
+                  Rechtsbündig
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                id="new-quote-input"
+                type="text"
+                placeholder="Neues Zitat eingeben..."
+                onkeydown="if(event.key === 'Enter') addCustomQuote()"
+                class="flex-1 bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onclick="addCustomQuote()"
+                class="px-3.5 py-2 rounded-[4px] text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0"
+              >
+                + Hinzufügen
+              </button>
+            </div>
+            </div>
+          </details>
+
+
+          <!-- AKZENT-SKIN -->
+          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+            <summary><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><path d="M7.5 10h.01M10.5 6.8h.01M15 7.5h.01M17.5 11h.01"/></svg><span>Akzent-Skin wählen</span></p></div><svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="settings-accordion-content">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start settings-skin-columns">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between pb-1.5 mb-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Clean Looks</span>
+                </div>
+                <button type="button" onclick="setTheme('indigo-pro')" data-skin="indigo-pro" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-[2px] bg-indigo-600 shrink-0"></span>
+                    <span class="truncate">Indigo</span>
+                  </span>
+                  <span id="check-indigo-pro" class="text-indigo-600 font-bold ml-1.5">✓</span>
+                </button>
+                <button type="button" onclick="setTheme('emerald-focus')" data-skin="emerald-focus" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-[2px] shrink-0" style="background:#166534"></span>
+                    <span class="truncate">Forest Focus</span>
+                  </span>
+                  <span id="check-emerald-focus" class="text-emerald-600 font-bold hidden ml-1.5">✓</span>
+                </button>
+                <button type="button" onclick="setTheme('graphite-mono')" data-skin="graphite-mono" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-[2px] shrink-0" style="background:#52525b"></span>
+                    <span class="truncate">Graphite Minimal</span>
+                  </span>
+                  <span id="check-graphite-mono" class="text-zinc-800 font-bold hidden ml-1.5">✓</span>
+                </button>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between pb-1.5 mb-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Creative Looks</span>
+                </div>
+                <button type="button" onclick="setTheme('ocean-ocean-drive')" data-skin="ocean-ocean-drive" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-[2px] bg-cyan-400 shrink-0"></span>
+                    <span class="truncate">Ocean Drive</span>
+                  </span>
+                  <span id="check-ocean-ocean-drive" class="text-cyan-600 font-bold hidden ml-1.5">✓</span>
+                </button>
+                <button type="button" onclick="setTheme('oranjo-mango')" data-skin="oranjo-mango" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-[2px] bg-orange-600 shrink-0"></span>
+                    <span class="truncate">Orange Mango</span>
+                  </span>
+                  <span id="check-oranjo-mango" class="text-orange-600 font-bold hidden ml-1.5">✓</span>
+                </button>
+                <button type="button" onclick="setTheme('lady-focus')" data-skin="lady-focus" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-[2px] bg-pink-600 shrink-0"></span>
+                    <span class="truncate">Lady Focus</span>
+                  </span>
+                  <span id="check-lady-focus" class="text-pink-600 font-bold hidden ml-1.5">✓</span>
+                </button>
+              </div>
+            </div>
+            </div>
+          </details>
+
+
+          <!-- LOKALE DATEN ZURÜCKSETZEN: bewusst als letzter Bereich -->
+          <details class="settings-accordion settings-danger rounded-xl border border-rose-300 bg-rose-50/50 p-4">
+            <summary>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span data-i18n="resetLocalTitle">Lokale Daten löschen</span></p>
+              <p class="text-[11px] text-rose-600/80 mt-1" data-i18n="resetLocalDescription">Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.</p></div>
+              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="settings-accordion-content border-rose-200">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="showLocalResetConfirmation()" class="rounded-md border border-rose-400 bg-white hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition" data-i18n="resetLocalButton">Local Storage Data löschen</button>
+                <div id="local-reset-confirmation" class="hidden flex flex-wrap items-center gap-2" role="group" aria-live="polite">
+                  <span class="text-xs font-semibold text-rose-800" data-i18n="resetLocalConfirm">Bist du sicher, dass du alle lokalen Daten löschen möchtest?</span>
+                  <button type="button" onclick="confirmLocalDataReset()" class="rounded-md bg-rose-600 hover:bg-rose-700 px-3 py-2 text-xs font-bold text-white" data-i18n="yes">Ja</button>
+                  <button type="button" onclick="cancelLocalDataReset()" class="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" data-i18n="no">Nein</button>
+                </div>
+              </div>
+            </div>
+          </details>
+
+        </div>
+
+        <div id="backup-view" class="hidden flex-col min-h-full gap-4" aria-live="polite">
+          <div class="backup-view-heading">
+            <div class="flex items-center gap-3 min-w-0">
+              <svg class="w-9 h-9 shrink-0 text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
+              <div class="min-w-0"><p class="text-base font-bold text-slate-900" data-i18n="backupTitle">Datensicherung</p><p class="text-[11px] text-slate-500" data-i18n="backupSubtitle">Exportiere oder importiere deine Focus Manager Daten.</p></div>
+            </div>
+            <button type="button" onclick="closeBackupView()" class="backup-top-back">← <span data-i18n="back">Zurück</span></button>
+          </div>
+          <div class="inline-flex w-full rounded-lg border border-slate-200 bg-slate-100 p-1 gap-1" role="tablist">
+            <button id="backup-tab-export" type="button" onclick="switchBackupMode('export')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="export">Exportieren</button>
+            <button id="backup-tab-import" type="button" onclick="switchBackupMode('import')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="import">Importieren</button>
+          </div>
+          <section id="backup-export-panel" class="space-y-3">
+            <div class="rounded-lg border border-slate-200 p-3"><p class="text-xs font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p><p class="mt-1 text-[11px] text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p>
+              <button type="button" onclick="createBackupZip()" class="mt-3 rounded-md bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700" data-i18n="createExport">Export erstellen</button>
+            </div>
+            <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
+          </section>
+          <section id="backup-import-panel" class="hidden space-y-3">
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2"><p class="text-xs font-semibold" data-i18n="chooseZip">ZIP-Sicherung auswählen</p><div class="flex flex-wrap items-center gap-2"><label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">Datei auswählen</label><span id="backup-file-name" class="text-xs text-slate-500" data-i18n="noFileSelected">Keine Datei ausgewählt</span><input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)"></div><p class="text-[11px] text-slate-500" data-i18n="importHint">Die Datei wird zuerst geprüft. Deine bestehenden Daten werden erst nach deiner Bestätigung ersetzt.</p></div>
+            <div id="backup-import-preview" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
+            <div id="backup-import-feedback" class="hidden rounded-lg p-3 text-xs font-semibold"></div>
+          </section>
+          <div class="mt-auto pt-5 sticky bottom-0 bg-white/95 pb-1">
+            <button type="button" onclick="closeBackupView()" class="rounded-[4px] border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">← <span data-i18n="back">Zurück</span></button>
+          </div>
+        </div>
+
+        <!-- ==================== TAB 2: TEMPLATE VERWALTEN ==================== -->
+        <div id="settings-panel-templates" class="hidden space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <svg class="w-[18px] h-[18px] shrink-0 text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/><path d="M16 15.5 18.5 18"/></svg>
+              <div class="min-w-0">
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-700">Template-Verwaltung</p>
+                <p class="text-[11px] text-slate-500 mt-1">Erstelle ein neues Template oder bearbeite ein vorhandenes</p>
+              </div>
+            </div>
+
+            <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="group" aria-label="Template-Aktion wählen">
+              <button
+                id="btn-tpl-mode-create"
+                type="button"
+                onclick="switchTemplateManagerMode('create')"
+                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+              >
+                Template erstellen
+              </button>
+              <button
+                id="btn-tpl-mode-edit"
+                type="button"
+                onclick="switchTemplateManagerMode('edit')"
+                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
+              >
+                Template bearbeiten
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-3.5">
+            <div id="template-feedback-banner" class="hidden px-3 py-2 rounded-[4px] text-xs font-semibold"></div>
+
+            <!-- Modus "Template bearbeiten": Auswahl gespeicherter Templates -->
+            <div id="template-edit-selector-box" class="hidden bg-white border border-slate-300 rounded-[4px] p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="template-edit-select" class="text-xs font-bold text-slate-800">
+                  Gespeichertes Template auswählen:
+                </label>
+                <button
+                  id="btn-delete-selected-template"
+                  type="button"
+                  onclick="deleteCurrentEditingTemplate()"
+                  class="hidden px-2.5 py-1 rounded-[3px] text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 transition cursor-pointer"
+                >
+                  Template löschen
+                </button>
+              </div>
+              <select
+                id="template-edit-select"
+                onchange="handleLoadTemplateForEditing(this.value)"
+                class="w-full bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="">– Noch kein Template vorhanden –</option>
+              </select>
+            </div>
+
+            <!-- Template-Name -->
+            <div class="space-y-2">
+              <label for="template-name-input" class="block text-xs font-semibold text-slate-500">
+                Template-Name:
+              </label>
+              <input
+                id="template-name-input"
+                type="text"
+                oninput="updateTemplateDraftName(this.value)"
+                placeholder="z. B. Arbeits-Template, Wochenend-Template oder Lern-Template"
+                class="w-full bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
+              />
+            </div>
+
+            <!-- Umschalter: Kategorien und Karten sind gleichwertige, frei wechselbare Bereiche. -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-700">Template-Inhalt</span>
+                <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="tablist" aria-label="Template-Bereich wählen">
+                  <button id="btn-template-section-categories" type="button" role="tab" aria-selected="true" onclick="switchTemplateSection('categories')" class="px-3 py-1.5 rounded-[3px] text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer">Kategorien (<span id="template-categories-tab-count">3</span>)</button>
+                  <button id="btn-template-section-cards" type="button" role="tab" aria-selected="false" onclick="switchTemplateSection('cards')" class="px-3 py-1.5 rounded-[3px] text-[11px] font-semibold text-slate-600 transition cursor-pointer">Karten (<span id="template-cards-tab-count">0</span>)</button>
+                </div>
+              </div>
+              <div id="tpl-categories-panel" role="tabpanel" class="space-y-2.5">
+              <div id="tpl-categories-body" class="space-y-2.5">
+                <p class="text-[11px] text-slate-500">
+                  Vordefiniert sind <span class="font-semibold text-slate-700">Start</span>, <span class="font-semibold text-slate-700">Tagesablauf</span> und <span class="font-semibold text-slate-700">Ende</span>. Du kannst sie bearbeiten, löschen oder weitere Kategorien hinzufügen.
+                </p>
+
+                <div class="flex items-center gap-2">
+                  <input
+                    id="tpl-new-category-input"
+                    type="text"
+                    placeholder="Neue Kategorie hinzufügen (z. B. Planung, Fokus, Rückblick)..."
+                    onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addTemplateCategory(); }"
+                    class="flex-1 h-[38px] bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
+                  />
+                  <button
+                    type="button"
+                    onclick="addTemplateCategory()"
+                    class="h-[38px] min-h-[38px] px-3 rounded-[4px] text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0 inline-flex items-center justify-center"
+                  >
+                    + Kategorie
+                  </button>
+                </div>
+
+                <div id="tpl-categories-list" class="space-y-1.5"></div>
+              </div>
+              </div>
+              <div id="tpl-cards-panel" role="tabpanel" class="hidden space-y-2.5">
+              <div id="tpl-cards-body" class="space-y-3">
+                <p class="text-[11px] text-slate-500">
+                  Wähle im Dropdown eine Kategorie aus und erstelle direkt eine <span class="font-bold text-slate-700">Info-Karte</span> oder <span class="font-bold text-slate-700">To-Do-Karte</span>. Bestehende Karten kannst du per Stift bearbeiten oder über das Löschen-Symbol entfernen.
+                </p>
+                <div id="tpl-category-cards-container" class="space-y-2.5"></div>
+              </div>
+              </div>
+            </div>
+
+            <!-- Abschlussaktionen klar vom Formular trennen -->
+            <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onclick="resetTemplateDraftForm()"
+                class="px-3 py-2 rounded-[4px] text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition cursor-pointer"
+              >
+                Zurücksetzen
+              </button>
+              <button
+                type="button"
+                onclick="saveTemplateFromBuilder()"
+                class="px-4 py-2 rounded-[4px] text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer shadow-2xs"
+              >
+                Template speichern
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="settings-page-footer flex justify-end pt-3 mt-2 border-t border-slate-200 shrink-0">
+        <button type="button" onclick="closeSettingsModal()" class="settings-back-bottom inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-600 text-[10px] sm:text-xs font-semibold transition cursor-pointer">← <span>Zurück zum Tagesplan</span></button>
+      </div>
+    </div>
+  </section>
+
     <div id="swipe-stage">
 
       <!-- ANSICHT A: TAGESPLAN + NOTIZEN + FAZIT VOM TAG -->
@@ -1424,7 +2596,7 @@
         <!-- 1. Loser "My Quote"-Bereich oben -->
         <div id="quote-loose-header" class="px-1 mb-3.5">
           <div class="text-xs font-bold uppercase tracking-wider text-slate-500">
-            My Quote
+            my quote
           </div>
           <p id="active-quote-text" class="mt-0.5 text-xs sm:text-sm italic text-slate-700 font-medium leading-relaxed">
             „Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.“
@@ -1477,8 +2649,7 @@
           <div class="w-full border-t border-dashed border-slate-300"></div>
           <div class="focus-start-badge relative z-10 mx-3 px-2.5 py-1 rounded-full border flex items-center gap-1.5 shadow-2xs">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-              <path d="M3.5 18.5L9.5 12.5L13 15.5L20 6" />
-              <path d="M14.5 5.5H20.5V11.5" />
+              <path d="M4 17L8 12L10 17L19 4.5M14.8 5.4L19 4.5L18.5 9.2" />
             </svg>
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Fokus</span>
           </div>
@@ -1816,16 +2987,132 @@
       </div>
 
     </div>
-  </main>
+    <section id="guides-page" class="hidden settings-page w-full" aria-label="Meine Anleitungen">
+      <div class="settings-page-shell w-full flex flex-col">
+        <div class="settings-page-heading flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200 shrink-0">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="guides-heading-icon flex items-center justify-center shrink-0 text-slate-900" aria-hidden="true">
+              <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <circle cx="5" cy="6" r="1.15" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.15" fill="currentColor" stroke="none"/>
+                <path d="M10 6h9M10 12h9M10 18h9"/>
+              </svg>
+            </span>
+            <div class="min-w-0 flex flex-col">
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Meine Anleitungen</h2>
+              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practices …</span>
+            </div>
+          </div>
+          <button type="button" onclick="openTemplateSettingsFromGuides()" aria-label="Zurück zum Template" class="settings-back-top inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap">← <span>Zurück zum Template</span></button>
+        </div>
+
+        <div class="mt-3.5 flex items-center justify-end shrink-0" role="tablist" aria-label="Anleitungsbereich wählen">
+          <div class="guides-segmented-switch inline-flex items-stretch overflow-hidden rounded-[4px] border border-slate-300 bg-slate-100 p-0.5">
+            <button id="btn-guides-mine" type="button" role="tab" aria-selected="true" onclick="switchGuidesSection('mine')" class="guides-tab is-active inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer">
+              <span>Meine Anleitungen</span><span id="guides-mine-count" class="switch-count">0</span>
+            </button>
+            <button id="btn-guides-manage" type="button" role="tab" aria-selected="false" onclick="switchGuidesSection('manage')" class="guides-tab inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer">
+              <span>Anleitungen verwalten</span><span id="guides-manage-count" class="switch-count">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="guides-panel-mine" class="guides-content-panel flex-1 min-h-[150px] mt-4"></div>
+        <div id="guides-panel-manage" class="guides-content-panel hidden flex-1 min-h-[150px] mt-4"></div>
+
+        <div class="flex justify-end pt-4 mt-2 border-t border-slate-200">
+          <button type="button" onclick="closeGuidesView()" class="settings-back-bottom inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
+            <span>←</span><span>Zurück zum Tagesplan</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes-overview-modal" class="hidden settings-page w-full" aria-label="Meine Notizen">
+    <div class="settings-page-shell w-full flex flex-col">
+      <div class="settings-page-heading flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="notes-heading-icon flex items-center justify-center shrink-0 text-slate-900" aria-hidden="true">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+              <path d="M6.75 3.75h7.5L19 8.5v10.75A1.75 1.75 0 0 1 17.25 21h-10.5A1.75 1.75 0 0 1 5 19.25V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/>
+              <path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/>
+            </svg>
+          </span>
+          <div class="min-w-0 flex flex-col">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Meine Notizen</h2>
+            <span class="notes-page-subtitle text-xs font-medium text-slate-500 leading-tight">Wechsle zwischen allgemeinen Notizen und Tagesnotizen</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeNotesOverviewModal()" aria-label="Zurück zum Tagesplan" class="settings-back-top inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap">← <span>Zurück zum Tagesplan</span></button>
+      </div>
+
+      <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 pb-1 shrink-0">
+        <div id="modal-notes-switch" class="segmented-switch" role="tablist" aria-label="Notizbereich wählen">
+          <button
+            id="modal-tab-general"
+            type="button"
+            onclick="switchModalNotesCategory('general')"
+            class="text-xs cursor-pointer flex items-center gap-1.5"
+          >
+            <span>Allgemeine</span>
+            <span id="modal-general-count" class="switch-count">4</span>
+          </button>
+          <button
+            id="modal-tab-dated"
+            type="button"
+            onclick="switchModalNotesCategory('dated')"
+            class="text-xs cursor-pointer flex items-center gap-1.5"
+          >
+            <span>Tagesnotizen</span>
+            <span id="modal-dated-count" class="switch-count">0</span>
+          </button>
+        </div>
+
+        <div id="modal-date-filter-wrap" class="hidden flex items-center gap-1.5">
+          <label for="modal-date-filter" class="text-[11px] font-semibold text-slate-500">Datum:</label>
+          <select
+            id="modal-date-filter"
+            onchange="updateModalNotePlaceholder(); renderNotesOverviewModalList()"
+            class="bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
+          >
+            <option value="all">Alle Daten anzeigen</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-end gap-2 shrink-0">
+        <textarea
+          id="modal-note-input"
+          rows="2"
+          placeholder="Neue Notiz hinzufügen..."
+          onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); addNoteFromModal(); }"
+          class="flex-1 min-h-[54px] bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 resize-y leading-snug"
+        ></textarea>
+        <button
+          type="button"
+          onclick="addNoteFromModal()"
+          class="px-3.5 py-2 rounded-[4px] text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer shrink-0"
+        >
+          + Hinzufügen
+        </button>
+      </div>
+
+      <div id="modal-notes-list" class="mt-3 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden pr-1 space-y-0 overscroll-contain"></div>
+
+      <div class="flex justify-end pt-4 mt-2 border-t border-slate-200">
+        <button type="button" onclick="closeNotesOverviewModal()" class="settings-back-bottom inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
+          <span>←</span><span>Zurück zum Tagesplan</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+</main>
 
   <!-- ==================== 3. DEVELOPER-FOOTER ==================== -->
   <footer class="dev-footer w-full mt-auto">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] tracking-wide">
-      <div class="flex items-center gap-2">
-        <span class="w-1.5 h-1.5 rounded-[1px] bg-indigo-400/80"></span>
-        <span>&copy; 2026 My Focus Manager &middot; Developed by Dev</span>
-      </div>
-      <span class="text-[10px] opacity-75 font-mono">Personal Focus Planner</span>
+      <span>&copy; 2026 My Focus Manager &middot; Developed by SuperfreshDev</span>
+      <span class="text-[10px] opacity-75 font-mono">Personal Focus Manager</span>
     </div>
   </footer>
 
@@ -2088,509 +3375,14 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL 1: EINSTELLUNGEN (ALLGEMEINES, TEMPLATE VERWALTEN, MY QUOTE, THEMES) ==================== -->
-  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white text-slate-900 border border-slate-300 rounded-[4px] max-w-2xl w-full p-5 shadow-2xl my-auto max-h-[92vh] flex flex-col">
-      <div class="flex items-center justify-between pb-3.5 border-b border-slate-200 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-[4px] bg-slate-100 border border-slate-300 text-slate-800 flex items-center justify-center">
-            <svg class="w-[19px] h-[19px] block text-slate-800" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.88 2h-3.76a.49.49 0 0 0-.49.41L9.27 4.95c-.59.23-1.14.55-1.63.95l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.3 6.3 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.37.3.61.22l2.39-.96c.49.4 1.04.72 1.63.95l.36 2.54c.04.24.24.41.49.41h3.76c.25 0 .45-.17.49-.41l.36-2.54c.59-.23 1.14-.55 1.63-.95l2.39.96c.24.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" clip-rule="evenodd"/></svg>
-          </span>
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Einstellungen</h2>
-            <p class="text-xs text-slate-500">Allgemeines, Template verwalten, My Quote &amp; Themes</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeSettingsModal()" aria-label="Einstellungen schließen" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition">✕</button>
-      </div>
 
-      <!-- Switch in Einstellungen: Allgemeines | Template verwalten -->
-      <div id="settings-navigation-row" class="pt-3 pb-2.5 border-b border-slate-200 shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div class="inline-flex h-[34px] items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="tablist" aria-label="Einstellungsbereich wählen">
-          <button
-            id="btn-settings-section-general"
-            type="button"
-            role="tab"
-            aria-selected="true"
-            onclick="switchSettingsTopSection('general')"
-            class="h-[28px] px-3 rounded-[3px] text-xs font-bold transition cursor-pointer"
-          >
-            Allgemeines
-          </button>
-          <button
-            id="btn-settings-section-templates"
-            type="button"
-            role="tab"
-            aria-selected="false"
-            onclick="switchSettingsTopSection('templates')"
-            class="h-[28px] px-3 rounded-[3px] text-xs font-bold transition cursor-pointer"
-          >
-            Template verwalten
-          </button>
-        </div>
-        <select id="settings-language-select" aria-label="Sprache wählen" onchange="setAppLanguage(this.value)" class="h-[34px] min-w-[142px] rounded-[4px] border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer">
-          <option value="de">🇩🇪 Deutsch</option>
-          <option value="en">🇬🇧 English</option>
-        </select>
-      </div>
-
-      <div class="overflow-y-auto pr-1 py-4 space-y-5 flex-1" id="settings-scroll-area">
-
-        <!-- ==================== TAB 1: ALLGEMEINES ==================== -->
-        <div id="settings-panel-general" class="space-y-5">
-
-          <!-- DATENSICHERUNG -->
-          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <summary>
-              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten importieren / exportieren</span></p>
-              <p class="text-[11px] text-slate-500 mt-1">Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.</p></div>
-              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </summary>
-            <div class="settings-accordion-content"><button type="button" onclick="openBackupView()" class="w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 transition">
-              <span>Gehe zu</span><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </button></div>
-          </details>
-
-          <!-- Template auswählen -->
-          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <summary>
-              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg><span>Template auswählen</span></p><p class="text-[11px] text-slate-500 mt-1">Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template</p></div>
-              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </summary>
-            <div class="settings-accordion-content">
-              <select id="general-use-template-select" aria-label="Template auswählen" onchange="handleSelectActiveTemplate(this.value)" class="select-clean w-full border border-slate-300 rounded-[4px] py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"><option value="">Kein Template verwenden</option></select>
-              <div class="mt-3 space-y-2"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span><span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span></div><div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div></div>
-            </div>
-          </details>
-
-          <!-- MY QUOTE -->
-          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <summary class="flex items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 5C4.9 5 3.5 6.7 3.5 9.1c0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C11 6.9 9.6 5 7.2 5Zm10 0c-2.3 0-3.7 1.7-3.7 4.1 0 2.2 1.2 3.6 3.3 3.6.5 0 .9-.1 1.2-.2-.3 2-1.5 3.6-3.5 4.7l1.1 1.8c3.7-1.8 5.4-4.8 5.4-8.8C21 6.9 19.6 5 17.2 5Z"/></svg><span>My Quote · Zitat auswählen</span></p>
-                <p class="text-[11px] text-slate-500">Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu</p>
-              </div>
-              <div class="flex items-center gap-3 shrink-0">
-              <button
-                id="btn-quote-toggle"
-                type="button"
-                role="switch"
-                aria-checked="true"
-                onclick="event.stopPropagation(); toggleQuoteVisibility()"
-                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-indigo-600 transition-colors duration-200 focus:outline-none"
-                title="My Quote oben ein- oder ausblenden"
-              >
-                <span
-                  id="quote-toggle-knob"
-                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 translate-x-5"
-                ></span>
-              </button>
-              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </div>
-            </summary>
-            <div class="settings-accordion-content">
-            <div id="settings-quotes-list" class="space-y-2 max-h-52 overflow-y-auto pr-0.5 mb-3"></div>
-
-            <div class="mb-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Ausrichtung</span>
-              <div id="quote-align-group" class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="group" aria-label="My Quote Ausrichtung wählen">
-                <button
-                  id="btn-quote-align-left"
-                  type="button"
-                  onclick="setQuoteAlignment('left')"
-                  class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
-                >
-                  Linksbündig
-                </button>
-                <button
-                  id="btn-quote-align-center"
-                  type="button"
-                  onclick="setQuoteAlignment('center')"
-                  class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
-                >
-                  Mittig
-                </button>
-                <button
-                  id="btn-quote-align-right"
-                  type="button"
-                  onclick="setQuoteAlignment('right')"
-                  class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
-                >
-                  Rechtsbündig
-                </button>
-              </div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                id="new-quote-input"
-                type="text"
-                placeholder="Neues Zitat eingeben..."
-                onkeydown="if(event.key === 'Enter') addCustomQuote()"
-                class="flex-1 bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
-              />
-              <button
-                type="button"
-                onclick="addCustomQuote()"
-                class="px-3.5 py-2 rounded-[4px] text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0"
-              >
-                + Hinzufügen
-              </button>
-            </div>
-            </div>
-          </details>
-
-
-          <!-- AKZENT-SKIN -->
-          <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-            <summary><div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.2a2 2 0 0 0 1.5-3.3 1.7 1.7 0 0 1 1.3-2.8H18a3 3 0 0 0 3-3c0-5-4-8.9-9-8.9Z"/><path d="M7.5 10h.01M10.5 6.8h.01M15 7.5h.01M17.5 11h.01"/></svg><span>Akzent-Skin wählen</span></p></div><svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="settings-accordion-content">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start settings-skin-columns">
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between pb-1.5 mb-1">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Clean Looks</span>
-                </div>
-                <button type="button" onclick="setTheme('indigo-pro')" data-skin="indigo-pro" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
-                  <span class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-[2px] bg-indigo-600 shrink-0"></span>
-                    <span class="truncate">Indigo</span>
-                  </span>
-                  <span id="check-indigo-pro" class="text-indigo-600 font-bold ml-1.5">✓</span>
-                </button>
-                <button type="button" onclick="setTheme('emerald-focus')" data-skin="emerald-focus" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
-                  <span class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-[2px] shrink-0" style="background:#166534"></span>
-                    <span class="truncate">Forest Focus</span>
-                  </span>
-                  <span id="check-emerald-focus" class="text-emerald-600 font-bold hidden ml-1.5">✓</span>
-                </button>
-                <button type="button" onclick="setTheme('graphite-mono')" data-skin="graphite-mono" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
-                  <span class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-[2px] shrink-0" style="background:#52525b"></span>
-                    <span class="truncate">Graphite Minimal</span>
-                  </span>
-                  <span id="check-graphite-mono" class="text-zinc-800 font-bold hidden ml-1.5">✓</span>
-                </button>
-              </div>
-
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between pb-1.5 mb-1">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Creative Looks</span>
-                </div>
-                <button type="button" onclick="setTheme('ocean-ocean-drive')" data-skin="ocean-ocean-drive" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
-                  <span class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-[2px] bg-cyan-400 shrink-0"></span>
-                    <span class="truncate">Ocean Drive</span>
-                  </span>
-                  <span id="check-ocean-ocean-drive" class="text-cyan-600 font-bold hidden ml-1.5">✓</span>
-                </button>
-                <button type="button" onclick="setTheme('oranjo-mango')" data-skin="oranjo-mango" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
-                  <span class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-[2px] bg-orange-600 shrink-0"></span>
-                    <span class="truncate">Orange Mango</span>
-                  </span>
-                  <span id="check-oranjo-mango" class="text-orange-600 font-bold hidden ml-1.5">✓</span>
-                </button>
-                <button type="button" onclick="setTheme('lady-focus')" data-skin="lady-focus" class="skin-choice w-full flex items-center justify-between px-2.5 py-2 rounded-[4px] bg-white hover:bg-slate-50 border border-slate-200 text-xs font-medium cursor-pointer transition">
-                  <span class="flex items-center gap-2 min-w-0">
-                    <span class="w-2.5 h-2.5 rounded-[2px] bg-pink-600 shrink-0"></span>
-                    <span class="truncate">Lady Focus</span>
-                  </span>
-                  <span id="check-lady-focus" class="text-pink-600 font-bold hidden ml-1.5">✓</span>
-                </button>
-              </div>
-            </div>
-            </div>
-          </details>
-
-
-          <!-- LOKALE DATEN ZURÜCKSETZEN: bewusst als letzter Bereich -->
-          <details class="settings-accordion settings-danger rounded-xl border border-rose-300 bg-rose-50/50 p-4">
-            <summary>
-              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-rose-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span data-i18n="resetLocalTitle">Lokale Daten löschen</span></p>
-              <p class="text-[11px] text-rose-600/80 mt-1" data-i18n="resetLocalDescription">Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.</p></div>
-              <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </summary>
-            <div class="settings-accordion-content border-rose-200">
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="showLocalResetConfirmation()" class="rounded-md border border-rose-400 bg-white hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition" data-i18n="resetLocalButton">Local Storage Data löschen</button>
-                <div id="local-reset-confirmation" class="hidden flex flex-wrap items-center gap-2" role="group" aria-live="polite">
-                  <span class="text-xs font-semibold text-rose-800" data-i18n="resetLocalConfirm">Bist du sicher, dass du alle lokalen Daten löschen möchtest?</span>
-                  <button type="button" onclick="confirmLocalDataReset()" class="rounded-md bg-rose-600 hover:bg-rose-700 px-3 py-2 text-xs font-bold text-white" data-i18n="yes">Ja</button>
-                  <button type="button" onclick="cancelLocalDataReset()" class="rounded-md border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700" data-i18n="no">Nein</button>
-                </div>
-              </div>
-            </div>
-          </details>
-
-        </div>
-
-        <div id="backup-view" class="hidden flex-col min-h-full gap-4" aria-live="polite">
-          <div class="backup-view-heading">
-            <div class="flex items-center gap-3 min-w-0">
-              <svg class="w-9 h-9 shrink-0 text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
-              <div class="min-w-0"><p class="text-base font-bold text-slate-900" data-i18n="backupTitle">Datensicherung</p><p class="text-[11px] text-slate-500" data-i18n="backupSubtitle">Exportiere oder importiere deine Focus Manager Daten.</p></div>
-            </div>
-            <button type="button" onclick="closeBackupView()" class="backup-top-back">← <span data-i18n="back">Zurück</span></button>
-          </div>
-          <div class="inline-flex w-full rounded-lg border border-slate-200 bg-slate-100 p-1 gap-1" role="tablist">
-            <button id="backup-tab-export" type="button" onclick="switchBackupMode('export')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="export">Exportieren</button>
-            <button id="backup-tab-import" type="button" onclick="switchBackupMode('import')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="import">Importieren</button>
-          </div>
-          <section id="backup-export-panel" class="space-y-3">
-            <div class="rounded-lg border border-slate-200 p-3"><p class="text-xs font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p><p class="mt-1 text-[11px] text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p>
-              <button type="button" onclick="createBackupZip()" class="mt-3 rounded-md bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700" data-i18n="createExport">Export erstellen</button>
-            </div>
-            <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
-          </section>
-          <section id="backup-import-panel" class="hidden space-y-3">
-            <div class="rounded-lg border border-slate-200 p-3 space-y-2"><p class="text-xs font-semibold" data-i18n="chooseZip">ZIP-Sicherung auswählen</p><div class="flex flex-wrap items-center gap-2"><label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">Datei auswählen</label><span id="backup-file-name" class="text-xs text-slate-500" data-i18n="noFileSelected">Keine Datei ausgewählt</span><input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)"></div><p class="text-[11px] text-slate-500" data-i18n="importHint">Die Datei wird zuerst geprüft. Deine bestehenden Daten werden erst nach deiner Bestätigung ersetzt.</p></div>
-            <div id="backup-import-preview" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
-            <div id="backup-import-feedback" class="hidden rounded-lg p-3 text-xs font-semibold"></div>
-          </section>
-          <div class="mt-auto pt-5 sticky bottom-0 bg-white/95 pb-1">
-            <button type="button" onclick="closeBackupView()" class="rounded-[4px] border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">← <span data-i18n="back">Zurück</span></button>
-          </div>
-        </div>
-
-        <!-- ==================== TAB 2: TEMPLATE VERWALTEN ==================== -->
-        <div id="settings-panel-templates" class="hidden space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-700">Template-Verwaltung</p>
-              <p class="text-[11px] text-slate-500">Erstelle ein neues Template oder bearbeite ein vorhandenes</p>
-            </div>
-
-            <div class="inline-flex items-center bg-slate-100 border border-slate-300 rounded-[4px] p-0.5 gap-0.5" role="group" aria-label="Template-Aktion wählen">
-              <button
-                id="btn-tpl-mode-create"
-                type="button"
-                onclick="switchTemplateManagerMode('create')"
-                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
-              >
-                Template erstellen
-              </button>
-              <button
-                id="btn-tpl-mode-edit"
-                type="button"
-                onclick="switchTemplateManagerMode('edit')"
-                class="px-2.5 py-1 rounded-[3px] text-[11px] font-bold transition cursor-pointer"
-              >
-                Template bearbeiten
-              </button>
-            </div>
-          </div>
-
-          <div class="space-y-3.5">
-            <div id="template-feedback-banner" class="hidden px-3 py-2 rounded-[4px] text-xs font-semibold"></div>
-
-            <!-- Modus "Template bearbeiten": Auswahl gespeicherter Templates -->
-            <div id="template-edit-selector-box" class="hidden bg-white border border-slate-300 rounded-[4px] p-3 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <label for="template-edit-select" class="text-xs font-bold text-slate-800">
-                  Gespeichertes Template auswählen:
-                </label>
-                <button
-                  id="btn-delete-selected-template"
-                  type="button"
-                  onclick="deleteCurrentEditingTemplate()"
-                  class="hidden px-2.5 py-1 rounded-[3px] text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 transition cursor-pointer"
-                >
-                  Template löschen
-                </button>
-              </div>
-              <select
-                id="template-edit-select"
-                onchange="handleLoadTemplateForEditing(this.value)"
-                class="w-full bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"
-              >
-                <option value="">– Noch kein Template vorhanden –</option>
-              </select>
-            </div>
-
-            <!-- Template-Name -->
-            <div class="space-y-2">
-              <label for="template-name-input" class="block text-xs font-semibold text-slate-500">
-                Template-Name:
-              </label>
-              <input
-                id="template-name-input"
-                type="text"
-                oninput="updateTemplateDraftName(this.value)"
-                placeholder="z. B. Kategorie-Template oder Affen-Template"
-                class="w-full bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
-              />
-            </div>
-
-            <!-- Schritt 1 von 2 (aufklappbar): Kategorien hinzufügen / verwalten -->
-            <div class="space-y-2.5">
-              <div role="button" tabindex="0" onclick="toggleTemplateSection('categories')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTemplateSection('categories');}" class="w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-[4px] px-3 py-3 flex items-center justify-between gap-2 cursor-pointer select-none transition">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-[11px] font-semibold text-slate-500 tabular-nums shrink-0">1/2</span>
-                  <span class="text-xs font-bold text-slate-800 truncate">Kategorien</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span id="template-categories-count-badge" class="text-[11px] font-medium text-slate-500 tabular-nums">3</span>
-                  <span aria-hidden="true" class="h-4 border-l border-slate-300 mx-1"></span>
-                  <svg id="tpl-categories-toggle-icon" class="w-4 h-4 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </div>
-              </div>
-              <div id="tpl-categories-body" class="px-0 pb-3 pt-2 space-y-2.5">
-                <p class="text-[11px] text-slate-500">
-                  Vordefiniert sind <span class="font-semibold text-slate-700">Start</span>, <span class="font-semibold text-slate-700">Tagesablauf</span> und <span class="font-semibold text-slate-700">Ende</span>. Du kannst sie bearbeiten, löschen oder weitere Kategorien hinzufügen.
-                </p>
-
-                <div class="flex items-center gap-2">
-                  <input
-                    id="tpl-new-category-input"
-                    type="text"
-                    placeholder="Neue Kategorie hinzufügen (z. B. Kategorie 1, Deep Focus)..."
-                    onkeydown="if(event.key === 'Enter'){ event.preventDefault(); addTemplateCategory(); }"
-                    class="flex-1 bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500"
-                  />
-                  <button
-                    type="button"
-                    onclick="addTemplateCategory()"
-                    class="px-3 py-1.5 rounded-[4px] text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shrink-0"
-                  >
-                    + Kategorie
-                  </button>
-                </div>
-
-                <div id="tpl-categories-list" class="space-y-1.5"></div>
-              </div>
-            </div>
-
-            <!-- Schritt 2 von 2 (aufklappbar): Info-Karten oder To-Do-Karten zu Kategorien hinzufügen -->
-            <div>
-              <div id="tpl-cards-toggle" role="button" tabindex="0" aria-expanded="true" onclick="toggleTemplateSection('cards')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleTemplateSection('cards');}" class="template-section-toggle w-full bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-[4px] px-3 py-3 flex items-center justify-between gap-2 cursor-pointer select-none transition">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="template-section-step text-[11px] font-semibold text-slate-500 tabular-nums shrink-0">2/2</span>
-                  <span class="template-section-title text-xs font-bold text-slate-800 truncate">Karten</span>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span id="template-cards-count-badge" class="text-[11px] font-medium text-slate-500 tabular-nums">0</span>
-                  <span aria-hidden="true" class="h-4 border-l border-slate-300 mx-1"></span>
-                  <svg id="tpl-cards-toggle-icon" class="w-4 h-4 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </div>
-              </div>
-              <div id="tpl-cards-body" class="px-0 pb-3 pt-2 space-y-3">
-                <p class="text-[11px] text-slate-500">
-                  Wähle im Dropdown eine Kategorie aus und erstelle direkt eine <span class="font-bold text-slate-700">Info-Karte</span> oder <span class="font-bold text-slate-700">To-Do-Karte</span>. Bestehende Karten kannst du per Stift bearbeiten oder über das Löschen-Symbol entfernen.
-                </p>
-                <div id="tpl-category-cards-container" class="space-y-2.5"></div>
-              </div>
-            </div>
-
-            <!-- Abschlussaktionen klar vom Formular trennen -->
-            <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onclick="resetTemplateDraftForm()"
-                class="px-3 py-2 rounded-[4px] text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition cursor-pointer"
-              >
-                Zurücksetzen
-              </button>
-              <button
-                type="button"
-                onclick="saveTemplateFromBuilder()"
-                class="px-4 py-2 rounded-[4px] text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer shadow-2xs"
-              >
-                Template speichern
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== MODAL 2: NOTIZ-ÜBERSICHT ==================== -->
-  <div id="notes-overview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6">
-    <div class="bg-white text-slate-900 border border-slate-300 rounded-[4px] max-w-2xl w-full p-5 shadow-2xl my-auto max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-200 shrink-0">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-[4px] bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
-            </svg>
-          </span>
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Notiz-Übersicht</h2>
-            <p class="text-xs text-slate-500">Wechsle zwischen allgemeinen Notizen und speziellen Daten</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onclick="closeNotesOverviewModal()"
-          aria-label="Notiz-Übersicht schließen"
-          class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer"
-        >
-          ✕
-        </button>
-      </div>
-
-      <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 shrink-0">
-        <div id="modal-notes-switch" class="segmented-switch" role="tablist" aria-label="Notizkategorie wählen">
-          <button
-            id="modal-tab-general"
-            type="button"
-            onclick="switchModalNotesCategory('general')"
-            class="text-xs cursor-pointer flex items-center gap-1.5"
-          >
-            <span>Allgemeines</span>
-            <span id="modal-general-count" class="switch-count">4</span>
-          </button>
-          <button
-            id="modal-tab-dated"
-            type="button"
-            onclick="switchModalNotesCategory('dated')"
-            class="text-xs cursor-pointer flex items-center gap-1.5"
-          >
-            <span>Spezielle Daten</span>
-            <span id="modal-dated-count" class="switch-count">0</span>
-          </button>
-        </div>
-
-        <div id="modal-date-filter-wrap" class="hidden flex items-center gap-1.5">
-          <label for="modal-date-filter" class="text-[11px] font-semibold text-slate-500">Datum:</label>
-          <select
-            id="modal-date-filter"
-            onchange="updateModalNotePlaceholder(); renderNotesOverviewModalList()"
-            class="bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
-          >
-            <option value="all">Alle Daten anzeigen</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-end gap-2 shrink-0">
-        <textarea
-          id="modal-note-input"
-          rows="2"
-          placeholder="Neue Notiz hinzufügen..."
-          onkeydown="if((event.ctrlKey || event.metaKey) && event.key === 'Enter'){ event.preventDefault(); addNoteFromModal(); }"
-          class="flex-1 min-h-[54px] bg-slate-50 border border-slate-300 rounded-[4px] px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-indigo-500 resize-y leading-snug"
-        ></textarea>
-        <button
-          type="button"
-          onclick="addNoteFromModal()"
-          class="px-3.5 py-2 rounded-[4px] text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer shrink-0"
-        >
-          + Hinzufügen
-        </button>
-      </div>
-
-      <div id="modal-notes-list" class="mt-3 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden pr-1 space-y-0 overscroll-contain"></div>
-    </div>
-  </div>
 
   <!-- ==================== MODAL 3: 'LOCKED IN' FOKUS-POP-UP ==================== -->
   <div id="locked-in-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white text-slate-900 border border-slate-300 rounded-[4px] max-w-md w-full p-5 shadow-2xl relative max-h-[92vh] overflow-y-auto">
       <div id="locked-in-modal-header" class="flex items-center justify-between gap-3 pb-1">
         <div id="locked-in-modal-heading" class="flex items-center gap-2 min-w-0 text-xs font-bold text-slate-900">
-          <svg class="w-[34px] h-[34px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg>
+          <svg class="w-[34px] h-[34px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg>
           <span class="flex flex-col items-start min-w-0 leading-tight"><span>Locked In Modus</span><span id="locked-in-header-timer" class="hidden tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-1">00:25:00</span></span>
         </div>
         <button id="locked-in-header-action" type="button" onclick="handleLockedInHeaderAction()" title="Fokus-Session abbrechen" aria-label="Fokus-Session abbrechen" class="shrink-0 min-w-8 h-8 px-2 inline-flex items-center justify-center border border-slate-300 bg-white text-slate-600 hover:text-indigo-700 hover:bg-slate-50 hover:border-slate-400 rounded-[4px] text-sm font-semibold cursor-pointer">✕</button>
@@ -2599,16 +3391,18 @@
 
       <div id="locked-in-main-view" class="locked-in-panel-enter">
         <div class="mt-1 mb-2 index-subbox py-2 px-3 text-center">
-          <div id="focus-timer-display" class="tabular-nums-timer text-xl font-bold tracking-wider font-mono text-slate-900">00:25:00</div>
-          <div id="focus-timer-units" class="text-[9px] font-semibold uppercase tracking-widest text-slate-400 mt-0.5">Stunde : Minute : Sekunde</div>
+          <div class="focus-timer-status-row">
+            <div id="focus-timer-display" class="tabular-nums-timer text-2xl font-bold tracking-wider font-mono text-slate-900">00:25:00</div>
+            <span id="focus-overtime-badge" class="focus-overtime-badge hidden" role="status" aria-live="polite">ÜBERZOGEN</span>
+          </div>
           <div class="flex items-center justify-center gap-2 mt-2">
             <button id="btn-timer-toggle" type="button" onclick="toggleFocusTimer()" class="px-3.5 py-1.5 rounded-[4px] text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">▶ Fokus starten</button>
             <button type="button" onclick="resetFocusTimer()" class="px-3.5 py-1.5 rounded-[4px] text-xs font-semibold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 transition cursor-pointer">Reset</button>
           </div>
         </div>
         <div class="mt-5 mb-4 px-1">
-          <p id="locked-in-task-meta" class="text-[10px] font-medium text-slate-400 leading-snug">Samstag, 05.12. · Morgenroutine</p>
-          <h3 id="locked-in-task-title" title="Aufgabe" class="focus-task-clamp text-base font-bold mt-0.5 text-slate-900 leading-snug">Side Project – eigene Ideen skizzieren</h3>
+          <p id="locked-in-task-meta" class="text-[9px] font-medium text-slate-400 leading-snug">Samstag, 05.12. · Morgenroutine</p>
+          <h3 id="locked-in-task-title" title="Aufgabe" class="focus-task-clamp text-sm font-bold mt-0.5 text-slate-900 leading-snug">Side Project – eigene Ideen skizzieren</h3>
         </div>
 
 
@@ -2619,7 +3413,7 @@
 
         <div class="mt-4 flex items-center justify-between gap-2">
           <div id="locked-in-complete-control" class="flex-1">
-            <button type="button" onclick="completeLockedInTask()" class="w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">✓ Aufgabe abschließen</button>
+            <button type="button" onclick="completeLockedInTask()" class="locked-in-complete-button w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold text-white transition cursor-pointer">✓ Aufgabe abschließen</button>
           </div>
           <button id="btn-locked-in-minimize" type="button" onclick="minimizeLockedInModal()" title="Fokus-Fenster minimieren" class="py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 transition cursor-pointer">Minimieren</button>
         </div>
@@ -3423,6 +4217,7 @@
       editingTemplateId: '',
       isCategoriesOpen: true,
       isCardsOpen: true,
+      activeTemplateSection: 'categories',
       editingCategoryIndex: null,
       activeCategoryTabIndex: 0,
       draft: createInitialTemplateDraft()
@@ -3438,6 +4233,13 @@
       const panelTemplates = document.getElementById('settings-panel-templates');
 
       const isTemplates = targetTab === 'templates';
+      const subtitle = document.getElementById('settings-page-subtitle');
+      const quoteAccordion = document.getElementById('settings-quote-accordion');
+      if (subtitle) {
+        const subsectionDe = isTemplates ? 'Template verwalten' : (quoteAccordion && quoteAccordion.open ? 'My Quotes and Themes' : 'Allgemeines');
+        const subsectionEn = isTemplates ? 'Manage Templates' : (quoteAccordion && quoteAccordion.open ? 'My Quotes and Themes' : 'General');
+        subtitle.textContent = appLanguage === 'en' ? subsectionEn : subsectionDe;
+      }
 
       if (btnGeneral) {
         btnGeneral.className = !isTemplates
@@ -4044,34 +4846,32 @@
       templateUiState.draft.name = val;
     }
 
-    function toggleTemplateSection(sectionKey) {
-      if (sectionKey === 'categories') {
-        templateUiState.isCategoriesOpen = !templateUiState.isCategoriesOpen;
-      } else if (sectionKey === 'cards') {
-        templateUiState.isCardsOpen = !templateUiState.isCardsOpen;
-      }
+    function switchTemplateSection(sectionKey) {
+      templateUiState.activeTemplateSection = sectionKey === 'cards' ? 'cards' : 'categories';
       syncTemplateSectionPanels();
     }
 
     function syncTemplateSectionPanels() {
-      const catBody = document.getElementById('tpl-categories-body');
-      const catIcon = document.getElementById('tpl-categories-toggle-icon');
-      if (catBody && catIcon) {
-        catBody.classList.toggle('hidden', !templateUiState.isCategoriesOpen);
-        catIcon.style.transform = templateUiState.isCategoriesOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      const showCategories = templateUiState.activeTemplateSection !== 'cards';
+      const catPanel = document.getElementById('tpl-categories-panel');
+      const cardsPanel = document.getElementById('tpl-cards-panel');
+      const catButton = document.getElementById('btn-template-section-categories');
+      const cardsButton = document.getElementById('btn-template-section-cards');
+      if (catPanel) catPanel.classList.toggle('hidden', !showCategories);
+      if (cardsPanel) cardsPanel.classList.toggle('hidden', showCategories);
+      if (catButton) {
+        catButton.className = showCategories
+          ? 'px-3 py-1.5 rounded-[3px] text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-[3px] text-[11px] font-semibold text-slate-600 transition cursor-pointer';
+        catButton.setAttribute('aria-selected', String(showCategories));
       }
-
-      const cardsBody = document.getElementById('tpl-cards-body');
-      const cardsIcon = document.getElementById('tpl-cards-toggle-icon');
-      const cardsToggle = document.getElementById('tpl-cards-toggle');
-      if (cardsBody && cardsIcon) {
-        cardsBody.classList.toggle('hidden', !templateUiState.isCardsOpen);
-        cardsIcon.style.transform = templateUiState.isCardsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      if (cardsButton) {
+        cardsButton.className = !showCategories
+          ? 'px-3 py-1.5 rounded-[3px] text-[11px] font-bold bg-indigo-600 text-white shadow-2xs transition cursor-pointer'
+          : 'px-3 py-1.5 rounded-[3px] text-[11px] font-semibold text-slate-600 transition cursor-pointer';
+        cardsButton.setAttribute('aria-selected', String(!showCategories));
       }
-      if (cardsToggle) {
-        cardsToggle.classList.toggle('is-open', templateUiState.isCardsOpen);
-        cardsToggle.setAttribute('aria-expanded', String(templateUiState.isCardsOpen));
-      }
+      updateTemplateBadges();
     }
 
     function addTemplateCategory() {
@@ -4356,14 +5156,16 @@
       const cardsBadge = document.getElementById('template-cards-count-badge');
       const cats = templateUiState.draft.categories || [];
       if (catBadge) catBadge.textContent = String(cats.length);
+      const catTabCount = document.getElementById('template-categories-tab-count');
+      if (catTabCount) catTabCount.textContent = String(cats.length);
 
       const totalCards = cats.reduce(
         (sum, c) => sum + ((templateUiState.draft.cardsByCategory[c] || []).length),
         0
       );
-      if (cardsBadge) {
-        cardsBadge.textContent = String(totalCards);
-      }
+      if (cardsBadge) cardsBadge.textContent = String(totalCards);
+      const cardsTabCount = document.getElementById('template-cards-tab-count');
+      if (cardsTabCount) cardsTabCount.textContent = String(totalCards);
     }
 
     function syncTemplateBuilderUi() {
@@ -4543,6 +5345,8 @@
 
     let activeLockedTask = null;
     let timerSeconds = DEFAULT_LOCKED_IN_SECONDS;
+    let overtimeSeconds = 0;
+    let overtimeStartedAt = null;
     let timerInterval = null;
     let isTimerRunning = false;
     let hasTimerStarted = false;
@@ -4652,7 +5456,70 @@
       renderCalendarQuarterView(appState.calendarViewYear);
       persistFullState();
       translateStaticUi();
+      restoreFocusSessionAfterLanguageChange();
     };
+
+    function restoreFocusSessionAfterLanguageChange() {
+      const storageKey = 'my_focus_manager_language_session_v1';
+      let saved = null;
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return;
+        saved = JSON.parse(raw);
+        localStorage.removeItem(storageKey);
+      } catch (e) {
+        try { localStorage.removeItem(storageKey); } catch (_) {}
+        return;
+      }
+      if (!saved || !saved.activeLockedTask) return;
+
+      const session = saved.activeLockedTask;
+      const week = appState.weeksStore && appState.weeksStore[session.weekId];
+      const day = week && week.days && week.days[session.dayKey];
+      const block = day && Array.isArray(day.blocks) && day.blocks.find((item) => item.id === session.blockId);
+      const task = block && Array.isArray(block.tasks) && block.tasks.find((item) => item.id === session.taskId);
+      if (!week || !day || !task) return;
+
+      // Restore the exact task context before reopening the focus interface.
+      appState.activeWeekId = session.weekId;
+      appState.selectedDayId = session.dayKey;
+      openLockedInModal(session.blockId, session.taskId);
+
+      timerSeconds = Math.max(0, Number(saved.timerSeconds) || 0);
+      overtimeStartedAt = Number.isFinite(saved.overtimeStartedAt) ? saved.overtimeStartedAt : null;
+      overtimeSeconds = overtimeStartedAt !== null
+        ? Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000))
+        : 0;
+      hasTimerStarted = !!saved.hasTimerStarted;
+      isTimerRunning = !!saved.isTimerRunning && timerSeconds > 0;
+      isLockedInMinimized = false;
+      syncLockedInModalUi();
+
+      // Keep the countdown / overtime clock alive across the language reload.
+      clearInterval(timerInterval);
+      if (isTimerRunning || (hasTimerStarted && overtimeStartedAt !== null)) {
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0 && isTimerRunning) {
+            timerSeconds--;
+            if (timerSeconds === 0) {
+              isTimerRunning = false;
+              overtimeStartedAt = Date.now();
+              overtimeSeconds = 0;
+            }
+          } else if (hasTimerStarted && overtimeStartedAt !== null) {
+            overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+          }
+          syncLockedInModalUi();
+        }, 1000);
+      }
+
+      if (saved.isLockedInMinimized) {
+        minimizeLockedInModal(true);
+      }
+    }
 
     function persistFullState() {
       try {
@@ -4880,8 +5747,12 @@
     }
 
     function openSettingsModal() {
+      const notesView = document.getElementById('notes-overview-modal');
+      const guidesView = document.getElementById('guides-page');
+      if (notesView && !notesView.classList.contains('hidden')) closeNotesOverviewModal();
+      if (guidesView && !guidesView.classList.contains('hidden')) { guidesView.classList.add('hidden'); document.body.classList.remove('guides-open'); const gb=document.getElementById('btn-header-guides'); if(gb){gb.classList.remove('is-guides-active');gb.setAttribute('aria-pressed','false');} }
+      templateUiState.activeTemplateSection = 'categories';
       translateStaticUi();
-      document.getElementById('popover-bell').classList.add('hidden');
       renderGeneralTemplateControls();
       syncTemplateEditButtonAvailability();
       populateTemplateEditDropdown();
@@ -4889,13 +5760,36 @@
       switchSettingsTopSection(templateUiState.activeTopTab || 'general');
       renderQuotesSettingsList();
       renderQuoteBanner();
-      document.getElementById('settings-modal').classList.remove('hidden');
+      document.body.classList.add('settings-open');
+      const settingsView = document.getElementById('settings-modal');
+      if (settingsView) settingsView.classList.remove('hidden');
+      const settingsButton = document.getElementById('btn-settings');
+      if (settingsButton) {
+        settingsButton.classList.add('is-settings-active');
+        settingsButton.setAttribute('aria-pressed', 'true');
+      }
       syncBodyScrollLock();
     }
 
+    document.addEventListener('toggle', function(event) {
+      const details = event.target;
+      if (!details || details.id !== 'settings-quote-accordion') return;
+      const subtitle = document.getElementById('settings-page-subtitle');
+      if (!subtitle || templateUiState.activeTopTab === 'templates') return;
+      subtitle.textContent = details.open ? 'My Quotes and Themes' : (appLanguage === 'en' ? 'General' : 'Allgemeines');
+    }, true);
+
     function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.add('hidden');
+      const settingsView = document.getElementById('settings-modal');
+      if (settingsView) settingsView.classList.add('hidden');
+      document.body.classList.remove('settings-open');
+      const settingsButton = document.getElementById('btn-settings');
+      if (settingsButton) {
+        settingsButton.classList.remove('is-settings-active');
+        settingsButton.setAttribute('aria-pressed', 'false');
+      }
       renderQuoteBanner();
+      jumpBackToCurrentWeek();
       syncBodyScrollLock();
     }
 
@@ -5582,8 +6476,8 @@
           <div
             onclick="reopenMinimizedLockedInModal(event)"
             title="Klicken, um wieder in den Locked-In-Modus zu wechseln"
-            class="locked-in-card-overlay absolute inset-0 z-30 rounded-[4px] p-3 sm:p-3.5 flex items-start justify-between gap-3 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg"
-            style="background:#172554 !important;border-left:0 !important;"
+            class="locked-in-card-overlay ${hasTimerStarted && timerSeconds <= 0 ? 'locked-in-expired' : ''} absolute inset-0 z-30 rounded-[4px] p-3 sm:p-3.5 flex items-start justify-between gap-3 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg"
+            style="border-left:0 !important;"
           >
             <div class="min-w-0 flex-1 flex flex-col items-start">
               <div class="flex items-center gap-2 min-w-0">
@@ -5593,24 +6487,27 @@
                 </span>
                 <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-200/90 truncate">${escapeHtml(block.title)}</span>
               </div>
-              <div
-                id="minimized-overlay-timer-${block.id}"
-                class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none mt-2 shrink-0"
-              >${formatHMS(timerSeconds)}</div>
-              <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[11px] sm:text-xs text-slate-300/90 leading-snug mt-2">
+              <div class="focus-timer-status-row mt-2 justify-start">
+                <div
+                  id="minimized-overlay-timer-${block.id}"
+                  class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none shrink-0"
+                >${formatHMS(timerSeconds)}</div>
+                <span id="minimized-overlay-overtime-badge-${block.id}" class="focus-overtime-badge ${hasTimerStarted && timerSeconds <= 0 ? '' : 'hidden'}" role="status">ÜBERZOGEN</span>
+              </div>
+              <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[10px] sm:text-[11px] text-slate-300/90 leading-snug mt-2">
                 ${escapeHtml(activeLockedTask.taskLabel || '')}
               </p>
             </div>
 
             <div class="flex flex-col items-end gap-2 shrink-0" onclick="event.stopPropagation()">
               <span class="minimized-locked-status inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold tracking-wide text-amber-300 whitespace-nowrap" aria-label="Locked In Status">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg>
                 Locked In
               </span>
               <div class="flex items-center gap-1.5">
-                <button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen')}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                ${hasTimerStarted && timerSeconds <= 0 ? '' : `<button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen')}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
                   <span class="minimized-focus-toggle-icon" aria-hidden="true">${isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'}</span><span class="minimized-focus-toggle-label">${isTimerRunning ? 'Pause' : (appLanguage==='en'?'Resume':'Fortsetzen')}</span>
-                </button>
+                </button>`}
                 <button type="button" onclick="reopenMinimizedLockedInModal(event)" class="px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-300/40 shadow-sm transition cursor-pointer inline-flex items-center gap-1">
                   <span>${appLanguage==='en'?'Back':'Zurück'}</span>
                 </button>
@@ -5708,9 +6605,10 @@
                     title="Locked In: Fokus-Timer für diese Aufgabe starten"
                     class="opacity-85 group-hover:opacity-100 px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white border border-indigo-200 hover:border-indigo-600 transition cursor-pointer shrink-0 inline-flex items-center gap-1"
                   >
-                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
-                      <path d="M3.5 18.5L9.5 12.5L13 15.5L20 6" />
-                      <path d="M14.5 5.5H20.5V11.5" />
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="4.5" y="10" width="15" height="11" rx="2" />
+                      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                      <path d="M12 14.5v2" />
                     </svg>
                     <span>Locked In</span>
                   </button>
@@ -6308,9 +7206,9 @@
 
           return `
             <div class="index-subbox px-2.5 py-1.5 flex items-start justify-between gap-2 text-xs">
-              <div class="flex items-start gap-2 min-w-0 flex-1">
-                <span class="text-[11px] font-bold text-slate-400 select-none shrink-0 mt-0.5">${idx + 1}.</span>
-                <span class="text-slate-800 break-words whitespace-pre-line leading-snug">${escapeHtml(t.label)}</span>
+              <div class="card-editor-task-row flex items-start gap-2 min-w-0 flex-1">
+                <span class="card-editor-task-number text-[11px] font-bold text-slate-400 select-none shrink-0">${idx + 1}.</span>
+                <span class="card-editor-task-label text-slate-800 break-words whitespace-pre-line">${escapeHtml(t.label)}</span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 ${
@@ -7262,9 +8160,100 @@
         .join('');
     }
 
+    // ==================== INTEGRIERTE ANLEITUNGEN ====================
+    let activeGuidesSection = 'mine';
+
+    function getGuideCount() {
+      const records = Array.isArray(appState.guides) ? appState.guides : [];
+      return records.length;
+    }
+
+    function updateGuidesCounts() {
+      const count = String(getGuideCount());
+      const mine = document.getElementById('guides-mine-count');
+      const manage = document.getElementById('guides-manage-count');
+      if (mine) mine.textContent = count;
+      if (manage) manage.textContent = count;
+    }
+
+    function switchGuidesSection(section) {
+      activeGuidesSection = section === 'manage' ? 'manage' : 'mine';
+      const isManage = activeGuidesSection === 'manage';
+      const mineButton = document.getElementById('btn-guides-mine');
+      const manageButton = document.getElementById('btn-guides-manage');
+      const minePanel = document.getElementById('guides-panel-mine');
+      const managePanel = document.getElementById('guides-panel-manage');
+      if (mineButton) { mineButton.classList.toggle('is-active', !isManage); mineButton.setAttribute('aria-selected', String(!isManage)); }
+      if (manageButton) { manageButton.classList.toggle('is-active', isManage); manageButton.setAttribute('aria-selected', String(isManage)); }
+      if (minePanel) minePanel.classList.toggle('hidden', isManage);
+      if (managePanel) managePanel.classList.toggle('hidden', !isManage);
+      updateGuidesCounts();
+    }
+
+    function openGuidesView() {
+      const settingsView = document.getElementById('settings-modal');
+      const notesView = document.getElementById('notes-overview-modal');
+      const existingGuides = document.getElementById('guides-page');
+      if (settingsView && !settingsView.classList.contains('hidden')) closeSettingsModal();
+      if (notesView && !notesView.classList.contains('hidden')) closeNotesOverviewModal();
+      if (existingGuides && !existingGuides.classList.contains('hidden')) { existingGuides.classList.add('hidden'); document.body.classList.remove('guides-open'); }
+      activeGuidesSection = 'mine';
+      switchGuidesSection('mine');
+      translateStaticUi();
+      const page = document.getElementById('guides-page');
+      if (page) page.classList.remove('hidden');
+      document.body.classList.add('guides-open');
+      const button = document.getElementById('btn-header-guides');
+      if (button) { button.classList.add('is-guides-active'); button.setAttribute('aria-pressed','true'); }
+    }
+
+    function closeGuidesView() {
+      const page = document.getElementById('guides-page');
+      if (page) page.classList.add('hidden');
+      document.body.classList.remove('guides-open');
+      const button = document.getElementById('btn-header-guides');
+      if (button) { button.classList.remove('is-guides-active'); button.setAttribute('aria-pressed','false'); }
+      jumpBackToCurrentWeek();
+    }
+
+    function openTemplateSettingsFromGuides() {
+      closeGuidesView();
+      openSettingsModal();
+      switchSettingsTopSection('templates');
+    }
+
+    function returnToDayPlanFromBrand() {
+      const settingsView = document.getElementById('settings-modal');
+      const notesView = document.getElementById('notes-overview-modal');
+      const guidesView = document.getElementById('guides-page');
+      if (settingsView && !settingsView.classList.contains('hidden')) {
+        settingsView.classList.add('hidden');
+        document.body.classList.remove('settings-open');
+        const settingsButton = document.getElementById('btn-settings');
+        if (settingsButton) { settingsButton.classList.remove('is-settings-active'); settingsButton.setAttribute('aria-pressed','false'); }
+      }
+      if (notesView && !notesView.classList.contains('hidden')) {
+        appState.editingModalNoteId = null;
+        notesView.classList.add('hidden');
+        document.body.classList.remove('notes-open');
+        const notesButton = document.getElementById('btn-header-notes');
+        if (notesButton) { notesButton.classList.remove('is-notes-active'); notesButton.setAttribute('aria-pressed','false'); }
+      }
+      if (guidesView && !guidesView.classList.contains('hidden')) {
+        guidesView.classList.add('hidden');
+        document.body.classList.remove('guides-open');
+        const guidesButton = document.getElementById('btn-header-guides');
+        if (guidesButton) { guidesButton.classList.remove('is-guides-active'); guidesButton.setAttribute('aria-pressed','false'); }
+      }
+      jumpBackToCurrentWeek();
+    }
+
     // ==================== NOTIZ-ÜBERSICHT MODAL ====================
     function openNotesOverviewModal() {
-      document.getElementById('popover-bell').classList.add('hidden');
+      const settingsView = document.getElementById('settings-modal');
+      const guidesView = document.getElementById('guides-page');
+      if (settingsView && !settingsView.classList.contains('hidden')) closeSettingsModal();
+      if (guidesView && !guidesView.classList.contains('hidden')) { guidesView.classList.add('hidden'); document.body.classList.remove('guides-open'); const gb=document.getElementById('btn-header-guides'); if(gb){gb.classList.remove('is-guides-active');gb.setAttribute('aria-pressed','false');} }
       appState.modalNoteCategory = 'general';
       appState.editingModalNoteId = null;
       document.getElementById('modal-note-input').value = '';
@@ -7272,12 +8261,25 @@
       populateModalDateFilter();
       renderNotesOverviewModalList();
       document.getElementById('notes-overview-modal').classList.remove('hidden');
+      document.body.classList.add('notes-open');
+      const notesButton = document.getElementById('btn-header-notes');
+      if (notesButton) {
+        notesButton.classList.add('is-notes-active');
+        notesButton.setAttribute('aria-pressed', 'true');
+      }
+      document.body.classList.remove('settings-open');
       syncBodyScrollLock();
     }
 
     function closeNotesOverviewModal() {
       appState.editingModalNoteId = null;
       document.getElementById('notes-overview-modal').classList.add('hidden');
+      document.body.classList.remove('notes-open');
+      const notesButton = document.getElementById('btn-header-notes');
+      if (notesButton) {
+        notesButton.classList.remove('is-notes-active');
+        notesButton.setAttribute('aria-pressed', 'false');
+      }
       syncBodyScrollLock();
     }
 
@@ -7333,11 +8335,13 @@
       const inputEl = document.getElementById('modal-note-input');
       if (!inputEl) return;
       if (appState.modalNoteCategory === 'general') {
-        inputEl.placeholder = 'Neue allgemeine Notiz hinzufügen...';
+        inputEl.placeholder = appLanguage === 'en' ? 'Add a new general note...' : 'Neue allgemeine Notiz hinzufügen...';
         return;
       }
       const target = getModalDatedNoteTarget();
-      inputEl.placeholder = `Neue Notiz für ${target.day.date}${getActiveDayYear(target.day, target.week)} hinzufügen...`;
+      inputEl.placeholder = appLanguage === 'en'
+        ? `Add a new note for ${target.day.date}${getActiveDayYear(target.day, target.week)}...`
+        : `Neue Notiz für ${target.day.date}${getActiveDayYear(target.day, target.week)} hinzufügen...`;
     }
 
     function getAllDatedNotes() {
@@ -7354,7 +8358,7 @@
               dateLabel: fullDateLabel,
               weekId: wk.weekId,
               dayKey: dKey,
-              weekdayShort: dRec.short
+              weekdayShort: dayShortNames[dKey] || dRec.short
             });
           });
         });
@@ -7381,7 +8385,7 @@
       const prevValue = select.value;
 
       select.innerHTML =
-        `<option value="all">Alle Daten anzeigen (${allDated.length})</option>` +
+        `<option value="all">${appLanguage === 'en' ? 'Show all dates' : 'Alle Daten anzeigen'} (${allDated.length})</option>` +
         uniqueDates
           .map((dt) => `<option value="${escapeHtml(dt)}">${escapeHtml(dt)}</option>`)
           .join('');
@@ -7535,7 +8539,7 @@
         : allDated.filter((item) => item.dateLabel === selectedFilter);
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-6 text-center">Keine Notizen für spezielle Daten gefunden.</div>`;
+        listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-6 text-center">Keine Notizen für Tagesnotizen gefunden.</div>`;
         return;
       }
 
@@ -7545,7 +8549,7 @@
           if (appState.editingModalNoteId === keyStr) {
             return `
               <div class="px-1 py-3 space-y-2 text-xs border-b border-dashed border-slate-300">
-                <div class="text-[11px] font-bold text-indigo-700">${escapeHtml(item.weekdayShort)}, ${escapeHtml(item.dateLabel)}</div>
+                <div class="notes-date-heading text-[11px] font-bold">${escapeHtml(item.weekdayShort)}, ${escapeHtml(item.dateLabel)}</div>
                 <textarea id="modal-edit-input-${keyStr}" rows="3" class="w-full min-h-[70px] bg-white border border-slate-300 rounded-[4px] px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-indigo-500 resize-y leading-relaxed">${escapeHtml(item.text)}</textarea>
                 <div class="flex justify-end gap-1.5">
                   <button type="button" onclick="cancelEditModalNote()" class="px-2.5 py-1 rounded-[3px] text-[11px] bg-white border border-slate-300 text-slate-700 cursor-pointer">Abbrechen</button>
@@ -7558,7 +8562,7 @@
             <div class="px-1 py-3 flex items-start justify-between gap-3 text-xs border-b border-dashed border-slate-300">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2 mb-1">
-                  <span class="px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(item.weekdayShort)}, ${escapeHtml(item.dateLabel)}</span>
+                  <span class="notes-date-badge px-2 py-0.5 rounded-[3px] text-[10px] font-bold border">${escapeHtml(item.weekdayShort)}, ${escapeHtml(item.dateLabel)}</span>
                 </div>
                 <p class="text-slate-800 break-words whitespace-pre-line leading-relaxed">${escapeHtml(item.text)}</p>
               </div>
@@ -8095,26 +9099,46 @@
 
     // ==================== 'LOCKED IN' FOKUS-TIMER (HH:MM:SS) ====================
     function syncLockedInModalUi() {
-      const unitsEl = document.getElementById('focus-timer-units');
-      if (unitsEl) unitsEl.textContent = appLanguage==='en' ? 'Hours : Min : Seconds' : 'Stunde : Minute : Sekunde';
       const minimizeLabel = document.getElementById('btn-locked-in-minimize');
       if (minimizeLabel) minimizeLabel.textContent = appLanguage==='en' ? 'Minimize' : 'Minimieren';
       const completeButton = document.querySelector('#locked-in-complete-control > button');
       if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
+      const overtimeVisible = hasTimerStarted && timerSeconds <= 0;
+      const shownTime = overtimeVisible ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
-        displayEl.textContent = formatHMS(timerSeconds);
+        displayEl.textContent = shownTime;
+        displayEl.classList.toggle('focus-timer-expired-value', overtimeVisible);
+        displayEl.setAttribute('aria-label', overtimeVisible ? `Überzogen: ${shownTime}` : `Verbleibende Zeit: ${shownTime}`);
       }
       const noteTimerEl = document.getElementById('focus-note-timer-display');
-      if (noteTimerEl) noteTimerEl.textContent = formatHMS(timerSeconds);
+      if (noteTimerEl) noteTimerEl.textContent = shownTime;
       const headerTimerEl = document.getElementById('locked-in-header-timer');
-      if (headerTimerEl) headerTimerEl.textContent = formatHMS(timerSeconds);
+      if (headerTimerEl) headerTimerEl.textContent = shownTime;
+      const overtimeBadgeEl = document.getElementById('focus-overtime-badge');
+      if (overtimeBadgeEl) {
+        overtimeBadgeEl.classList.toggle('hidden', !overtimeVisible);
+        overtimeBadgeEl.textContent = appLanguage === 'en' ? 'OVERTIME' : 'ÜBERZOGEN';
+      }
 
       if (activeLockedTask) {
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
-        if (overlayTimerEl) overlayTimerEl.textContent = formatHMS(timerSeconds);
+        const expired = hasTimerStarted && timerSeconds <= 0;
+        if (overlayTimerEl) {
+          overlayTimerEl.textContent = expired ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
+          overlayTimerEl.classList.toggle('focus-timer-expired-value', expired);
+          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatHMS(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
+        }
+        const overlayOvertimeBadgeEl = document.getElementById(`minimized-overlay-overtime-badge-${activeLockedTask.blockId}`);
+        if (overlayOvertimeBadgeEl) {
+          overlayOvertimeBadgeEl.classList.toggle('hidden', !expired);
+          overlayOvertimeBadgeEl.textContent = appLanguage === 'en' ? 'OVERTIME' : 'ÜBERZOGEN';
+        }
+        const overlayCard = overlayTimerEl && overlayTimerEl.closest('.locked-in-card-overlay');
+        if (overlayCard) overlayCard.classList.toggle('locked-in-expired', expired);
         const overlayToggle = document.getElementById(`minimized-focus-toggle-${activeLockedTask.blockId}`);
         if (overlayToggle) {
+          overlayToggle.style.display = expired ? 'none' : '';
           const icon = overlayToggle.querySelector('.minimized-focus-toggle-icon');
           const label = overlayToggle.querySelector('.minimized-focus-toggle-label');
           if (icon) icon.innerHTML = isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'; 
@@ -8152,7 +9176,7 @@
       if (heading) {
         heading.innerHTML = noteMode
           ? '<svg class="w-[30px] h-[30px] shrink-0 text-slate-600" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>' + (appLanguage==='en'?'Add Note':'Notiz machen') + '</span><span id="locked-in-header-timer" class="tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-0.5">' + formatHMS(timerSeconds) + '</span></span>'
-          : '<svg class="w-[18px] h-[18px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5L9.5 12.5L13 15.5L20 6"/><path d="M14.5 5.5H20.5V11.5"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>' + (appLanguage==='en'?'Locked In Mode':'Locked In Modus') + '</span><span id="locked-in-header-timer" class="hidden tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-1">' + formatHMS(timerSeconds) + '</span></span>';
+          : '<svg class="w-[18px] h-[18px] shrink-0 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2"/></svg><span class="flex flex-col items-start min-w-0 leading-tight"><span>' + (appLanguage==='en'?'Locked In Mode':'Locked In Modus') + '</span><span id="locked-in-header-timer" class="hidden tabular-nums-timer font-mono text-[11px] font-medium text-slate-400 mt-1">' + formatHMS(timerSeconds) + '</span></span>';
       }
       if (action) {
         action.textContent = noteMode ? (appLanguage==='en'?'Back':'Zurück') : '✕';
@@ -8189,6 +9213,8 @@
         clearInterval(timerInterval);
         isTimerRunning = false;
         hasTimerStarted = false;
+        overtimeSeconds = 0;
+        overtimeStartedAt = null;
         const durationInfo = getTaskAllocatedDurationInfo(task);
         timerSeconds = durationInfo.seconds;
         activeLockedTask = {
@@ -8245,6 +9271,8 @@
       timerInterval = null;
       isTimerRunning = false;
       hasTimerStarted = false;
+      overtimeSeconds = 0;
+      overtimeStartedAt = null;
       isLockedInMinimized = false;
       activeLockedTask = null;
       document.getElementById('locked-in-modal').classList.add('hidden');
@@ -8254,6 +9282,7 @@
 
     function toggleFocusTimer(event) {
       if (event) event.stopPropagation();
+      if (hasTimerStarted && timerSeconds <= 0) return;
 
       if (isTimerRunning) {
         clearInterval(timerInterval);
@@ -8270,12 +9299,19 @@
       timerInterval = setInterval(() => {
         if (timerSeconds > 0) {
           timerSeconds--;
-          syncLockedInModalUi();
+          if (timerSeconds === 0) {
+            isTimerRunning = false;
+            overtimeStartedAt = Date.now();
+            overtimeSeconds = 0;
+          }
+        } else if (hasTimerStarted && overtimeStartedAt !== null) {
+          // Zeitstempel statt bloßem Intervallzähler: bleibt auch bei inaktiven Tabs präzise.
+          overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
         } else {
           clearInterval(timerInterval);
-          isTimerRunning = false;
-          syncLockedInModalUi();
+          timerInterval = null;
         }
+        syncLockedInModalUi();
       }, 1000);
     }
 
@@ -8283,6 +9319,8 @@
       clearInterval(timerInterval);
       isTimerRunning = false;
       hasTimerStarted = false;
+      overtimeSeconds = 0;
+      overtimeStartedAt = null;
       if (activeLockedTask) {
         const wk = appState.weeksStore[activeLockedTask.weekId];
         const dRec = wk && wk.days && wk.days[activeLockedTask.dayKey];
@@ -8302,7 +9340,7 @@
         <div class="w-full rounded-[4px] border border-amber-300 bg-amber-50 p-2">
           <div class="text-center text-xs font-bold text-amber-900 mb-2">${appLanguage==='en'?'Are you sure?':'Ganz sicher?!'}</div>
           <div class="flex gap-2">
-            <button type="button" onclick="confirmCompleteLockedInTask(true)" class="flex-1 py-1.5 rounded-[3px] text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">${appLanguage==='en'?'Yes':'Ja'}</button>
+            <button type="button" onclick="confirmCompleteLockedInTask(true)" class="locked-in-complete-button flex-1 py-1.5 rounded-[3px] text-xs font-bold text-white">${appLanguage==='en'?'Yes':'Ja'}</button>
             <button type="button" onclick="confirmCompleteLockedInTask(false)" class="flex-1 py-1.5 rounded-[3px] text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-700">${appLanguage==='en'?'No':'Nein'}</button>
           </div>
         </div>`;
@@ -8311,7 +9349,7 @@
     function confirmCompleteLockedInTask(confirmed) {
       if (!confirmed) {
         const control = document.getElementById('locked-in-complete-control');
-        if (control) control.innerHTML = `<button type="button" onclick="completeLockedInTask()" class="w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer">${appLanguage==='en'?'✓ Complete Task':'✓ Aufgabe abschließen'}</button>`;
+        if (control) control.innerHTML = `<button type="button" onclick="completeLockedInTask()" class="locked-in-complete-button w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold text-white transition cursor-pointer">${appLanguage==='en'?'✓ Complete Task':'✓ Aufgabe abschließen'}</button>`;
         return;
       }
       if (!activeLockedTask) return;
@@ -8496,40 +9534,9 @@
       });
     }
 
-    function togglePopover(id) {
-      const target = document.getElementById(id);
-      const trigger = document.getElementById('btn-bell');
-      const willOpen = target.classList.contains('hidden');
-      target.classList.add('hidden');
-      if (trigger) trigger.setAttribute('aria-expanded', 'false');
-      if (willOpen) {
-        target.classList.remove('hidden');
-        if (trigger) trigger.setAttribute('aria-expanded', 'true');
-      }
-    }
-
-    function toggleBellPopover(event) {
-      if (event) event.stopPropagation();
-      const target = document.getElementById('popover-bell');
-      const trigger = document.getElementById('btn-bell');
-      if (!target || !trigger) return;
-      target.classList.remove('hidden');
-      trigger.setAttribute('aria-expanded', 'true');
-    }
-
-    function closeBellPopover(event) {
-      if (event) event.stopPropagation();
-      const target = document.getElementById('popover-bell');
-      const trigger = document.getElementById('btn-bell');
-      if (target) target.classList.add('hidden');
-      if (trigger) trigger.setAttribute('aria-expanded', 'false');
-    }
-
     function syncBodyScrollLock() {
       const anyModalOpen = [
         'card-editor-modal',
-        'settings-modal',
-        'notes-overview-modal',
         'locked-in-modal',
         'json-modal',
         'template-assignment-confirm-modal'
@@ -8550,10 +9557,11 @@
           closeCardEditorModal();
           return;
         }
-        closeLockedInModal();
+        if (!document.getElementById('locked-in-modal').classList.contains('hidden')) closeLockedInModal();
         closeJsonModal();
         closeNotesOverviewModal();
-        closeSettingsModal();
+        if (!document.getElementById('guides-page').classList.contains('hidden')) closeGuidesView();
+        if (!document.getElementById('settings-modal').classList.contains('hidden')) closeSettingsModal();
       }
     });
 
@@ -8576,7 +9584,8 @@
     let pendingImportData = null;
     let settingsSubView = 'main';
     const UI_TRANSLATIONS = { en: {
-      'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','Template auswählen':'Select Template',
+      'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','My Quotes and Themes':'My Quotes and Themes','Template auswählen':'Select Template',
+      'Template-Inhalt':'Template Content','Kategorien':'Categories','Kategorien (':'Categories (','Karten':'Cards','Karten (':'Cards (','und':'and','Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template':'Defines the current day and all future days using the selected template','Datum:':'Date:','Alle Daten anzeigen':'Show all dates','Alle Daten anzeigen (':'Show all dates (','Neue Kategorie hinzufügen (z. B. Planung, Fokus, Rückblick)...':'Add a new category (e.g. Planning, Focus, Review)...','z. B. Arbeits-Template, Wochenend-Template oder Lern-Template':'e.g. Work Template, Weekend Template or Learning Template',
       'Lokale Daten löschen':'Delete Local Data','Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.':'Deletes your saved Focus Manager data and personal settings in this browser. The Focus Manager will then be restored to its default settings.','Local Storage Data löschen':'Delete Local Storage Data','Bist du sicher, dass du alle lokalen Daten löschen möchtest?':'Are you sure you want to delete all local data?','Ja':'Yes','Nein':'No',
       'My Quote · Zitat auswählen':'My Quote · Select Quote','Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu':'Choose your active quote or add a new one',
       'Daten importieren / exportieren':'Import / Export Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
@@ -8591,33 +9600,33 @@
       'Kein Template verwenden':'Do not use a template','Wochentage zuweisen':'Assign Weekdays','Änderungen werden direkt gespeichert':'Changes are saved automatically',
       'Ausrichtung':'Alignment','Linksbündig':'Left Aligned','Mittig':'Centered','Rechtsbündig':'Right Aligned',
       'Neues Zitat eingeben...':'Enter a new quote...','+ Hinzufügen':'+ Add','Hinzufügen':'Add','Akzent-Skin wählen':'Choose Accent Skin',
-      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Notiz-Übersicht':'Notes Overview',
-      'Wechsle zwischen allgemeinen Notizen und speziellen Daten':'Switch between general notes and specific dates','Spezielle Daten':'Specific Dates',
+      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Meine Notizen':'My Notes','Notizübersicht':'Notes Overview','Allgemeine':'General','Meine Anleitungen':'My Guides','Nachschlagewerke, Abläufe, Best Practices …':'Reference guides, workflows, best practices …','Anleitungen verwalten':'Manage Guides','Zurück zum Template':'Back to Template','Zurück zum Tagesplan':'Back to Day Plan','Zum Tagesplan':'Go to Day Plan','Meine Anleitungen öffnen':'Open My Guides','Anleitungsbereich wählen':'Choose guide section',
+      'Wechsle zwischen allgemeinen Notizen und Tagesnotizen':'Switch between general notes and daily notes','Wechsle zwischen allgemeinen Notizen und speziellen Daten':'Switch between general notes and specific dates','Tagesnotizen':'Daily Notes',
       'Allgemeine Notizen':'General Notes','Notiz machen':'Add Note','+ Notiz machen':'+ Add Note','Notiz schreiben (mehrere Zeilen möglich)...':'Write a note (multiple lines possible)...',
       '+ Notiz speichern':'+ Save Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','0 Notizen':'0 Notes',
       'Quartals- & Monatsübersicht':'Overview','Overview':'Overview','Kalender':'Calendar','Stunden':'Hours','Quartalsübersicht':'Quarterly Overview','Monatsübersicht':'Monthly Overview',
       'Erledigt':'Completed','Chrono':'Chronological','Chronologisch':'Chronological','Präsent':'Current','Tagesfortschritt:':'Daily Progress:','Karte erstellen':'Create Card',
       'Fokus':'Focus','Heute':'Today','Zurück zum heutigen Tag springen':'Jump to today','Kalender':'Calendar','Jahres- & Quartalskalender anzeigen':'Show Year & Quarter Calendar',
-      'Notiz-Übersicht öffnen (Allgemeines & Spezielle Daten)':'Open Notes Overview (General & Specific Dates)',
+      'Notizübersicht öffnen (Allgemeines & Tagesnotizen)':'Open Notes Overview (General & Daily Notes)','Meine Notizen öffnen (Allgemeine Notizen & Tagesnotizen)':'Open My Notes (General Notes & Daily Notes)',
       'Allgemeines, Template verwalten, My Quote & Themes':'General, Templates, My Quote & Themes',
       'Notiz machen (nicht vergessen)':'Add Note (don’t forget)','(nicht vergessen)':'(don’t forget)','Noch keine Notiz für heute vorhanden.':'No note for today yet.',
       'Noch keine allgemeinen Notizen vorhanden.':'No general notes yet.','Keine allgemeinen Notizen vorhanden.':'No general notes available.',
-      'Keine Notizen für spezielle Daten gefunden.':'No notes found for specific dates.','Neue allgemeine Notiz hinzufügen...':'Add a new general note...',
+      'Keine Notizen für Tagesnotizen gefunden.':'No notes found for specific dates.','Neue allgemeine Notiz hinzufügen...':'Add a new general note...',
       'Allgemeine Notiz festhalten …':'Write a general note…','Notiz für heute festhalten …':'Write a note for today…',
       'Template erstellen':'Create Template','Template bearbeiten':'Edit Template','Gespeichertes Template auswählen:':'Select a saved template:',
       'Template löschen':'Delete Template','Template-Name:':'Template Name:','Kategorien':'Categories','Kategorie hinzufügen':'Add Category',
       'JSON-Struktur anzeigen':'View JSON Structure','Abbrechen':'Cancel','Speichern':'Save','Änderungen übernehmen':'Apply Changes',
       'Karte zum Template hinzufügen':'Add Card to Template','Template-Karte erstellen':'Create Template Card','Template-Karte bearbeiten':'Edit Template Card',
-      'Benachrichtigungsfunktion ist noch':'Notifications are not available yet.','Updates und Neuigkeiten':'Updates & News',
+      'Updates und Neuigkeiten':'Updates & News',
       'Einstellungen schließen':'Close Settings','Sprache wählen':'Choose Language','Wähle einen Eintrag':'Choose an item',
       'Vordefiniert sind':'Predefined categories are','Du kannst sie bearbeiten, löschen oder weitere Kategorien hinzufügen.':'You can edit or delete them, or add more categories.',
       'Kalender':'Calendar','KW 49':'Week 49','Tagesfortschritt:':'Daily Progress:','Heute (':'Today (','Tagesfortschritt':'Daily Progress',
-      'Notiz machen':'Add Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','Notiz-Übersicht':'Notes Overview',
+      'Notiz machen':'Add Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','Notizübersicht':'Notes Overview',
       'Fazit':'Reflection','Notizbereich wählen':'Choose note section','Notizkategorie wählen':'Choose note category','Jahres- & Quartalskalender anzeigen':'Show Year & Quarter Calendar',
       'Karteikarte erstellen':'Create Flashcard','Neue Karteikarte erstellen':'Create New Flashcard','Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen':'Set header, checkbox tasks with time, color & section',
       'Karten-Header / Titel':'Card Header / Title','Checkbox-To-Dos':'Checkbox Tasks','Neue Notiz hinzufügen...':'Add a new note...',
       'Noch keine Notiz für heute vorhanden.':'No note for today yet.','Noch keine allgemeinen Notizen vorhanden.':'No general notes yet.',
-      'Allgemeine Notizen':'General Notes','Spezielle Daten':'Specific Dates','Zettel · Allgemein':'Notes · General','Zettel · Heute':'Notes · Today',
+      'Allgemeine Notizen':'General Notes','Tagesnotizen':'Daily Notes','Zettel · Allgemein':'Notes · General','Zettel · Heute':'Notes · Today',
       'Erledigt':'Completed','Chrono':'Chronological','Präsent':'Current','Template-Aktion wählen':'Choose template action',
       'Template erstellen':'Create Template','Template bearbeiten':'Edit Template','Gespeichertes Template auswählen:':'Select a saved template:',
       'Template löschen':'Delete Template','Template-Name:':'Template Name:','Kategorien':'Categories','Kategorie hinzufügen':'Add Category',
@@ -8672,14 +9681,29 @@
       }
       document.documentElement.lang=appLanguage;
       const select=document.getElementById('settings-language-select');if(select)select.value=appLanguage;
+      const dateFilterLabel=document.querySelector('label[for="modal-date-filter"]');if(dateFilterLabel)dateFilterLabel.textContent=appLanguage==='en'?'Date:':'Datum:';
       updateLocalizedCalendarNames();
     }
     function uiText(value){return appLanguage==='en'?(UI_TRANSLATIONS.en[value]||value):value;}
     function setAppLanguage(lang){
       if(!['de','en'].includes(lang) || lang===appLanguage)return;
-      try { localStorage.setItem(LANGUAGE_STORAGE_KEY,lang); } catch(e) { /* Sprache bleibt beim nächsten Laden ggf. unverändert. */ }
-      // Ein sauberer Neuaufbau setzt alle statischen und dynamischen Texte konsistent zurück.
-      // Der Übersetzungs-Observer ist unten gegen Rückkopplung abgesichert.
+      try {
+        if (activeLockedTask) {
+          localStorage.setItem('my_focus_manager_language_session_v1', JSON.stringify({
+            activeLockedTask,
+            timerSeconds,
+            overtimeStartedAt,
+            isTimerRunning,
+            hasTimerStarted,
+            isLockedInMinimized
+          }));
+        } else {
+          localStorage.removeItem('my_focus_manager_language_session_v1');
+        }
+        localStorage.setItem(LANGUAGE_STORAGE_KEY,lang);
+      } catch(e) { /* Sprache bzw. Session bleibt beim nächsten Laden ggf. unverändert. */ }
+      // Ein sauberer Neuaufbau setzt alle Texte um; eine aktive Fokus-Session
+      // wird unmittelbar danach mit identischem Timerstand wiederhergestellt.
       location.reload();
     }
     function showLocalResetConfirmation() {
