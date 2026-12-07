@@ -2556,7 +2556,7 @@
           <label for="modal-date-filter" class="text-[11px] font-semibold text-slate-500">Datum:</label>
           <select
             id="modal-date-filter"
-            onchange="renderNotesOverviewModalList()"
+            onchange="updateModalNotePlaceholder(); renderNotesOverviewModalList()"
             class="bg-slate-50 border border-slate-300 rounded-[4px] px-2.5 py-1 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 cursor-pointer"
           >
             <option value="all">Alle Daten anzeigen</option>
@@ -7020,15 +7020,27 @@
     }
 
     function updateHeaderNoteBadge() {
-      const totalGeneral = appState.generalNotes.length;
+      const totalGeneral = Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0;
+      // Der Header zeigt die Summe aller Notizen über sämtliche Wochen und Tage
+      // hinweg (spezielle Tagesnotizen + allgemeine Notizen), nicht nur die
+      // allgemeinen Notizen oder die Notizen des aktuell ausgewählten Tages.
+      let totalDated = 0;
+      Object.values(appState.weeksStore || {}).forEach((week) => {
+        Object.values((week && week.days) || {}).forEach((dayRecord) => {
+          if (dayRecord && Array.isArray(dayRecord.todayNotes)) {
+            totalDated += dayRecord.todayNotes.length;
+          }
+        });
+      });
+
       const badge = document.getElementById('header-note-count');
-      if (badge) badge.textContent = String(totalGeneral);
+      if (badge) badge.textContent = String(totalGeneral + totalDated);
 
       const genBadge = document.getElementById('tab-general-badge');
       if (genBadge) genBadge.textContent = String(totalGeneral);
 
       const day = getActiveDayRecord(appState.selectedDayId);
-      const todayCount = (day.todayNotes || []).length;
+      const todayCount = day && Array.isArray(day.todayNotes) ? day.todayNotes.length : 0;
       const todayBadge = document.getElementById('tab-today-badge');
       if (todayBadge) todayBadge.textContent = String(todayCount);
     }
@@ -7290,14 +7302,42 @@
       if (modalSwitch) modalSwitch.classList.toggle('is-second', !isGen);
 
       filterWrap.classList.toggle('hidden', isGen);
-      if (inputEl) {
-        const day = getActiveDayRecord(appState.selectedDayId);
-        const week = getActiveWeekRecord();
-        inputEl.placeholder = isGen
-          ? 'Neue allgemeine Notiz hinzufügen...'
-          : `Neue Notiz für ${day.date}${getActiveDayYear(day, week)} hinzufügen...`;
-      }
+      updateModalNotePlaceholder();
       updateModalNoteCounts();
+    }
+
+    // Das ausgewählte Datumsfilter bestimmt das Ziel neuer spezieller Notizen.
+    // Bei „Alle Daten anzeigen“ bleibt der aktuell aktive Fokus-Tag das Ziel.
+    function getModalDatedNoteTarget() {
+      const filterSelect = document.getElementById('modal-date-filter');
+      const selectedDate = filterSelect && filterSelect.value !== 'all'
+        ? filterSelect.value
+        : null;
+
+      if (selectedDate) {
+        for (const wk of Object.values(appState.weeksStore)) {
+          for (const dKey of dayOrder) {
+            const day = wk.days && wk.days[dKey];
+            if (day && `${day.date}${getActiveDayYear(day, wk)}` === selectedDate) {
+              return { day, week: wk, dayKey: dKey };
+            }
+          }
+        }
+      }
+
+      const day = getActiveDayRecord(appState.selectedDayId);
+      return { day, week: getActiveWeekRecord(), dayKey: appState.selectedDayId };
+    }
+
+    function updateModalNotePlaceholder() {
+      const inputEl = document.getElementById('modal-note-input');
+      if (!inputEl) return;
+      if (appState.modalNoteCategory === 'general') {
+        inputEl.placeholder = 'Neue allgemeine Notiz hinzufügen...';
+        return;
+      }
+      const target = getModalDatedNoteTarget();
+      inputEl.placeholder = `Neue Notiz für ${target.day.date}${getActiveDayYear(target.day, target.week)} hinzufügen...`;
     }
 
     function getAllDatedNotes() {
@@ -7335,7 +7375,9 @@
       const select = document.getElementById('modal-date-filter');
       if (!select) return;
       const allDated = getAllDatedNotes();
-      const uniqueDates = [...new Set(allDated.map((item) => item.dateLabel))];
+      const activeTarget = getModalDatedNoteTarget();
+      const activeDateLabel = `${activeTarget.day.date}${getActiveDayYear(activeTarget.day, activeTarget.week)}`;
+      const uniqueDates = [...new Set([...allDated.map((item) => item.dateLabel), activeDateLabel])];
       const prevValue = select.value;
 
       select.innerHTML =
@@ -7349,6 +7391,7 @@
       } else {
         select.value = 'all';
       }
+      updateModalNotePlaceholder();
     }
 
     function addNoteFromModal() {
@@ -7365,8 +7408,9 @@
           createdAt: `${day.date}${getActiveDayYear(day, week)}`
         });
       } else {
-        const day = getActiveDayRecord(appState.selectedDayId);
-        day.todayNotes.unshift({
+        const target = getModalDatedNoteTarget();
+        if (!Array.isArray(target.day.todayNotes)) target.day.todayNotes = [];
+        target.day.todayNotes.unshift({
           id: Date.now(),
           text
         });
