@@ -2258,21 +2258,23 @@
             </summary>
             <div class="settings-accordion-content space-y-3">
               <div id="google-drive-status" class="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-600" aria-live="polite"></div>
-              <div id="google-drive-connected-actions" class="hidden flex flex-wrap gap-2">
-                <button type="button" onclick="testGoogleDriveConnection()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Verbindung testen</button>
-                <button type="button" onclick="disconnectGoogleDrive()" class="rounded-md border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">Google Drive trennen</button>
-              </div>
-              <button id="google-drive-connect-button" type="button" onclick="connectGoogleDrive()" class="w-full rounded-lg bg-white border border-slate-300 hover:bg-slate-50 px-3 py-2.5 flex items-center justify-center gap-2 text-xs font-bold text-slate-800 transition">
-                <svg class="w-4 h-4" viewBox="0 0 48 48" aria-hidden="true"><path fill="#00832d" d="M16.5 6h10.2L10.2 34.8H0z"/><path fill="#0066da" d="M10.2 34.8h33.6L38.7 44H5.1z"/><path fill="#ffba00" d="M26.7 6h10.2L53 34.8H42.8z" transform="translate(-5)"/></svg>
-                Google Drive Account verbinden
-              </button>
-              <div class="border-t border-slate-200 pt-3 space-y-2">
+              <div class="space-y-2">
                 <p class="text-[11px] font-semibold text-slate-700">Einmalige Einrichtung der Google-Anbindung</p>
                 <p class="text-[11px] text-slate-500">Für die sichere Anmeldung benötigt Google eine OAuth-Client-ID für diese App. Diese wird in der Google Cloud Console erstellt. Dein Google-Passwort wird niemals in My Focus Manager eingegeben oder gespeichert.</p>
                 <label for="google-drive-client-id" class="block text-[11px] font-semibold text-slate-600">Google OAuth Client-ID</label>
                 <input id="google-drive-client-id" type="text" autocomplete="off" spellcheck="false" placeholder="xxxx.apps.googleusercontent.com" class="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-indigo-500">
-                <button type="button" onclick="saveGoogleDriveClientId()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Client-ID speichern</button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="saveGoogleDriveClientId()" class="w-full rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2.5 text-xs font-bold text-slate-800 transition">Client-ID speichern</button>
+                  <button id="google-drive-connect-button" type="button" onclick="connectGoogleDrive()" disabled class="w-full rounded-lg bg-slate-100 border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-400 transition cursor-not-allowed">
+                    Google Drive Account verbinden
+                  </button>
+                </div>
                 <p class="text-[10px] text-slate-400">Benötigt: Google Drive API, OAuth-Webclient und deine App-Adresse als autorisierten JavaScript-Ursprung. Die Verbindung funktioniert über HTTPS oder localhost, nicht zuverlässig beim Öffnen per file://.</p>
+                <button id="google-drive-delete-client-button" type="button" onclick="deleteGoogleDriveClientId()" disabled class="w-full rounded-md border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-400 opacity-50 cursor-not-allowed transition">Client-ID löschen</button>
+              </div>
+              <div id="google-drive-connected-actions" class="hidden flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+                <button type="button" onclick="testGoogleDriveConnection()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Verbindung testen</button>
+                <button type="button" onclick="disconnectGoogleDrive()" class="rounded-md border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-50">Google Drive trennen</button>
               </div>
             </div>
           </details>
@@ -9929,16 +9931,31 @@
       const box = document.getElementById('google-drive-status');
       if(!box) return;
       const saved = (()=>{try{return JSON.parse(localStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')}catch(e){return null}})();
+      const hasClientId = !!localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
       const actions = document.getElementById('google-drive-connected-actions');
       const connect = document.getElementById('google-drive-connect-button');
+      const deleteButton = document.getElementById('google-drive-delete-client-button');
+      if(connect){
+        connect.disabled = !hasClientId;
+        connect.classList.toggle('cursor-not-allowed',!hasClientId);
+        connect.classList.toggle('opacity-50',!hasClientId);
+        connect.classList.toggle('bg-slate-100',!hasClientId);
+        connect.classList.toggle('text-slate-400',!hasClientId);
+        connect.classList.toggle('border-slate-200',!hasClientId);
+        connect.classList.toggle('bg-white',hasClientId);
+        connect.classList.toggle('text-slate-800',hasClientId);
+        connect.classList.toggle('border-slate-300',hasClientId);
+        connect.classList.toggle('hover:bg-slate-50',hasClientId);
+        connect.textContent = saved?.connected ? googleDriveText('Google-Verbindung erneuern','Reconnect Google') : googleDriveText('Google Drive Account verbinden','Connect Google Drive account');
+      }
+      if(deleteButton){deleteButton.disabled=!hasClientId;deleteButton.classList.toggle('opacity-50',!hasClientId);deleteButton.classList.toggle('cursor-not-allowed',!hasClientId);deleteButton.classList.toggle('text-red-400',!hasClientId);deleteButton.classList.toggle('text-red-700',hasClientId);}
       if(saved && saved.connected){
-        box.innerHTML = `<div class="flex items-start gap-2"><span class="text-emerald-600 font-bold">●</span><div><p class="font-bold text-slate-800">${googleDriveText('Google Drive wurde eingerichtet','Google Drive is configured')}</p><p class="mt-1">${escapeHtml(saved.email||googleDriveText('Google-Konto verbunden','Google account connected'))}</p><p class="mt-1 text-[10px] text-slate-400">${googleDriveText('Eingerichtet am','Connected on')}: ${escapeHtml(saved.connectedAt||'')}</p><p class="mt-1 text-[10px] text-amber-700">${googleDriveText('Für einen Upload kann eine erneute Google-Freigabe erforderlich sein.','Google may ask you to authorize again before uploading.')}</p></div></div>${message?`<p class="mt-2 text-xs ${message.ok?'text-emerald-700':'text-red-600'}">${escapeHtml(message.text)}</p>`:''}`;
+        box.innerHTML = `<div class="flex items-start gap-2"><span class="text-emerald-600 font-bold">●</span><div><p class="font-bold text-slate-800">${googleDriveText('Google Drive erfolgreich verbunden','Google Drive connected successfully')}</p><p class="mt-1">${escapeHtml(saved.email||googleDriveText('Google-Konto verbunden','Google account connected'))}</p><p class="mt-1 text-[10px] text-slate-400">${googleDriveText('Verbunden am','Connected on')}: ${escapeHtml(saved.connectedAt||'')}</p></div></div>${message?`<p class="mt-2 text-xs ${message.ok?'text-emerald-700':'text-red-600'}">${escapeHtml(message.text)}</p>`:''}`;
         if(actions) actions.classList.remove('hidden');
-        if(connect) connect.textContent = googleDriveText('Google-Verbindung erneuern','Reconnect Google');
       } else {
-        box.innerHTML = `<p>${googleDriveText('Noch kein Google-Drive-Konto verbunden.','No Google Drive account connected yet.')}</p>${message?`<p class="mt-2 text-xs ${message.ok?'text-emerald-700':'text-red-600'}">${escapeHtml(message.text)}</p>`:''}`;
+        const defaultText = hasClientId ? googleDriveText('Google OAuth Client-ID erfolgreich gespeichert. Du kannst Google Drive jetzt verbinden.','Google OAuth client ID saved successfully. You can now connect Google Drive.') : googleDriveText('Bitte hinterlege zunächst deine Google OAuth Client-ID.','Please add your Google OAuth client ID first.');
+        box.innerHTML = `<div class="flex items-start gap-2"><span class="${hasClientId?'text-emerald-600':'text-slate-400'} font-bold">${hasClientId?'●':'○'}</span><p class="${hasClientId?'font-semibold text-emerald-700':'text-slate-600'}">${message?escapeHtml(message.text):defaultText}</p></div>`;
         if(actions) actions.classList.add('hidden');
-        if(connect) connect.textContent = googleDriveText('Google Drive Account verbinden','Connect Google Drive account');
       }
     }
     function saveGoogleDriveClientId(){
@@ -9949,7 +9966,16 @@
         return;
       }
       localStorage.setItem(GOOGLE_DRIVE_CLIENT_KEY,value);
-      renderGoogleDriveStatus({ok:true,text:googleDriveText('Client-ID gespeichert. Du kannst Google Drive jetzt verbinden.','Client ID saved. You can now connect Google Drive.')});
+      renderGoogleDriveStatus({ok:true,text:googleDriveText('Google OAuth Client-ID erfolgreich gespeichert. Du kannst Google Drive jetzt verbinden.','Google OAuth client ID saved successfully. You can now connect Google Drive.')});
+    }
+    function deleteGoogleDriveClientId(){
+      if(!localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)) return;
+      const confirmed=confirm(googleDriveText('Möchtest du die gespeicherte Google OAuth Client-ID wirklich löschen? Dabei wird auch die Google-Drive-Verbindung getrennt. Andere lokale Daten bleiben unverändert.','Are you sure you want to delete the saved Google OAuth client ID? This will also disconnect Google Drive. Other local data will remain unchanged.'));
+      if(!confirmed) return;
+      disconnectGoogleDrive();
+      localStorage.removeItem(GOOGLE_DRIVE_CLIENT_KEY);
+      const input=document.getElementById('google-drive-client-id');if(input) input.value='';
+      renderGoogleDriveStatus({ok:true,text:googleDriveText('Google OAuth Client-ID wurde gelöscht und Google Drive getrennt. Andere lokale Daten wurden nicht verändert.','Google OAuth client ID was deleted and Google Drive disconnected. Other local data was not changed.')});
     }
     function loadGoogleIdentityScript(){
       return new Promise((resolve,reject)=>{
