@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Focus Manager</title>
+  <title>Focus Manager</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="focus-manager-icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%3Cdefs%3E%0A%20%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233472D6%22%2F%3E%0A%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23183D91%22%2F%3E%0A%20%20%3C%2FlinearGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2217%22%20fill%3D%22url%28%23bg%29%22%2F%3E%0A%3Cpath%20d%3D%22M45%2015H28C19.5%2015%2015%2019.8%2015%2028V49%0A%20%20%20%20%20%20%20%20%20M16%2034C19.5%2030.8%2024%2029.5%2030%2029.5H44%22%0A%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%226.2%22%0A%20%20%20%20%20%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3C%2Fsvg%3E" />
@@ -2088,7 +2088,207 @@
     body:not(.settings-open):not(.notes-open):not(.guides-open) .top-control-zone > div {
       padding-bottom: 16px !important;
     }
-</style>
+
+    /* Einheitliche kompakte Zurück-Pfeile in den Einstellungs- und Sicherungsansichten. */
+    .back-arrow-icon { width:13px; height:13px; flex:0 0 13px; display:block; }
+    #settings-modal .settings-page-footer { width:100% !important; box-sizing:border-box !important; border-top:1px solid #cbd5e1 !important; padding-top:12px !important; margin-top:12px !important; }
+    #settings-modal .settings-page-footer .settings-back-bottom { min-width:0 !important; }
+    .backup-bottom-back { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:7px 2px; border:0; border-radius:0; background:transparent; color:#64748b; font-size:11px; font-weight:600; cursor:pointer; }
+    .backup-bottom-back:hover { color:#1e293b; background:transparent; }
+    .backup-view-heading { padding-bottom:12px; border-bottom:1px solid #cbd5e1; }
+    .backup-top-back { border:0; background:transparent; padding:7px 2px; color:#64748b; }
+    .backup-top-back:hover { border:0; background:transparent; color:#1e293b; }
+    @media (max-width:680px) {
+      .settings-accordion-grid:not(.hidden) { grid-template-columns:minmax(0,1fr) !important; }
+      .settings-accordion-grid > details.settings-accordion { width:100% !important; grid-column:1 / -1 !important; box-sizing:border-box; }
+    }
+    @media (max-width:640px) {
+      .brand-home-button h1 { font-size:16px !important; line-height:1.2 !important; }
+      .brand-home-button .brand-mark { width:24px !important; height:24px !important; min-width:24px !important; flex:0 0 24px !important; }
+      .brand-home-button .brand-mark svg { width:22px !important; height:22px !important; }
+    }
+
+
+    /* ===== Freigegebene UI-Verfeinerungen: Einstellungen, Tagesplan und mobile Notizen ===== */
+    #settings-modal .settings-page-heading .settings-back-top {
+      width:36px !important;
+      height:36px !important;
+      min-width:36px !important;
+      min-height:36px !important;
+      padding:0 !important;
+      border:1px solid rgba(113,113,122,.78) !important;
+      border-radius:6px !important;
+      background:rgba(39,39,42,.88) !important;
+      color:#fff !important;
+      box-shadow:0 1px 2px rgba(15,23,42,.12);
+    }
+    #settings-modal .settings-page-heading .settings-back-top:hover {
+      background:rgba(50,50,54,.94) !important;
+      border-color:rgba(161,161,170,.9) !important;
+    }
+    .settings-close-x {
+      width:36px !important;
+      height:36px !important;
+      min-width:36px !important;
+      min-height:36px !important;
+      padding:0 !important;
+      border:1px solid rgba(113,113,122,.78) !important;
+      border-radius:6px !important;
+      background:rgba(39,39,42,.88) !important;
+      color:#fff !important;
+      box-shadow:0 1px 2px rgba(15,23,42,.12);
+      flex:0 0 36px !important;
+    }
+    .settings-close-x:hover {
+      background:rgba(50,50,54,.94) !important;
+      border-color:rgba(161,161,170,.9) !important;
+    }
+    @keyframes settingsCloseXSpin {
+      from { transform:rotate(0deg); }
+      to { transform:rotate(180deg); }
+    }
+    .settings-close-x:hover svg {
+      animation:settingsCloseXSpin 380ms linear 1;
+      transform-origin:50% 50%;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .settings-close-x:hover svg { animation:none; }
+    }
+    .notes-list-scroll {
+      box-sizing:border-box;
+      padding:8px 10px 8px 12px;
+      border:1px solid #e2e8f0;
+      border-radius:6px;
+      background:#fff;
+      box-shadow:0 1px 3px rgba(15,23,42,.06);
+      scrollbar-width:thin;
+      scrollbar-color:#cbd5e1 transparent;
+    }
+    .notes-list-scroll::-webkit-scrollbar { width:8px; }
+    .notes-list-scroll::-webkit-scrollbar-track { background:transparent; margin:9px 2px; }
+    .notes-list-scroll::-webkit-scrollbar-thumb { background:#cbd5e1; border:2px solid #fff; border-radius:999px; }
+    .notes-list-scroll::-webkit-scrollbar-thumb:hover { background:#94a3b8; }
+    #settings-modal .settings-page-footer { display:none !important; }
+
+    /* Stabile zweispaltige Einstellungen: jede Box behält ihre Spalte und Position.
+       Aufklappen vergrößert nur die jeweilige Box; andere Boxen werden nicht umsortiert. */
+    @media (min-width:681px) {
+      #settings-panel-general.settings-accordion-grid:not(.hidden) {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+        grid-template-rows:auto auto auto auto;
+        grid-auto-flow:row;
+        align-items:start;
+        column-gap:14px;
+        row-gap:14px;
+      }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion {
+        display:block;
+        width:100%;
+        min-width:0;
+        height:auto;
+        margin:0;
+        align-self:start;
+      }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion:nth-of-type(1) { grid-column:1; grid-row:1; }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion:nth-of-type(2) { grid-column:1; grid-row:2; }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion:nth-of-type(3) { grid-column:2; grid-row:1; }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion:nth-of-type(4) { grid-column:2; grid-row:2; }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion:nth-of-type(5) { grid-column:1; grid-row:3; }
+      #settings-panel-general.settings-accordion-grid > details.settings-danger {
+        grid-column:1 / -1;
+        grid-row:4;
+        width:100%;
+        margin:0;
+      }
+    }
+    @media (max-width:680px) {
+      #settings-panel-general.settings-accordion-grid:not(.hidden) {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) !important;
+        gap:11px !important;
+      }
+      #settings-panel-general.settings-accordion-grid > details.settings-accordion {
+        display:block;
+        width:100% !important;
+        margin:0;
+      }
+      #settings-panel-general.settings-accordion-grid > details.settings-danger { grid-column:auto !important; }
+    }
+
+    /* Einheitliche, moderate Curved-Rundung für Tagesfortschritt, Aufgaben-
+       Karteikarten sowie die aufklappbaren Notiz- und Tagesfazit-Boxen. */
+    #day-view-panel > .index-card,
+    #day-grid .todo-block-card,
+    #notes-section .reflection-zone-card,
+    #reflection-section .reflection-zone-card {
+      border-radius:7px !important;
+    }
+
+    /* Mobile Notiz-Kopfzeile: Tabs oben, vollständiger Titel darunter, Öffnen-Pfeil rechts. */
+    /* Mobile: der Markenname und die Überschrift des Tagesfazits erhalten 17px. */
+    @media (max-width:640px) {
+      .brand-home-button h1 { font-size:17px !important; line-height:1.2 !important; }
+      #reflection-section .reflection-zone-card > div[role="button"] > div:first-child h2 {
+        font-size:17px !important;
+        line-height:1.25 !important;
+      }
+    }
+
+    @media (max-width:639px) {
+      #notes-section .reflection-zone-card > div[role="button"] {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) 28px;
+        grid-template-rows:auto auto;
+        align-items:center;
+        column-gap:8px !important;
+        row-gap:8px !important;
+        padding-top:12px !important;
+        padding-bottom:12px !important;
+      }
+      #notes-section .reflection-zone-card > div[role="button"] > div:first-child {
+        grid-column:1;
+        grid-row:2;
+        display:flex !important;
+        flex:initial !important;
+        min-width:0 !important;
+        align-items:center;
+        gap:9px !important;
+      }
+      #notes-section .reflection-zone-card > div[role="button"] > div:first-child h2 {
+        min-width:0 !important;
+        white-space:normal !important;
+        overflow:visible !important;
+        text-overflow:clip !important;
+        font-size:12px !important;
+        line-height:1.35 !important;
+      }
+      #notes-section .reflection-zone-card > div[role="button"] > div:first-child h2 span {
+        display:inline !important;
+      }
+      #notes-section #notes-main-switch {
+        grid-column:1;
+        grid-row:1;
+        justify-self:start;
+        flex:initial !important;
+      }
+      #notes-section .reflection-zone-card > div[role="button"] > div:nth-child(2) {
+        display:contents !important;
+      }
+      #notes-section #notes-toggle-icon {
+        width:18px !important;
+        height:18px !important;
+      }
+      #notes-section .reflection-zone-card > div[role="button"] > div:nth-child(2) > span[aria-hidden="true"] {
+        grid-column:2;
+        grid-row:2;
+        width:28px !important;
+        height:28px !important;
+        justify-self:end;
+      }
+    }
+
+  </style>
   <script id="google-identity-services" src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
@@ -2099,13 +2299,13 @@
 
       <!-- Kopfzeile -->
       <header class="flex items-center justify-between gap-3 pb-1">
-        <button type="button" id="brand-home-button" onclick="returnToDayPlanFromBrand()" title="Zum Tagesplan" aria-label="My Focus Manager – zum Tagesplan" class="brand-home-button inline-flex items-center gap-1.5 min-w-0 rounded-md px-1 py-1 -ml-1 select-none cursor-pointer">
+        <button type="button" id="brand-home-button" onclick="returnToDayPlanFromBrand()" title="Zum Tagesplan" aria-label="Focus Manager – zum Tagesplan" class="brand-home-button inline-flex items-center gap-1.5 min-w-0 rounded-md px-1 py-1 -ml-1 select-none cursor-pointer">
           <span class="brand-mark w-9 h-9 flex items-center justify-center shrink-0 text-white" aria-hidden="true">
             <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 17L8 12L10 17L19 4.5M14.8 5.4L19 4.5L18.5 9.2" />
             </svg>
           </span>
-          <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">My Focus Manager</h1>
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">Focus Manager</h1>
         </button>
 
         <!-- Rechte Header-Icons als sauberer Einzeiler -->
@@ -2194,7 +2394,7 @@
             </div>
           </div>
         </div>
-        <button type="button" onclick="closeSettingsModal()" aria-label="Zurück zum Tagesplan" class="settings-back-top inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap">← <span>Zurück zum Tagesplan</span></button>
+        <button type="button" onclick="closeSettingsModal()" aria-label="Einstellungen schließen und zum Tagesplan zurückkehren" title="Einstellungen schließen" class="settings-close-x settings-back-top inline-flex items-center justify-center w-9 h-9 min-w-[36px] rounded-md border border-slate-500/80 bg-slate-900 hover:bg-slate-700 hover:border-slate-400 text-white transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2" style="flex:0 0 36px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
 
       <!-- Switch in Einstellungen: Allgemeines | Template verwalten -->
@@ -2458,7 +2658,7 @@
               <svg class="w-9 h-9 shrink-0 text-slate-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg>
               <div class="min-w-0"><p class="text-base font-bold text-slate-900" data-i18n="backupTitle">Datensicherung</p><p class="text-[11px] text-slate-500" data-i18n="backupSubtitle">Exportiere oder importiere deine Focus Manager Daten.</p></div>
             </div>
-            <button type="button" onclick="closeBackupView()" class="backup-top-back">← <span data-i18n="back">Zurück</span></button>
+            <button type="button" onclick="closeBackupView()" class="backup-top-back"><svg class="back-arrow-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15.5 10H5.5M10.5 5L5.5 10L10.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="back">Zurück</span></button>
           </div>
           <div class="inline-flex w-full rounded-lg border border-slate-200 bg-slate-100 p-1 gap-1" role="tablist">
             <button id="backup-tab-export" type="button" onclick="switchBackupMode('export')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="export">Exportieren</button>
@@ -2471,12 +2671,14 @@
             <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
           </section>
           <section id="backup-import-panel" class="hidden space-y-3">
-            <div class="rounded-lg border border-slate-200 p-3 space-y-2"><p class="text-xs font-semibold" data-i18n="chooseZip">ZIP-Sicherung auswählen</p><div class="flex flex-wrap items-center gap-2"><label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">Datei auswählen</label><span id="backup-file-name" class="text-xs text-slate-500" data-i18n="noFileSelected">Keine Datei ausgewählt</span><input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)"></div><p class="text-[11px] text-slate-500" data-i18n="importHint">Die Datei wird zuerst geprüft. Deine bestehenden Daten werden erst nach deiner Bestätigung ersetzt.</p></div>
+            <div class="rounded-lg border border-slate-200 p-3 space-y-2"><p class="text-xs font-semibold" data-i18n="localZipTitle">Lokale ZIP-Sicherung</p><div class="flex flex-wrap items-center gap-2"><label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">ZIP-Datei auswählen</label><span id="backup-file-name" class="text-xs text-slate-500" data-i18n="noFileSelected">Keine Datei ausgewählt</span><input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)"></div><p class="text-[11px] text-slate-500" data-i18n="importHint">Importiere eine ZIP-Sicherung von deinem Gerät. Die Datei wird zuerst geprüft; bestehende Daten werden erst nach deiner Bestätigung ersetzt.</p></div>
+            <div class="border-t border-slate-200 pt-3"></div>
+            <div id="google-drive-import-card" class="rounded-lg border border-slate-200 p-3 space-y-2" aria-live="polite"><div><p class="text-xs font-semibold" data-i18n="googleDriveImportTitle">Google-Drive-Import</p><p class="text-[11px] text-slate-500 mt-1" data-i18n="googleDriveImportHint">Ein Backup direkt aus deinem verbundenen Google Drive importieren.</p></div><button id="google-drive-import-button" type="button" onclick="loadGoogleDriveBackups()" disabled class="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed opacity-70" data-i18n="googleDriveImportAction">Google Drive synchronisieren</button><p id="google-drive-import-status" class="text-[11px] text-slate-500" aria-live="polite"></p><div id="google-drive-backup-list" class="hidden space-y-2"></div></div>
             <div id="backup-import-preview" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
             <div id="backup-import-feedback" class="hidden rounded-lg p-3 text-xs font-semibold"></div>
           </section>
           <div class="mt-auto pt-5 sticky bottom-0 bg-white/95 pb-1">
-            <button type="button" onclick="closeBackupView()" class="rounded-[4px] border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">← <span data-i18n="back">Zurück</span></button>
+            <button type="button" onclick="closeBackupView()" class="backup-bottom-back"><svg class="back-arrow-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M15.5 10H5.5M10.5 5L5.5 10L10.5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="back">Zurück</span></button>
           </div>
         </div>
 
@@ -2617,9 +2819,6 @@
           </div>
         </div>
 
-      </div>
-      <div class="settings-page-footer flex justify-end pt-3 mt-2 border-t border-slate-200 shrink-0">
-        <button type="button" onclick="closeSettingsModal()" class="settings-back-bottom inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-600 text-[10px] sm:text-xs font-semibold transition cursor-pointer">← <span>Zurück zum Tagesplan</span></button>
       </div>
     </div>
   </section>
@@ -3035,10 +3234,10 @@
             </span>
             <div class="min-w-0 flex flex-col">
               <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Meine Anleitungen</h2>
-              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practices …</span>
+              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practices, Inspirationen, Manifeste …</span>
             </div>
           </div>
-          <button type="button" onclick="openTemplateSettingsFromGuides()" aria-label="Zurück zum Template" class="settings-back-top inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap">← <span>Zurück zum Template</span></button>
+          <button type="button" onclick="closeGuidesView()" aria-label="Meine Anleitungen schließen und zum Tagesplan zurückkehren" title="Meine Anleitungen schließen" class="settings-close-x settings-back-top inline-flex items-center justify-center w-9 h-9 min-w-[36px] rounded-md border text-white transition cursor-pointer" style="flex:0 0 36px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
 
         <div class="mt-3.5 flex items-center justify-end shrink-0" role="tablist" aria-label="Anleitungsbereich wählen">
@@ -3055,11 +3254,7 @@
         <div id="guides-panel-mine" class="guides-content-panel flex-1 min-h-[150px] mt-4"></div>
         <div id="guides-panel-manage" class="guides-content-panel hidden flex-1 min-h-[150px] mt-4"></div>
 
-        <div class="flex justify-end pt-4 mt-2 border-t border-slate-200">
-          <button type="button" onclick="closeGuidesView()" class="settings-back-bottom inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
-            <span>←</span><span>Zurück zum Tagesplan</span>
-          </button>
-        </div>
+
       </div>
     </section>
 
@@ -3078,7 +3273,7 @@
             <span class="notes-page-subtitle text-xs font-medium text-slate-500 leading-tight">Wechsle zwischen allgemeinen Notizen und Tagesnotizen</span>
           </div>
         </div>
-        <button type="button" onclick="closeNotesOverviewModal()" aria-label="Zurück zum Tagesplan" class="settings-back-top inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-[10px] sm:text-xs font-semibold transition cursor-pointer whitespace-nowrap">← <span>Zurück zum Tagesplan</span></button>
+        <button type="button" onclick="closeNotesOverviewModal()" aria-label="Notizen schließen und zum Tagesplan zurückkehren" title="Notizen schließen" class="settings-close-x settings-back-top inline-flex items-center justify-center w-9 h-9 min-w-[36px] rounded-md border text-white transition cursor-pointer" style="flex:0 0 36px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
 
       <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 pb-1 shrink-0">
@@ -3132,13 +3327,9 @@
         </button>
       </div>
 
-      <div id="modal-notes-list" class="mt-3 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden pr-1 space-y-0 overscroll-contain"></div>
+      <div id="modal-notes-list" class="notes-list-scroll mt-5 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden space-y-0 overscroll-contain"></div>
 
-      <div class="flex justify-end pt-4 mt-2 border-t border-slate-200">
-        <button type="button" onclick="closeNotesOverviewModal()" class="settings-back-bottom inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
-          <span>←</span><span>Zurück zum Tagesplan</span>
-        </button>
-      </div>
+
     </div>
   </section>
 
@@ -3147,7 +3338,7 @@
   <!-- ==================== 3. DEVELOPER-FOOTER ==================== -->
   <footer class="dev-footer w-full mt-auto">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] tracking-wide">
-      <span>&copy; 2026 My Focus Manager &middot; Developed by SuperfreshDev</span>
+      <span>&copy; 2026 Focus Manager &middot; Developed by SuperfreshDev</span>
       <span class="text-[10px] opacity-75 font-mono">Personal Focus Manager</span>
     </div>
   </footer>
@@ -9628,7 +9819,7 @@
       'Gehe zu':'Go to','Datensicherung':'Backup','Exportiere oder importiere deine Focus Manager Daten.':'Export or import your Focus Manager data.',
       'Erstelle eine ZIP-Sicherung des aktuellen Datenstands.':'Create a ZIP backup of your current data.',
       'Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.':'The export includes your configuration and all four quarters of the current calendar year.',
-      'Export erstellen':'Create Export','Exportieren':'Export','Importieren':'Import','Zurück':'Back','ZIP-Sicherung auswählen':'Choose ZIP Backup',
+      'Export erstellen':'Create Export','Exportieren':'Export','Importieren':'Import','Zurück':'Back','ZIP-Sicherung auswählen':'Choose ZIP Backup','Lokale ZIP-Sicherung':'Local ZIP backup','ZIP-Datei auswählen':'Choose ZIP file','Google-Drive-Import':'Google Drive import','Ein Backup direkt aus deinem verbundenen Google Drive importieren.':'Import a backup directly from your connected Google Drive.','Google Drive synchronisieren':'Sync Google Drive','Aus Google Drive importieren':'Import from Google Drive','Bitte verbinde Google Drive zuerst in den Einstellungen.':'Connect Google Drive in Settings first.','Es wurde noch keine ZIP-Sicherung in deinem Focus-Manager-Drive-Ordner gefunden.':'No ZIP backup was found in your Focus Manager Drive folder.','Google-Drive-Sicherungen werden geladen…':'Loading Google Drive backups…','Sicherung wird aus Google Drive geladen…':'Downloading backup from Google Drive…',
       'Die Datei wird zuerst geprüft. Deine bestehenden Daten werden erst nach deiner Bestätigung ersetzt.':'The file will be checked first. Your existing data will only be replaced after your confirmation.',
       'Beinhaltet:':'Includes:','Möchtest du diese Daten in deinen Focus Manager übernehmen?':'Do you want to restore this data to your Focus Manager?',
       'Ja, Daten übernehmen':'Yes, Restore Data','Import erfolgreich. Die Daten wurden übernommen.':'Import successful. Your data has been restored.',
@@ -9636,7 +9827,7 @@
       'Kein Template verwenden':'Do not use a template','Wochentage zuweisen':'Assign Weekdays','Änderungen werden direkt gespeichert':'Changes are saved automatically',
       'Ausrichtung':'Alignment','Linksbündig':'Left Aligned','Mittig':'Centered','Rechtsbündig':'Right Aligned',
       'Neues Zitat eingeben...':'Enter a new quote...','+ Hinzufügen':'+ Add','Hinzufügen':'Add','Akzent-Skin wählen':'Choose Accent Skin',
-      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Meine Notizen':'My Notes','Notizübersicht':'Notes Overview','Allgemeine':'General','Meine Anleitungen':'My Guides','Nachschlagewerke, Abläufe, Best Practices …':'Reference guides, workflows, best practices …','Anleitungen verwalten':'Manage Guides','Zurück zum Template':'Back to Template','Zurück zum Tagesplan':'Back to Day Plan','Zum Tagesplan':'Go to Day Plan','Meine Anleitungen öffnen':'Open My Guides','Anleitungsbereich wählen':'Choose guide section',
+      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Meine Notizen':'My Notes','Notizübersicht':'Notes Overview','Allgemeine':'General','Meine Anleitungen':'My Guides','Nachschlagewerke, Abläufe, Best Practices, Inspirationen, Manifeste …':'Reference guides, workflows, best practices, inspiration, manifestos …','Anleitungen verwalten':'Manage Guides','Zurück zum Template':'Back to Template','Zurück zum Tagesplan':'Back to Day Plan','Zum Tagesplan':'Go to Day Plan','Meine Anleitungen öffnen':'Open My Guides','Anleitungsbereich wählen':'Choose guide section',
       'Wechsle zwischen allgemeinen Notizen und Tagesnotizen':'Switch between general notes and daily notes','Wechsle zwischen allgemeinen Notizen und speziellen Daten':'Switch between general notes and specific dates','Tagesnotizen':'Daily Notes',
       'Allgemeine Notizen':'General Notes','Notiz machen':'Add Note','+ Notiz machen':'+ Add Note','Notiz schreiben (mehrere Zeilen möglich)...':'Write a note (multiple lines possible)...',
       '+ Notiz speichern':'+ Save Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','0 Notizen':'0 Notes',
@@ -9713,7 +9904,7 @@
          const jumpTodayButton=document.getElementById('btn-jump-today-week');if(jumpTodayButton)jumpTodayButton.title=appLanguage==='en'?'Jump back to today':'Zurück zum heutigen Tag springen';
          const defaultTemplateOption=document.querySelector('#general-use-template-select option[value=""]');if(defaultTemplateOption && defaultTemplateOption.textContent!=='Do not use a template')defaultTemplateOption.textContent='Do not use a template';
         const emptyEditOption=document.querySelector('#template-edit-select option[value=""]');if(emptyEditOption && emptyEditOption.textContent!=='– No template saved yet –')emptyEditOption.textContent='– No template saved yet –';
-        document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.getAttribute('data-i18n');const map={chooseFile:'Choose File',noFileSelected:'No file selected',backupTitle:'Backup',backupSubtitle:'Export or import your Focus Manager data.',back:'Back',export:'Export',import:'Import',exportDesc:'Create a ZIP backup of your current data.',exportHint:'The export includes your configuration and all four quarters of the current calendar year.',createExport:'Create Export',chooseZip:'Choose ZIP Backup',importHint:'The file will be checked first. Your existing data will only be replaced after your confirmation.'};if(map[key] && el.textContent!==map[key])el.textContent=map[key];});
+        document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.getAttribute('data-i18n');const map={chooseFile:'Choose ZIP file',noFileSelected:'No file selected',localZipTitle:'Local ZIP backup',googleDriveImportTitle:'Google Drive import',googleDriveImportHint:'Import a backup directly from your connected Google Drive.',googleDriveImportAction:'Sync Google Drive',backupTitle:'Backup',backupSubtitle:'Export or import your Focus Manager data.',back:'Back',export:'Export',import:'Import',exportDesc:'Create a ZIP backup of your current data.',exportHint:'The export includes your configuration and all four quarters of the current calendar year.',createExport:'Create Export',chooseZip:'Choose ZIP Backup',importHint:'Import a ZIP backup stored on your device. It will be checked first; existing data is replaced only after your confirmation.'};if(map[key] && el.textContent!==map[key])el.textContent=map[key];});
       }
       document.documentElement.lang=appLanguage;
       const select=document.getElementById('settings-language-select');if(select)select.value=appLanguage;
@@ -9781,12 +9972,12 @@
 
     function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
     function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
-    function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});}
+    function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});if(!exp)syncGoogleDriveImportAvailability();}
     function getBackupSnapshot(){const data={};BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});return data;}
     function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
     async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{const year=new Date().getFullYear(),snapshot=getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=`FocusManager_Backup_${year}_${new Date().toISOString().slice(0,10)}.zip`;const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
     function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
-    async function inspectBackupZip(event){const file=event.target.files?.[0];const preview=document.getElementById('backup-import-preview');const feedback=document.getElementById('backup-import-feedback');preview.classList.add('hidden');feedback.classList.add('hidden');pendingImportData=null;if(!file)return;try{if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');const zip=await JSZip.loadAsync(file);const configFile=zip.file('config.json');if(!configFile)throw new Error('config.json missing');const config=JSON.parse(await configFile.async('string'));if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');if(!valid)throw new Error('Invalid storage data');const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);pendingImportData=config.storage;const state=pendingImportData[STATE_STORAGE_KEY];if(state&&state.weeksStore){for(let q=1;q<=4;q++){const qFile=zip.file(`planning/${config.year}-Q${q}.json`);if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});}}}}const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');preview.innerHTML=`<p class="text-xs font-bold">${appLanguage==='en'?'Recognized files':'Erkannte Dateien'}</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul><p class="mt-3 text-xs font-semibold">${appLanguage==='en'?'Do you want to restore these data into your Focus Manager?':'Möchtest du diese Daten in deinen Focus Manager übernehmen?'}</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">${appLanguage==='en'?'Yes, restore data':'Ja, Daten übernehmen'}</button>`;preview.classList.remove('hidden');}catch(err){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');}}
+    async function inspectBackupZip(event){const file=event.target.files?.[0];const preview=document.getElementById('backup-import-preview');const feedback=document.getElementById('backup-import-feedback');preview.classList.add('hidden');feedback.classList.add('hidden');pendingImportData=null;if(!file)return;try{if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');const zip=await JSZip.loadAsync(file);const configFile=zip.file('config.json');if(!configFile)throw new Error('config.json missing');const config=JSON.parse(await configFile.async('string'));if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');if(!valid)throw new Error('Invalid storage data');const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);pendingImportData=config.storage;const state=pendingImportData[STATE_STORAGE_KEY];if(state&&state.weeksStore){for(let q=1;q<=4;q++){const qFile=zip.file(`planning/${config.year}-Q${q}.json`);if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});}}}}const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');preview.innerHTML=`<p class="text-xs font-bold">${appLanguage==='en'?'Recognized files':'Erkannte Dateien'}</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul><p class="mt-3 text-xs font-semibold">${appLanguage==='en'?'Do you want to restore these data into your Focus Manager?':'Möchtest du diese Daten in deinen Focus Manager übernehmen?'}</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">${appLanguage==='en'?'Yes, restore data':'Ja, Daten übernehmen'}</button>`;preview.classList.remove('hidden');return true;}catch(err){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');return false;}}
     function confirmBackupImport(){if(!pendingImportData)return;try{BACKUP_KEYS.forEach(k=>{const v=pendingImportData[k];if(v===null||typeof v==='undefined')localStorage.removeItem(k);else localStorage.setItem(k,(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?String(v):JSON.stringify(v));});const fb=document.getElementById('backup-import-feedback');fb.textContent=appLanguage==='en'?'Import successful. Your data has been restored.':'Import erfolgreich. Die Daten wurden übernommen.';fb.className='rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 p-3 text-xs font-semibold';fb.classList.remove('hidden');pendingImportData=null;setTimeout(()=>location.reload(),1100);}catch(err){const fb=document.getElementById('backup-import-feedback');fb.textContent=(appLanguage==='en'?'Import failed: ':'Import fehlgeschlagen: ')+(err.message||err);fb.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';fb.classList.remove('hidden');}}
     document.addEventListener('DOMContentLoaded',()=>{const savedTheme=localStorage.getItem(THEME_STORAGE_KEY);if(savedTheme&&/^(indigo-pro|emerald-focus|graphite-mono|lady-focus|ocean-ocean-drive|oranjo-mango)$/.test(savedTheme))setTheme(savedTheme);translateStaticUi();});
 
@@ -9957,6 +10148,7 @@
         box.innerHTML = `<div class="flex items-start gap-2"><span class="${hasClientId?'text-emerald-600':'text-slate-400'} font-bold">${hasClientId?'●':'○'}</span><p class="${hasClientId?'font-semibold text-emerald-700':'text-slate-600'}">${message?escapeHtml(message.text):defaultText}</p></div>`;
         if(actions) actions.classList.add('hidden');
       }
+      syncGoogleDriveImportAvailability();
     }
     function saveGoogleDriveClientId(){
       const input=document.getElementById('google-drive-client-id');
@@ -10068,6 +10260,71 @@
       }
       return response.status===204?null:response.json();
     }
+    function isGoogleDriveConnected(){
+      try { return JSON.parse(localStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')?.connected === true; }
+      catch(e) { return false; }
+    }
+    function syncGoogleDriveImportAvailability(){
+      const button=document.getElementById('google-drive-import-button');
+      const card=document.getElementById('google-drive-import-card');
+      if(!button||!card) return;
+      const connected=isGoogleDriveConnected();
+      button.disabled=!connected;
+      button.classList.toggle('cursor-not-allowed',!connected);
+      button.classList.toggle('opacity-70',!connected);
+      button.classList.toggle('bg-slate-100',!connected);
+      button.classList.toggle('text-slate-400',!connected);
+      button.classList.toggle('border-slate-200',!connected);
+      button.classList.toggle('bg-white',connected);
+      button.classList.toggle('text-slate-800',connected);
+      button.classList.toggle('border-slate-300',connected);
+      button.classList.toggle('hover:bg-slate-50',connected);
+      card.classList.toggle('opacity-70',!connected);
+      const status=document.getElementById('google-drive-import-status');
+      if(status&&!connected) status.textContent=googleDriveText('Bitte verbinde Google Drive zuerst in den Einstellungen.','Connect Google Drive in Settings first.');
+      else if(status&&connected) status.textContent='';
+    }
+    async function loadGoogleDriveBackups(){
+      if(!isGoogleDriveConnected()){syncGoogleDriveImportAvailability();return;}
+      const status=document.getElementById('google-drive-import-status');
+      const list=document.getElementById('google-drive-backup-list');
+      const button=document.getElementById('google-drive-import-button');
+      if(!status||!list) return;
+      status.textContent=googleDriveText('Google-Drive-Sicherungen werden geladen…','Loading Google Drive backups…');
+      list.classList.add('hidden'); list.innerHTML='';
+      if(button){button.disabled=true;button.classList.add('opacity-60');}
+      try{
+        const folderId=await getOrCreateGoogleDriveFolder();
+        const q=`'${folderId}' in parents and trashed=false and mimeType='application/zip'`;
+        const result=await googleDriveApi(`files?q=${encodeURIComponent(q)}&pageSize=50&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,modifiedTime,size)`);
+        const files=(result.files||[]).filter(file=>file.id&&file.name&&file.name.toLowerCase().endsWith('.zip'));
+        if(!files.length){status.textContent=googleDriveText('Es wurde noch keine ZIP-Sicherung in deinem Focus-Manager-Drive-Ordner gefunden.','No ZIP backup was found in your Focus Manager Drive folder.');return;}
+        status.textContent='';
+        list.innerHTML=files.map(file=>`<div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-2.5"><div class="min-w-0 flex-1"><p class="text-xs font-semibold text-slate-800 break-all">${escapeHtml(file.name)}</p><p class="text-[10px] text-slate-400">${file.modifiedTime?new Date(file.modifiedTime).toLocaleString(appLanguage==='en'?'en-GB':'de-DE'):''}${file.size?' · '+(Number(file.size)/1024).toFixed(1)+' KB':''}</p></div><button type="button" onclick="importGoogleDriveBackup('${encodeURIComponent(file.id)}','${encodeURIComponent(file.name)}')" class="rounded-md bg-slate-900 px-3 py-2 text-[11px] font-bold text-white hover:bg-slate-700">${googleDriveText('Importieren','Import')}</button></div>`).join('');
+        list.classList.remove('hidden');
+      }catch(err){status.textContent=(err.message||String(err));}
+      finally{if(button){button.disabled=!isGoogleDriveConnected();button.classList.remove('opacity-60');syncGoogleDriveImportAvailability();}}
+    }
+    async function importGoogleDriveBackup(encodedId,encodedName){
+      const fileId=decodeURIComponent(encodedId),fileName=decodeURIComponent(encodedName);
+      const status=document.getElementById('google-drive-import-status');
+      const feedback=document.getElementById('backup-import-feedback');
+      const list=document.getElementById('google-drive-backup-list');
+      if(status) status.textContent=googleDriveText('Sicherung wird aus Google Drive geladen…','Downloading backup from Google Drive…');
+      if(feedback) feedback.classList.add('hidden');
+      try{
+        const token=await ensureGoogleDriveToken();
+        const response=await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,{headers:{Authorization:'Bearer '+token}});
+        if(!response.ok){let detail='HTTP '+response.status;try{const data=await response.json();detail=data.error?.message||detail;}catch(e){}throw new Error(detail);}
+        const blob=await response.blob();
+        const file=new File([blob],fileName,{type:'application/zip'});
+        const inspected=await inspectBackupZip({target:{files:[file]}});
+        if(!inspected) throw new Error(googleDriveText('Die ZIP-Sicherung konnte nicht geprüft werden.','The ZIP backup could not be validated.'));
+        if(status) status.textContent=googleDriveText('Sicherung geladen. Bitte prüfe die Vorschau und bestätige den Import.','Backup loaded. Review the preview and confirm the import.');
+        if(list) list.classList.add('hidden');
+      }catch(err){if(status) status.textContent=googleDriveText('Import aus Google Drive fehlgeschlagen: ','Google Drive import failed: ')+(err.message||String(err));}
+    }
+
     async function getOrCreateGoogleDriveFolder(){
       let folderId=localStorage.getItem(GOOGLE_DRIVE_FOLDER_KEY);
       if(folderId) return folderId;
