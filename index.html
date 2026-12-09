@@ -10462,8 +10462,13 @@
           for(let gi=0;gi<guideRecords.length;gi++){
             const guide=guideRecords[gi];
             const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
-            const category=slug(guide.category||'ohne-kategorie');
-            const guideFolder=`planning/Anleitungen/${category}/${slug(guide.title)}-${String(gi+1).padStart(3,'0')}`;
+            // Der Ordnername entspricht dem Anleitungstitel (z. B. "Manifest").
+            // Die Kategorie (z. B. "Beziehungen") bleibt Metadatum in der JSON-Datei
+            // und wird ausdrücklich NICHT als zusätzliche Ordnerebene verwendet.
+            const baseFolderName=slug(guide.title);
+            const duplicateTitle=(guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName));
+            const guideFolderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
+            const guideFolder=`planning/Anleitungen/${guideFolderName}`;
             const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
             const imgs=Array.from(holder.querySelectorAll('img'));
             for(let ii=0;ii<imgs.length;ii++){
@@ -10482,6 +10487,18 @@
             guide.content=holder.innerHTML;
             zip.file(`${guideFolder}/anleitung.json`,JSON.stringify(guide,null,2));
           }
+          // Zentrale Übersicht: alle Anleitungen mit Titel, Kategorie und Ordnerpfad.
+          const guideIndex={
+            format:'focus-manager-guides-index',version:1,year,createdAt,
+            guides:guideRecords.map((guide,gi)=>{
+              const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
+              const baseFolderName=slug(guide.title);
+              const duplicateTitle=guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName);
+              const folderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
+              return {id:guide.id,title:guide.title,category:guide.category||'',folder:`planning/Anleitungen/${folderName}/`,file:`planning/Anleitungen/${folderName}/anleitung.json`};
+            })
+          };
+          zip.file('planning/Anleitungen/index.json',JSON.stringify(guideIndex,null,2));
         }
         const config={format:'focus-manager-backup',version:3,year,createdAt,includesGuides:includeGuides,guideAssets,storage:snapshot};
         const files=[{name:'config.json',content:JSON.stringify(config,null,2)}];
