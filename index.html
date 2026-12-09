@@ -4139,12 +4139,11 @@
       enabled: true,
       alignment: 'left',
       activeQuoteId: 'q-hungry',
+      // Nach einem Clean Reset stehen ausschließlich diese zwei englischen
+      // Zitate bereit. Beide bleiben anschließend regulär bearbeit- und löschbar.
       quotes: [
-        { id: 'q-hungry', text: 'Bleib hungrig, bleib wagemutig.', textEn: 'Stay hungry, stay foolish.', alternative: 'Bleib hungrig, bleib unkonventionell.' },
-        { id: 'q-one-percent', text: 'Jeden Tag 1 % besser.', textEn: '1% better every day.', alternative: 'Werde jeden Tag ein Prozent besser.' },
-        { id: 'q-bad-moments', text: 'Wir haben nur schlechte Momente, keinen schlechten Tag. Es hängt davon ab, wie wir darüber denken.', textEn: 'We only have bad moments, not a bad day. It depends on how we think about it.', alternative: 'Es gibt nur schlechte Momente, keinen schlechten Tag – es kommt darauf an, wie wir sie bewerten.' },
-        { id: 'q-shawshank', text: 'Entscheide dich fürs Leben – oder gib dich dem Sterben hin.', textEn: 'Get busy living or get busy dying.', alternative: 'Entscheide dich, ob du wirklich lebst oder innerlich stirbst.' },
-        { id: 'q-unbroken', text: 'Ein Moment des Schmerzes ist ein ganzes Leben voller Ruhm wert.', textEn: 'A moment of pain is worth a lifetime of glory.' }
+        { id: 'q-hungry', text: 'Stay hungry, stay foolish.', textEn: 'Stay hungry, stay foolish.' },
+        { id: 'q-unbroken', text: 'A moment of pain is worth a lifetime of glory.', textEn: 'A moment of pain is worth a lifetime of glory.' }
       ]
     };
 
@@ -10820,7 +10819,8 @@
       'Für die sichere Anmeldung benötigt Google eine OAuth-Client-ID für diese App. Diese wird in der Google Cloud Console erstellt. Dein Google-Passwort wird niemals in My Focus Manager eingegeben oder gespeichert.':'Google requires an OAuth client ID for this app. Create it in Google Cloud Console. Your Google password is never entered or stored in My Focus Manager.',
       'Google OAuth Client-ID':'Google OAuth Client ID','Client-ID speichern':'Save client ID',
       'Cloud-Synchronisation':'Cloud sync','Aktueller Stand in Cloud-Speichern':'Current state in cloud storage',
-      'Cloud-Stand in Focus Manager einrichten':'Set up cloud backup in Focus Manager',
+      'Cloud Stand in Focus Manager einrichten':'Set up cloud backup in Focus Manager',
+      'Dateien in die Cloud':'Files to the cloud','Mit Anleitungen anfügen':'Include guides',
       'Anleitungen':'Guides','Hochladen':'Upload','Einrichten':'Set up',
       'Möchtest du diesen Cloud-Stand wirklich einrichten?':'Do you really want to set up this cloud backup?',
       'Ja, einrichten':'Yes, set up','Abbrechen':'Cancel','Fenster schließen':'Close window',
@@ -10860,28 +10860,28 @@
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <section class="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
-          <h3 class="text-sm font-bold leading-snug text-slate-800">Aktueller Stand in Cloud-Speichern</h3>
+          <h3 class="text-sm font-bold leading-snug text-slate-800">Dateien in die Cloud</h3>
           <div class="my-5 flex min-h-[76px] items-center justify-center gap-3 text-slate-500" aria-label="Dateien werden in die Cloud hochgeladen">
             <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
               <rect x="7" y="12" width="29" height="34" rx="3" fill="#fff"/><rect x="12" y="8" width="29" height="34" rx="3" fill="#fff"/><rect x="17" y="4" width="29" height="34" rx="3" fill="#fff"/>
               <path d="M23 14h16M23 19h13M23 24h15" stroke="#94a3b8" stroke-width="1.4"/>
             </svg>
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/><path d="M26 33V21m-5 5 5-5 5 5"/></svg>
+            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
           </div>
           <label class="mb-4 flex items-center gap-2 text-xs font-medium text-slate-700">
             <input id="cloud-sync-include-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-indigo-600">
-            <span>Anleitungen</span>
+            <span>Mit Anleitungen anfügen</span>
           </label>
           <button id="cloud-sync-upload-button" type="button" onclick="cloudSyncUpload()" class="mt-auto inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Hochladen</button>
           <p id="cloud-sync-upload-status" class="mt-2 min-h-[30px] text-[11px] text-slate-500" aria-live="polite"></p>
         </section>
         <section class="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
-          <h3 class="text-sm font-bold leading-snug text-slate-800">Cloud-Stand in Focus Manager einrichten</h3>
+          <h3 class="text-sm font-bold leading-snug text-slate-800">Cloud Stand in Focus Manager einrichten</h3>
           <div class="my-5 flex min-h-[76px] items-center justify-center gap-3 text-slate-500" aria-label="Cloud-Daten werden in Focus Manager übernommen">
-            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/><path d="M26 12v12m-5-5 5 5 5-5"/></svg>
+            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="42" height="29" rx="3"/><path d="M19 44h14m-7-7v7M10 14h32"/></svg>
+            <div class="flex items-center gap-1.5 whitespace-nowrap text-slate-900" aria-label="My Focus Manager"><span class="text-2xl font-semibold leading-none" aria-hidden="true">→</span><span class="text-sm sm:text-base font-bold tracking-tight">My Focus Manager</span></div>
           </div>
           <p class="mb-4 text-xs leading-relaxed text-slate-600">Der ausgewählte Cloud-Stand wird vollständig in Focus Manager eingespielt. Dabei kann dein bisheriger lokaler Datenstand ersetzt werden.</p>
           <button id="cloud-sync-setup-button" type="button" onclick="cloudSyncLoadBackups()" class="mt-auto inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Einrichten</button>
