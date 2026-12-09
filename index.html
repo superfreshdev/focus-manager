@@ -10274,23 +10274,29 @@
     async function inspectBackupZip(event){const file=event.target.files?.[0];const preview=document.getElementById('backup-import-preview');const feedback=document.getElementById('backup-import-feedback');preview.classList.add('hidden');feedback.classList.add('hidden');pendingImportData=null;if(!file)return;try{if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');const zip=await JSZip.loadAsync(file);const configFile=zip.file('config.json');if(!configFile)throw new Error('config.json missing');const config=JSON.parse(await configFile.async('string'));if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');if(!valid)throw new Error('Invalid storage data');const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);if(config.includesGuides&&config.storage[STATE_STORAGE_KEY]?.guides){for(const guide of config.storage[STATE_STORAGE_KEY].guides){const holder=document.createElement('div');holder.innerHTML=guide.content||'';for(const img of holder.querySelectorAll('img[src^="__GUIDE_ASSET__:"]')){const path=img.getAttribute('src').slice('__GUIDE_ASSET__:'.length);const asset=zip.file(path);if(!asset)throw new Error('Guide image missing: '+path);const bytes=await asset.async('uint8array');const ext=path.split('.').pop().toLowerCase();const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':'application/octet-stream';img.setAttribute('src',guideBytesToDataUrl(bytes,mime));}guide.content=holder.innerHTML;}}pendingImportData=config.storage;const state=pendingImportData[STATE_STORAGE_KEY];if(state&&state.weeksStore){for(let q=1;q<=4;q++){const qFile=zip.file(`planning/${config.year}-Q${q}.json`);if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});}}}}const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');preview.innerHTML=`<p class="text-xs font-bold">${appLanguage==='en'?'Recognized files':'Erkannte Dateien'}</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul><p class="mt-3 text-xs font-semibold">${appLanguage==='en'?'Do you want to restore these data into your Focus Manager?':'Möchtest du diese Daten in deinen Focus Manager übernehmen?'}</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">${appLanguage==='en'?'Yes, restore data':'Ja, Daten übernehmen'}</button>`;preview.classList.remove('hidden');return true;}catch(err){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');return false;}}
     function applyPendingBackupImport(){
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
+      // Vorherige Werte zunächst im Arbeitsspeicher sichern und dann alle
+      // Backup-Schlüssel freigeben. So muss der Browser beim Import nicht
+      // gleichzeitig alte und neue große Datenbestände vorhalten.
       const previous={};
       BACKUP_KEYS.forEach(key=>previous[key]=localStorage.getItem(key));
       try{
+        BACKUP_KEYS.forEach(key=>localStorage.removeItem(key));
         BACKUP_KEYS.forEach(key=>{
           const value=pendingImportData[key];
-          if(value===null||typeof value==='undefined') localStorage.removeItem(key);
-          else localStorage.setItem(key,(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value));
+          if(value!==null && typeof value!=='undefined'){
+            localStorage.setItem(key,(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value));
+          }
         });
       }catch(error){
-        // Bei einem Schreibfehler den vorherigen lokalen Stand soweit möglich
-        // wiederherstellen, statt einen halben Import als Erfolg auszugeben.
+        // Beim Fehlschlag den bisherigen Stand soweit möglich zurückspielen.
+        // Der ursprüngliche Fehler bleibt sichtbar; es wird kein Erfolg gemeldet.
+        BACKUP_KEYS.forEach(key=>{try{localStorage.removeItem(key);}catch(rollbackError){}});
         BACKUP_KEYS.forEach(key=>{
-          try{
-            if(previous[key]===null) localStorage.removeItem(key);
-            else localStorage.setItem(key,previous[key]);
-          }catch(rollbackError){}
+          try{if(previous[key]!==null)localStorage.setItem(key,previous[key]);}catch(rollbackError){}
         });
+        if(error && (error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED')){
+          throw new Error(googleDriveText('Der Browser-Speicher ist zu klein für diese Sicherung. Bitte lösche Website-Daten/alte lokale Sicherungen oder importiere eine Sicherung ohne sehr große eingebettete Bilder und versuche es erneut. Deine bisherige Sicherung wurde soweit möglich wiederhergestellt.','Browser storage is too small for this backup. Clear site data/old local backups or import a backup without very large embedded images, then try again. Your previous data was restored where possible.'));
+        }
         throw error;
       }
     }
@@ -10708,28 +10714,30 @@
       return all;
     }
     async function getOrCreateGoogleDriveFolder(){
-      // Immer in Drive suchen: lokale Ordner-IDs sind gerätegebunden und daher
-      // niemals die maßgebliche Quelle für den gemeinsamen Cloud-Ordner.
+      // Ein einziger verbindlicher Cloud-Ordner für Desktop und mobile Browser.
+      // Der Name ist absichtlich vollständig kleingeschrieben.
+      const canonicalName='fokus_manager';
       const folderMime='application/vnd.google-apps.folder';
       const findFolders=async(name)=>listAllGoogleDriveFiles(
-        `name = '${name}' and mimeType = '${folderMime}' and trashed = false`,
+        `name = '${name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}' and mimeType = '${folderMime}' and trashed = false`,
         'files(id,name,mimeType,modifiedTime,createdTime,parents)'
       );
-      let currentFolders=await findFolders('Focus_Manager');
-      let legacyFolders=await findFolders('My Focus');
+      let canonicalFolders=await findFolders(canonicalName);
+      // Alte, abweichend benannte Ordner werden nur als Quelle für die
+      // verlustarme Zusammenführung gesucht; neue Ordner dieser Namen entstehen nie.
+      const legacyNames=['Focus_Manager','My Focus','fokus-manager','Fokus_Manager'];
+      let legacyFolders=[];
+      for(const name of legacyNames) legacyFolders.push(...await findFolders(name));
 
-      // Zielordner nur dann neu anlegen, wenn tatsächlich keiner existiert.
-      if(!currentFolders.length){
+      if(!canonicalFolders.length){
         const created=await googleDriveApi('files',{
           method:'POST',
           headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({name:'Focus_Manager',mimeType:folderMime})
+          body:JSON.stringify({name:canonicalName,mimeType:folderMime})
         });
-        currentFolders=[created];
+        canonicalFolders=[created];
       }
 
-      // Den Zielordner mit dem jüngsten Backup als Hauptordner verwenden.
-      // Bei Gleichstand bleibt die älteste vorhandene Zielordner-ID stabil.
       const describeFolders=async(folders)=>{
         const rows=[];
         for(const folder of folders){
@@ -10737,41 +10745,33 @@
             `'${folder.id}' in parents and trashed = false`,
             'files(id,name,mimeType,modifiedTime,createdTime,parents)'
           );
-          const newest=children.reduce((latest,file)=>{
-            const stamp=Date.parse(file.modifiedTime||file.createdTime||'')||0;
-            return Math.max(latest,stamp);
-          },0);
+          const newest=children.reduce((latest,file)=>Math.max(latest,Date.parse(file.modifiedTime||file.createdTime||'')||0),0);
           rows.push({folder,children,newest,created:Date.parse(folder.createdTime||'')||0});
         }
         return rows;
       };
-      const targetRows=await describeFolders(currentFolders);
-      targetRows.sort((a,b)=>b.newest-a.newest||a.created-b.created);
-      const primary=targetRows[0];
-      if(!primary) throw new Error(googleDriveText('Der zentrale Focus_Manager-Ordner konnte nicht bestimmt werden.','Could not determine the central Focus_Manager folder.'));
+      const canonicalRows=await describeFolders(canonicalFolders);
+      canonicalRows.sort((a,b)=>b.newest-a.newest||a.created-b.created);
+      const primary=canonicalRows[0];
+      if(!primary) throw new Error(googleDriveText('Der zentrale Cloud-Ordner „fokus_manager“ konnte nicht bestimmt werden.','Could not determine the central cloud folder “fokus_manager”.'));
 
-      // Alle weiteren Focus_Manager- und alten My Focus-Ordner verlustarm
-      // zusammenführen. Dateien werden erst nach erfolgreichem PATCH aus dem
-      // alten Elternordner gelöst. Alte Ordner selbst bleiben als Rückfallebene
-      // bestehen und werden niemals automatisch gelöscht/geleert.
-      const migrationRows=[...targetRows.slice(1),...(await describeFolders(legacyFolders))];
+      // Inhalte aller doppelten bzw. alten Ordner in den kanonischen Ordner
+      // verschieben. Die alten Ordner werden ausdrücklich nicht gelöscht.
+      const otherRows=[...canonicalRows.slice(1),...(await describeFolders(legacyFolders))];
       const movedIds=new Set(primary.children.map(file=>file.id));
-      for(const row of migrationRows){
+      for(const row of otherRows){
+        if(row.folder.id===primary.folder.id) continue;
         for(const child of row.children){
           if(!child.id||movedIds.has(child.id)) continue;
-          const params=new URLSearchParams({
-            addParents:primary.folder.id,
-            removeParents:row.folder.id,
-            fields:'id,parents'
-          });
+          const params=new URLSearchParams({addParents:primary.folder.id,removeParents:row.folder.id,fields:'id,parents'});
           await googleDriveApi('files/'+encodeURIComponent(child.id)+'?'+params.toString(),{method:'PATCH'});
           movedIds.add(child.id);
         }
       }
 
-      // Nur ein Hinweis in diesem Browser; die tatsächliche Ordner-ID wird
-      // bei jedem Aufruf erneut serverseitig über Google Drive ermittelt.
-      localStorage.setItem(GOOGLE_DRIVE_FOLDER_KEY,primary.folder.id);
+      // Die lokale ID ist nur ein optionaler Cache. Ein blockierter oder voller
+      // localStorage darf das Speichern in Google Drive nicht verhindern.
+      try{localStorage.setItem(GOOGLE_DRIVE_FOLDER_KEY,primary.folder.id);}catch(storageError){}
       return primary.folder.id;
     }
     async function uploadBackupToGoogleDrive(){
@@ -10797,7 +10797,7 @@
           throw new Error(detail);
         }
         const uploaded=await response.json();
-        say(googleDriveText('Erfolgreich im Ordner „Focus_Manager“ gespeichert.','Successfully saved in “Focus_Manager”.'),true);
+        say(googleDriveText('Erfolgreich im Ordner „fokus_manager“ gespeichert.','Successfully saved in “fokus_manager”.'),true);
         if(uploaded.webViewLink) status.innerHTML+=' <a class="underline font-semibold" target="_blank" rel="noopener" href="'+escapeHtml(uploaded.webViewLink)+'">'+googleDriveText('In Drive öffnen','Open in Drive')+'</a>';
       }catch(err){
         say((err.message||String(err))+' '+googleDriveText('Du kannst das ZIP weiterhin manuell herunterladen.','You can still download the ZIP manually.'));
