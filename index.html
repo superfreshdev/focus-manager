@@ -10624,13 +10624,51 @@
       }catch(err){if(status) status.textContent=googleDriveText('Import aus Google Drive fehlgeschlagen: ','Google Drive import failed: ')+(err.message||String(err));}
     }
 
+    async function listAllGoogleDriveFiles(query, fields='files(id,name,mimeType,modifiedTime,createdTime,parents)'){
+      const all=[]; let pageToken='';
+      do{
+        const params=new URLSearchParams({q:query,pageSize:'1000',orderBy:'modifiedTime desc',fields:fields+',nextPageToken'});
+        if(pageToken) params.set('pageToken',pageToken);
+        const page=await googleDriveApi('files?'+params.toString());
+        all.push(...(page.files||[])); pageToken=page.nextPageToken||'';
+      }while(pageToken);
+      return all;
+    }
     async function getOrCreateGoogleDriveFolder(){
-      let folderId=localStorage.getItem(GOOGLE_DRIVE_FOLDER_KEY);
-      if(folderId) return folderId;
-      const created=await googleDriveApi('files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'My Focus',mimeType:'application/vnd.google-apps.folder'})});
-      folderId=created.id;
-      localStorage.setItem(GOOGLE_DRIVE_FOLDER_KEY,folderId);
-      return folderId;
+      // Die Ordner-ID wird nicht mehr blind aus localStorage übernommen:
+      // jeder Browser sucht den app-eigenen „My Focus“-Ordner direkt in Drive.
+      const folderQuery="name = 'My Focus' and mimeType = 'application/vnd.google-apps.folder' and trashed = false";
+      let folders=await listAllGoogleDriveFiles(folderQuery,'files(id,name,mimeType,modifiedTime,createdTime)');
+      if(!folders.length){
+        const created=await googleDriveApi('files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'My Focus',mimeType:'application/vnd.google-apps.folder'})});
+        folders=[created];
+      }
+      // Falls ältere Geräte bereits gleichnamige Ordner angelegt haben, bleibt
+      // der Ordner mit der jüngsten ZIP-Sicherung der gemeinsame Hauptordner.
+      const candidates=[];
+      for(const folder of folders){
+        const children=await listAllGoogleDriveFiles("'"+folder.id+"' in parents and trashed = false");
+        const backups=children.filter(file=>file.name&&file.name.toLowerCase().endsWith('.zip'));
+        const newestBackup=backups.reduce((latest,file)=>{
+          const time=Date.parse(file.modifiedTime||file.createdTime||'')||0;
+          return Math.max(latest,time);
+        },0);
+        candidates.push({folder,children,newestBackup,created:Date.parse(folder.createdTime||'')||0});
+      }
+      candidates.sort((a,b)=>b.newestBackup-a.newestBackup||a.created-b.created);
+      const primary=candidates[0];
+      // Inhalte eventueller doppelter „My Focus“-Ordner werden in den
+      // Hauptordner verschoben; die zusätzlichen Ordner werden anschließend
+      // in den Drive-Papierkorb gelegt, statt Sicherungen zurückzulassen.
+      for(const duplicate of candidates.slice(1)){
+        for(const child of duplicate.children){
+          const patchPath='files/'+encodeURIComponent(child.id)+'?addParents='+encodeURIComponent(primary.folder.id)+'&removeParents='+encodeURIComponent(duplicate.folder.id)+'&fields=id,parents';
+          await googleDriveApi(patchPath,{method:'PATCH'});
+        }
+        await googleDriveApi('files/'+encodeURIComponent(duplicate.folder.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});
+      }
+      localStorage.setItem(GOOGLE_DRIVE_FOLDER_KEY,primary.folder.id);
+      return primary.folder.id;
     }
     async function uploadBackupToGoogleDrive(){
       const status=document.getElementById('google-drive-upload-status');
@@ -10858,32 +10896,32 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-        <section class="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+        <section class="flex min-w-0 flex-col rounded-lg border border-slate-300 bg-slate-50/70 p-2.5 sm:p-3 shadow-sm">
           <h3 class="text-sm font-bold leading-snug text-slate-800">Dateien in die Cloud</h3>
-          <div class="my-5 flex min-h-[76px] items-center justify-center gap-3 text-slate-500" aria-label="Dateien werden in die Cloud hochgeladen">
-            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <div class="my-3 flex min-h-[58px] items-center justify-center gap-2.5 text-slate-500" aria-label="Dateien werden in die Cloud hochgeladen">
+            <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
               <rect x="7" y="12" width="29" height="34" rx="3" fill="#fff"/><rect x="12" y="8" width="29" height="34" rx="3" fill="#fff"/><rect x="17" y="4" width="29" height="34" rx="3" fill="#fff"/>
               <path d="M23 14h16M23 19h13M23 24h15" stroke="#94a3b8" stroke-width="1.4"/>
             </svg>
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
+            <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
           </div>
-          <label class="mb-4 flex items-center gap-2 text-xs font-medium text-slate-700">
+          <label class="mb-3 flex items-center gap-2 text-xs font-medium text-slate-700">
             <input id="cloud-sync-include-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300 accent-indigo-600">
             <span>Mit Anleitungen anfügen</span>
           </label>
           <button id="cloud-sync-upload-button" type="button" onclick="cloudSyncUpload()" class="mt-auto inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Hochladen</button>
           <p id="cloud-sync-upload-status" class="mt-2 min-h-[30px] text-[11px] text-slate-500" aria-live="polite"></p>
         </section>
-        <section class="flex min-w-0 flex-col rounded-lg border border-slate-200 bg-slate-50/60 p-3 sm:p-4">
+        <section class="flex min-w-0 flex-col rounded-lg border border-slate-300 bg-slate-50/70 p-2.5 sm:p-3 shadow-sm">
           <h3 class="text-sm font-bold leading-snug text-slate-800">Cloud Stand in Focus Manager einrichten</h3>
-          <div class="my-5 flex min-h-[76px] items-center justify-center gap-3 text-slate-500" aria-label="Cloud-Daten werden in Focus Manager übernommen">
-            <svg viewBox="0 0 52 52" width="54" height="54" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
+          <div class="my-3 flex min-h-[58px] items-center justify-center gap-2.5 text-slate-500" aria-label="Cloud-Daten werden in Focus Manager übernommen">
+            <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
             <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-            <div class="flex items-center gap-1.5 whitespace-nowrap text-slate-900" aria-label="My Focus Manager"><span class="text-2xl font-semibold leading-none" aria-hidden="true">→</span><span class="text-sm sm:text-base font-bold tracking-tight">My Focus Manager</span></div>
+            <div class="flex items-center whitespace-nowrap text-slate-900" aria-label="My Focus Manager"><span class="text-sm sm:text-base font-bold tracking-tight">My Focus Manager</span></div>
           </div>
-          <p class="mb-4 text-xs leading-relaxed text-slate-600">Der ausgewählte Cloud-Stand wird vollständig in Focus Manager eingespielt. Dabei kann dein bisheriger lokaler Datenstand ersetzt werden.</p>
+          <p class="mb-3 text-xs leading-relaxed text-slate-600">Der ausgewählte Cloud-Stand wird vollständig in Focus Manager eingespielt. Dabei kann dein bisheriger lokaler Datenstand ersetzt werden.</p>
           <button id="cloud-sync-setup-button" type="button" onclick="cloudSyncLoadBackups()" class="mt-auto inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Einrichten</button>
           <p id="cloud-sync-import-status" class="mt-2 min-h-[30px] text-[11px] text-slate-500" aria-live="polite"></p>
           <div id="cloud-sync-backup-list" class="hidden mt-2 max-h-48 space-y-2 overflow-y-auto"></div>
