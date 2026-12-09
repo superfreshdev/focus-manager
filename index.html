@@ -10455,27 +10455,43 @@
         const year=new Date().getFullYear(), includeGuides=!!document.getElementById('backup-include-guides')?.checked;
         const snapshot=getBackupSnapshot(), createdAt=new Date().toISOString(), zip=new JSZip();
         const guideAssets=[];
-        if(includeGuides && snapshot[STATE_STORAGE_KEY]?.guides){
-          snapshot[STATE_STORAGE_KEY].guides.forEach((guide,gi)=>{
-            const html=guide.content||''; const holder=document.createElement('div'); holder.innerHTML=html;
-            holder.querySelectorAll('img[src^="data:"]').forEach((img,ii)=>{
-              const parsed=guideDataUrlToBytes(img.getAttribute('src')); if(!parsed)return;
-              const ext=parsed.mime.split('/')[1]?.replace('jpeg','jpg')||'bin';
-              const path=`guide-assets/${String(gi+1).padStart(3,'0')}-${String(ii+1).padStart(2,'0')}.${ext}`;
+        const guideRecords=snapshot[STATE_STORAGE_KEY]?.guides||[];
+        if(includeGuides && guideRecords.length){
+          // Jede Anleitung erhält einen eigenen Ordner unter planning/Anleitungen,
+          // darin liegen die Anleitung als JSON und sämtliche zugehörigen Bilder.
+          for(let gi=0;gi<guideRecords.length;gi++){
+            const guide=guideRecords[gi];
+            const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
+            const category=slug(guide.category||'ohne-kategorie');
+            const guideFolder=`planning/Anleitungen/${category}/${slug(guide.title)}-${String(gi+1).padStart(3,'0')}`;
+            const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
+            const imgs=Array.from(holder.querySelectorAll('img'));
+            for(let ii=0;ii<imgs.length;ii++){
+              const img=imgs[ii],src=img.getAttribute('src')||''; let parsed=guideDataUrlToBytes(src);
+              // Blob-URLs können auf dem aktuellen Gerät noch gelesen werden;
+              // data:-URLs werden direkt übernommen. Nicht erreichbare externe
+              // Bilder bleiben als Original-URL erhalten und werden nicht verfälscht.
+              if(!parsed && src.startsWith('blob:')){
+                try{const response=await fetch(src);if(response.ok){const blob=await response.blob();const buffer=new Uint8Array(await blob.arrayBuffer());parsed={mime:blob.type||'image/png',bytes:buffer};}}catch(e){}
+              }
+              if(!parsed) continue;
+              const ext=(parsed.mime.split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';
+              const path=`${guideFolder}/bilder/bild-${String(ii+1).padStart(3,'0')}.${ext}`;
               zip.file(path,parsed.bytes); guideAssets.push(path); img.setAttribute('src',`__GUIDE_ASSET__:${path}`);
-            });
+            }
             guide.content=holder.innerHTML;
-          });
+            zip.file(`${guideFolder}/anleitung.json`,JSON.stringify(guide,null,2));
+          }
         }
-        const config={format:'focus-manager-backup',version:2,year,createdAt,includesGuides:includeGuides,guideAssets,storage:snapshot};
+        const config={format:'focus-manager-backup',version:3,year,createdAt,includesGuides:includeGuides,guideAssets,storage:snapshot};
         const files=[{name:'config.json',content:JSON.stringify(config,null,2)}];
         for(let q=1;q<=4;q++)files.push({name:`${year}-Q${q}.json`,content:JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2)});
         if(includeGuides){
-          const guideExport={format:'focus-manager-guides',version:1,year,createdAt,guides:snapshot[STATE_STORAGE_KEY]?.guides||[],guideAssets};
+          const guideExport={format:'focus-manager-guides',version:2,year,createdAt,guides:guideRecords,guideAssets};
           files.push({name:`${year}-${appLanguage==='en'?'Guides':'Anleitungen'}.json`,content:JSON.stringify(guideExport,null,2)});
         }
         zip.file('config.json',files[0].content); const folder=zip.folder('planning'); files.slice(1,5).forEach(f=>folder.file(f.name,f.content));
-        if(includeGuides){const guideFile=files[5];zip.file(guideFile.name,guideFile.content);}
+        if(includeGuides){const guideFile=files[5];folder.file(`Anleitungen/${guideFile.name}`,guideFile.content);}
         backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
         backupZipName=`FocusManager_Backup_${year}_${new Date().toISOString().slice(0,10)}.zip`;
         if(backupPreviewObjectUrl)URL.revokeObjectURL(backupPreviewObjectUrl); backupPreviewObjectUrl=URL.createObjectURL(backupZipBlob); backupPreviewOpenIndex=-1;
