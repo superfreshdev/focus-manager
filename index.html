@@ -2720,7 +2720,7 @@
               <div class="min-w-0">
                 <p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                   <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 48 48" aria-hidden="true"><path fill="#00832d" d="M16.5 6h10.2L10.2 34.8H0z"/><path fill="#0066da" d="M10.2 34.8h33.6L38.7 44H5.1z"/><path fill="#ffba00" d="M26.7 6h10.2L53 34.8H42.8z" transform="translate(-5)"/><path fill="#2684fc" d="M10.2 34.8h10.2L15.3 44H5.1z"/><path fill="#00ac47" d="M26.7 6h10.2L20.4 34.8H10.2z"/></svg>
-                  <span>Google Drive verwalten</span>
+                  <span>Google Drive verwalten</span><span id="google-drive-heading-status" class="ml-1 inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-semibold normal-case tracking-normal text-slate-500">Nicht eingerichtet</span>
                 </p>
                 <p class="text-[11px] text-slate-500 mt-1">Deinen persönlichen Google-Drive-Zugang einrichten und deine Daten sicher in der Cloud absichern.</p>
               </div>
@@ -6080,18 +6080,9 @@
           guides: appState.guides || [],
           weeksStore: appState.weeksStore
         };
-        // savedAt beschreibt gezielt Änderungen an der aktuell gecachten Woche,
-        // nicht bloße Tagesnavigation oder das Öffnen des Kalenders.
-        let savedAt = Date.now();
-        try {
-          const previous = JSON.parse(fmStorage.getItem(STATE_STORAGE_KEY) || 'null');
-          const previousWeek = previous && previous.weeksStore && previous.weeksStore[snapshot.activeWeekId];
-          const nextWeek = snapshot.weeksStore && snapshot.weeksStore[snapshot.activeWeekId];
-          if (previousWeek && nextWeek && JSON.stringify(previousWeek) === JSON.stringify(nextWeek)) {
-            savedAt = Number(previous.savedAt) || savedAt;
-          }
-        } catch (_) { /* Bei beschädigtem Cache wird ein frischer Zeitstempel verwendet. */ }
-        snapshot.savedAt = savedAt;
+        // Dieser Pfad wird nur bei echten Inhalts-/Einstellungsänderungen aufgerufen.
+        // Keine zusätzliche JSON.stringify-Vollkopie der aktiven Woche durchführen.
+        snapshot.savedAt = Date.now();
         fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(snapshot));
       } catch (e) {
         // Speicherfehler ignorieren
@@ -6892,11 +6883,13 @@
       appState.editingReflectionId = null;
 
       const dayRecord = getActiveDayRecord(newDayKey);
+      // Tagesnavigation verändert keine Planungsdaten. Ein vollständiger Snapshot
+      // serialisiert sonst den gesamten Wochen-/Projektbestand synchron und bremst
+      // jeden Klick aus. Nur eine tatsächlich neu angewendete Vorlage muss speichern.
       if (applyActiveTemplateIfDayEmpty(dayRecord, getActiveWeekRecord())) {
         persistFullState();
       }
 
-      persistFullState();
       renderWeekStrip();
 
       const stage = document.getElementById('swipe-stage');
@@ -10834,6 +10827,12 @@
       if(!box) return;
       const saved = (()=>{try{return JSON.parse(fmStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')}catch(e){return null}})();
       const hasClientId = !!fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
+      const headingStatus = document.getElementById('google-drive-heading-status');
+      if (headingStatus) {
+        const connected = !!(saved && saved.connected);
+        headingStatus.textContent = connected ? googleDriveText('Verbunden','Connected') : (hasClientId ? googleDriveText('Einrichtung offen','Setup pending') : googleDriveText('Nicht eingerichtet','Not set up'));
+        headingStatus.className = 'ml-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-semibold normal-case tracking-normal ' + (connected ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-500');
+      }
       const actions = document.getElementById('google-drive-connected-actions');
       const connect = document.getElementById('google-drive-connect-button');
       const deleteButton = document.getElementById('google-drive-delete-client-button');
@@ -11197,7 +11196,12 @@
         if(info){info.classList.remove('hidden');info.classList.add('flex');}
         return;
       }
-      if(!isGoogleDriveConnected()||!fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)){updateCloudSyncHeaderVisibility();return;}
+      if(!isGoogleDriveConnected()||!fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)){
+        updateCloudSyncHeaderVisibility();
+        const notice=document.getElementById('cloud-sync-not-configured-modal');
+        if(notice){notice.classList.remove('hidden');notice.classList.add('flex');}
+        return;
+      }
       const modal=document.getElementById('cloud-sync-modal');
       if(!modal)return;
       modal.classList.remove('hidden');modal.classList.add('flex');
@@ -11208,6 +11212,10 @@
     }
     function closeCloudSyncServerInfo(){
       const modal=document.getElementById('cloud-sync-server-info-modal');
+      if(modal){modal.classList.add('hidden');modal.classList.remove('flex');}
+    }
+    function closeCloudSyncNotConfigured(){
+      const modal=document.getElementById('cloud-sync-not-configured-modal');
       if(modal){modal.classList.add('hidden');modal.classList.remove('flex');}
     }
     function closeCloudSyncModal(){
@@ -11327,7 +11335,7 @@
       'Cloud-Synchronisation':'Cloud sync','Aktueller Stand in Cloud-Speichern':'Current state in cloud storage',
       'Cloud Stand in Focus Manager einrichten':'Set up cloud backup in Focus Manager',
       'Dateien in die Cloud':'Files to the cloud','Mit Anleitungen anfügen':'Include guides',
-      'Anleitungen':'Guides','Hochladen':'Upload','Einrichten':'Set up',
+      'Anleitungen':'Guides','Hochladen':'Upload','Herunterladen':'Download','Einrichten':'Set up',
       'Möchtest du diesen Cloud-Stand wirklich einrichten?':'Do you really want to set up this cloud backup?',
       'Ja, einrichten':'Yes, set up','Abbrechen':'Cancel','Fenster schließen':'Close window',
       'Benötigt: Google Drive API, OAuth-Webclient und deine App-Adresse als autorisierten JavaScript-Ursprung. Die Verbindung funktioniert über HTTPS oder localhost, nicht zuverlässig beim Öffnen per file://.':'Requires the Google Drive API, an OAuth web client, and your app URL as an authorized JavaScript origin. Connect over HTTPS or localhost; opening via file:// is not reliably supported.'
@@ -11683,6 +11691,20 @@
     </div>
   </div>
 
+  <div id="cloud-sync-not-configured-modal" class="hidden fixed inset-0 z-[125] items-center justify-center bg-slate-950/45 p-4" role="dialog" aria-modal="true" aria-labelledby="cloud-sync-not-configured-title" onclick="if(event.target===this)closeCloudSyncNotConfigured()">
+    <div class="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2"><span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6 6 0 0 0-11.5 1.8A3.8 3.8 0 0 0 7 17h3"/><path d="m14 13-4 4m0-4 4 4"/></svg></span><h2 id="cloud-sync-not-configured-title" class="text-sm font-bold text-slate-900">Kein Cloud-Zugang eingerichtet</h2></div>
+        <button type="button" onclick="closeCloudSyncNotConfigured()" aria-label="Schließen" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">×</button>
+      </div>
+      <p class="mt-3 text-xs leading-relaxed text-slate-600">Richte zuerst Google Drive in den Einstellungen ein. Danach kannst du deine Daten hochladen oder eine Cloud-Sicherung herunterladen.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeCloudSyncNotConfigured()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Schließen</button>
+        <button type="button" onclick="closeCloudSyncNotConfigured();openSettingsModal();setTimeout(()=>{const section=document.getElementById('google-drive-settings');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'center'});}},80)" class="rounded-md bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700">Einstellungen öffnen</button>
+      </div>
+    </div>
+  </div>
+
   <div id="cloud-sync-modal" class="hidden fixed inset-0 z-[120] items-center justify-center bg-slate-950/55 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="cloud-sync-title" onclick="if(event.target===this)closeCloudSyncModal()">
     <div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-2xl">
       <div class="mb-3 flex items-center justify-between gap-3">
@@ -11691,9 +11713,9 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <div class="mb-3 rounded-lg bg-slate-100 p-1 grid grid-cols-2 gap-1" role="group" aria-label="Synchronisierungsrichtung">
+      <div class="mb-3 rounded-lg bg-slate-100 p-1 grid grid-cols-2 gap-1" role="group" aria-label="Cloud-Übertragungsrichtung">
         <button id="cloud-sync-mode-upload" type="button" onclick="setCloudSyncMode('upload')" aria-pressed="true" class="cloud-sync-mode-tab is-active">Hochladen</button>
-        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="cloud-sync-mode-tab">Überschreiben</button>
+        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="cloud-sync-mode-tab">Herunterladen</button>
       </div>
       <section id="cloud-sync-upload-panel" class="cloud-sync-panel">
         <div class="cloud-sync-grid">
@@ -11727,8 +11749,8 @@
                 <path d="M26 17v14m-6-6 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
             </div>
-            <h3>Cloud-Sicherung übernehmen</h3>
-            <p>Wähle einen Cloud-Stand aus. Deine lokalen Daten werden erst nach Prüfung und deiner Bestätigung ersetzt.</p>
+            <h3>Cloud-Sicherung herunterladen</h3>
+            <p>Wähle eine Sicherung aus Google Drive und übernimm sie lokal. Deine vorhandenen lokalen Daten werden erst nach Prüfung und deiner Bestätigung ersetzt.</p>
           </div>
           <div class="cloud-sync-actions">
             <label class="cloud-sync-private-option">
@@ -11739,12 +11761,12 @@
             <p id="cloud-sync-import-status" class="cloud-sync-status" aria-live="polite"></p>
             <div id="cloud-sync-backup-list" class="hidden max-h-48 space-y-2 overflow-y-auto"></div>
             <div id="cloud-sync-import-confirm" class="hidden mt-2 rounded-lg border border-rose-200 bg-white p-3">
-              <p class="text-xs font-semibold text-rose-900">Möchtest du diesen Cloud-Stand wirklich überschreiben?</p>
+              <p class="text-xs font-semibold text-rose-900">Möchtest du die lokalen Daten wirklich durch diesen Cloud-Stand ersetzen?</p>
               <p class="mt-1 text-[11px] leading-relaxed text-rose-800">Deine bisherigen lokalen Daten werden erst nach erfolgreicher Prüfung und IndexedDB-Transaktion ersetzt.</p>
               <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div>
               <div class="mt-3 flex justify-end gap-2">
                 <button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button>
-                <button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-rose-700 px-3 py-2 text-[11px] font-bold text-white">Ja, überschreiben</button>
+                <button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-rose-700 px-3 py-2 text-[11px] font-bold text-white">Ja, lokal ersetzen</button>
               </div>
             </div>
           </div>
