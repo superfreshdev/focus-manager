@@ -10639,6 +10639,28 @@
         googleDriveTokenClient.requestAccessToken({prompt:'consent'});
       }catch(err){renderGoogleDriveStatus({ok:false,text:err.message||String(err)});}
     }
+    // Google Identity Services vorab laden und den Token-Client vorbereiten.
+    // So kann requestAccessToken beim späteren Klick direkt aus der Nutzeraktion
+    // aufgerufen werden (Mobilbrowser blockieren sonst häufig das OAuth-Popup).
+    function primeGoogleDriveTokenClient(){
+      const clientId=fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
+      if(!clientId || !isGoogleDriveConnected() || googleDriveTokenClient) return;
+      loadGoogleIdentityScript().then(()=>{
+        if(googleDriveTokenClient || !window.google?.accounts?.oauth2) return;
+        googleDriveTokenClient=google.accounts.oauth2.initTokenClient({
+          client_id:clientId,
+          scope:'https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email',
+          include_granted_scopes:true,
+          callback:(response)=>{
+            if(response.error) return;
+            googleDriveAccessToken=response.access_token;
+            googleDriveTokenExpiry=Date.now()+(Number(response.expires_in||3600)*1000);
+          }
+        });
+      }).catch(error=>console.warn('Google Identity Services konnten nicht vorab geladen werden:',error));
+    }
+    primeGoogleDriveTokenClient();
+
     async function ensureGoogleDriveToken(){
       if(googleDriveAccessToken && Date.now()<googleDriveTokenExpiry-60000) return googleDriveAccessToken;
       await new Promise(async(resolve,reject)=>{
@@ -10829,7 +10851,6 @@
       say(googleDriveText('Backup wird zu Google Drive hochgeladen…','Uploading backup to Google Drive…'));
       try{
         const folderId=await getOrCreateGoogleDriveFolder();
-        const token=await ensureGoogleDriveToken();
         const metadata={name:backupZipName,mimeType:'application/zip',parents:[folderId]};
         const boundary='focus_manager_'+Date.now();
         const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/zip\r\n\r\n',backupZipBlob,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
@@ -10914,8 +10935,12 @@
       const say=(message,ok=false)=>{status.textContent=message;status.className='mt-2 min-h-[30px] text-[11px] '+(ok?'text-emerald-700':'text-slate-500');};
       if(!isGoogleDriveConnected()){say('Bitte verbinde Google Drive zuerst erneut.');updateCloudSyncHeaderVisibility();return;}
       button.disabled=true;button.classList.add('opacity-60');
-      say('Sicherung wird vorbereitet …');
+      say('Google-Zugriff wird geprüft …');
       try{
+        // Wichtig für Mobilbrowser: OAuth-Dialog vor allen längeren async-Schritten
+        // direkt aus dem Klick heraus anfordern, nicht erst nach dem ZIP-Aufbau.
+        const token=await ensureGoogleDriveToken();
+        say('Sicherung wird vorbereitet …');
         if(oldCheckbox)oldCheckbox.checked=includeGuides;
         backupZipBlob=null;backupZipName=null;
         await createBackupZip();
@@ -10927,7 +10952,6 @@
           if(!guideJsonFiles.length)throw new Error('Die Anleitungen konnten nicht in das Cloud-Backup übernommen werden. Bitte erneut versuchen.');
         }
         const folderId=await getOrCreateGoogleDriveFolder();
-        const token=await ensureGoogleDriveToken();
         const metadata={name:backupZipName,mimeType:'application/zip',parents:[folderId]};
         const boundary='focus_manager_sync_'+Date.now();
         const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/zip\r\n\r\n',backupZipBlob,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
@@ -11191,13 +11215,22 @@
     source.replaceWith(appScript);
   }
 
-  boot().catch(error => {
-    console.error('Focus Manager konnte nicht gestartet werden:', error);
-    const message = document.createElement('div');
-    message.style.cssText = 'margin:24px;padding:18px;border:1px solid #fca5a5;border-radius:8px;background:#fff1f2;color:#991b1b;font:14px/1.5 system-ui,sans-serif';
-    message.textContent = 'Der Focus Manager konnte seinen IndexedDB-Speicher nicht initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browser-Speichereinstellungen. Details: ' + (error.message || error);
-    document.body.appendChild(message);
-  });
+  function startAfterDocumentParsed() {
+    boot().catch(error => {
+      console.error('Focus Manager konnte nicht gestartet werden:', error);
+      const message = document.createElement('div');
+      message.style.cssText = 'margin:24px;padding:18px;border:1px solid #fca5a5;border-radius:8px;background:#fff1f2;color:#991b1b;font:14px/1.5 system-ui,sans-serif';
+      message.textContent = 'Der Focus Manager konnte seinen IndexedDB-Speicher nicht initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browserspeichereinstellungen. Details: ' + (error.message || error);
+      (document.body || document.documentElement).appendChild(message);
+    });
+  }
+  // Der Bootstrap steht vor Teilen des HTML-Inhalts. Das App-Skript darf erst
+  // ausgeführt werden, wenn Kalender, Wochenansicht und alle Ziel-Elemente existieren.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startAfterDocumentParsed, { once: true });
+  } else {
+    startAfterDocumentParsed();
+  }
 })();
 
 </script>
