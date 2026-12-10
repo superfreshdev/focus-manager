@@ -2820,7 +2820,7 @@
             </summary>
             <div class="settings-accordion-content border-rose-200">
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="showLocalResetConfirmation()" class="rounded-md border border-rose-400 bg-white hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition" data-i18n="resetLocalButton">Local Storage Data löschen</button>
+                <button type="button" onclick="showLocalResetConfirmation()" class="rounded-md border border-rose-400 bg-white hover:bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 transition" data-i18n="resetLocalButton">IndexedDB-Daten löschen</button>
                 <div id="local-reset-confirmation" class="hidden flex flex-wrap items-center gap-2" role="group" aria-live="polite">
                   <span class="text-xs font-semibold text-rose-800" data-i18n="resetLocalConfirm">Bist du sicher, dass du alle lokalen Daten löschen möchtest?</span>
                   <button type="button" onclick="confirmLocalDataReset()" class="rounded-md bg-rose-600 hover:bg-rose-700 px-3 py-2 text-xs font-bold text-white" data-i18n="yes">Ja</button>
@@ -5768,7 +5768,12 @@
     let longPressTimer = null;
     let touchDragState = null;
 
-    window.onload = function () {
+    // Explicit, idempotent startup: this app script is injected only after the
+    // asynchronous IndexedDB bootstrap. The browser's load event may already
+    // have fired by then, so assigning window.onload here can leave the UI blank.
+    window.initializeFocusManager = function () {
+      if (window.__focusManagerInitialized) return;
+      window.__focusManagerInitialized = true;
       loadPersistedState();
       // A factory reset must suppress the hard-coded starter week embedded in
       // this HTML file on EVERY page load. A one-time marker alone is not enough:
@@ -5802,8 +5807,15 @@
       const todayParts = getTodayDateParts();
       const todayDate = new Date(todayParts.year, todayParts.monthIndex, todayParts.day);
       const todayInfo = ensureWeekInStoreForDate(todayDate);
-      appState.activeWeekId = todayInfo.weekId;
-      appState.selectedDayId = todayInfo.dayKey;
+      // Preserve the week/day restored from IndexedDB or a cloud backup.
+      // Fall back to today only when the saved selection is missing or invalid.
+      if (!appState.activeWeekId || !appState.weeksStore[appState.activeWeekId]) {
+        appState.activeWeekId = todayInfo.weekId;
+      }
+      const selectedWeek = appState.weeksStore[appState.activeWeekId];
+      if (!dayOrder.includes(appState.selectedDayId) || !selectedWeek?.days?.[appState.selectedDayId]) {
+        appState.selectedDayId = todayInfo.weekId === appState.activeWeekId ? todayInfo.dayKey : dayOrder[0];
+      }
 
       // Final first-reset sweep: clear every stored day, not just the visible day
       // or current week. This catches legacy/custom cards persisted under any
@@ -5831,8 +5843,11 @@
           fmStorage.removeItem(TEMPLATES_STORAGE_KEY);
         } catch (e) { /* ignore */ }
       }
-      appState.currentYear = todayParts.year;
-      appState.currentMonthIndex = todayParts.monthIndex;
+      // Keep the persisted calendar period when valid; initialize it only if absent.
+      if (!Number.isFinite(Number(appState.currentYear))) appState.currentYear = todayParts.year;
+      if (!Number.isInteger(appState.currentMonthIndex) || appState.currentMonthIndex < 0 || appState.currentMonthIndex > 11) {
+        appState.currentMonthIndex = todayParts.monthIndex;
+      }
       appState.activeMainView = 'day';
       const initialTodayButton = document.getElementById('btn-jump-today-week');
       if (initialTodayButton) initialTodayButton.classList.add('hidden');
@@ -5981,6 +5996,9 @@
         }
         if (parsed.selectedDayId && dayOrder.includes(parsed.selectedDayId)) {
           appState.selectedDayId = parsed.selectedDayId;
+        }
+        if (typeof parsed.currentYear === 'number' && Number.isFinite(parsed.currentYear)) {
+          appState.currentYear = parsed.currentYear;
         }
         if (typeof parsed.currentMonthIndex === 'number') {
           appState.currentMonthIndex = parsed.currentMonthIndex;
@@ -11351,6 +11369,12 @@
     const appScript = document.createElement('script');
     appScript.textContent = source.textContent;
     source.replaceWith(appScript);
+    // Do not wait for window.onload: IndexedDB may finish opening after the
+    // page load event. Start only after the main script has been evaluated.
+    if (typeof window.initializeFocusManager !== 'function') {
+      throw new Error('Die Focus-Manager-Initialisierung wurde nicht geladen.');
+    }
+    window.initializeFocusManager();
   }
 
   function startAfterDocumentParsed() {
