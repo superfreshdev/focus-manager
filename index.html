@@ -2627,6 +2627,8 @@
   #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{font-size:13px!important;line-height:1!important;font-weight:600!important;transform:translateY(-.5px)}
   /* Exportstatus und dauerhaft sichtbarer Export-Button teilen sich eine Zeile. */
   #cloud-sync-modal .cloud-sync-create-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;min-width:0}
+  #cloud-sync-modal .cloud-sync-create-row{width:100%!important}
+  #cloud-sync-modal .cloud-sync-create{margin-left:auto!important;align-self:center!important}
   #cloud-sync-modal .cloud-sync-ready-details{flex:1 1 auto!important;min-width:0!important;align-items:flex-start!important;text-align:left!important;gap:2px!important}
   #cloud-sync-modal .cloud-sync-created-line{display:flex;align-items:baseline;justify-content:flex-start;gap:4px;max-width:100%;flex-wrap:wrap}
   #cloud-sync-modal .cloud-sync-created-label{font-size:10px!important;color:#278653!important}
@@ -2638,9 +2640,16 @@
     #cloud-sync-modal .cloud-sync-create-row{flex-wrap:wrap!important;gap:7px!important}
     #cloud-sync-modal .cloud-sync-ready-details{order:0;flex:1 1 100%!important;width:100%!important}
     #cloud-sync-modal .cloud-sync-progress{order:0;flex:1 1 auto!important}
-    #cloud-sync-modal .cloud-sync-create{order:1;flex:0 0 auto!important;width:auto!important;min-width:116px}
+    #cloud-sync-modal .cloud-sync-create{order:1;flex:0 0 auto!important;width:auto!important;min-width:116px;margin-left:auto!important}
   }
   @media(max-width:390px){#cloud-sync-modal .cloud-sync-create-row{flex-wrap:wrap!important}#cloud-sync-modal .cloud-sync-progress{flex:1 1 100%!important}#cloud-sync-modal .cloud-sync-create{margin-left:auto!important}}
+</style>
+
+
+<style id="guide-theme-hover-performance">
+  #guides-page .guide-card{transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease;}
+  #guides-page .guide-card:hover{background:color-mix(in srgb,var(--action-solid,#4f46e5) 7%,var(--surface-card,#fff))!important;border-color:color-mix(in srgb,var(--action-solid,#4f46e5) 28%,var(--border-color,#e2e8f0))!important;}
+  #guides-page .guide-card:focus-visible{outline:2px solid color-mix(in srgb,var(--action-solid,#4f46e5) 55%,transparent);outline-offset:2px;}
 </style>
 
 </head>
@@ -4796,6 +4805,7 @@
       quoteSettings: loadQuoteSettings(),
       templateStore: loadTemplateStore(),
       guides: [],
+      bootHeaderNoteCount: null,
       generalNotes: [
         { id: 1, text: 'Angular Signals & Standalone Components Pattern sauber dokumentieren', createdAt: '01.12.2026' },
         { id: 2, text: 'Vitest Setup für schnelle Unit-Tests in der CI-Pipeline prüfen', createdAt: '01.12.2026' },
@@ -6251,6 +6261,7 @@
           normalizePersistedWeeksStore(appState.weeksStore);
         }
         if (Array.isArray(parsed.guides)) appState.guides = parsed.guides;
+        if (Number.isFinite(Number(parsed.headerNoteCount))) appState.bootHeaderNoteCount = Math.max(0, Number(parsed.headerNoteCount));
         // A confirmed factory reset must also discard the in-memory starter week
         // and any day records that may have survived an older reset implementation.
         if (parsed.cleanResetPending === true) {
@@ -6556,7 +6567,7 @@
       subtitle.textContent = details.open ? 'My Quotes and Themes' : (appLanguage === 'en' ? 'General' : 'Allgemeines');
     }, true);
 
-    function closeSettingsModal() {
+    function closeSettingsModal(preserveNavigation = false) {
       resetSettingsNavigationState();
       const settingsView = document.getElementById('settings-modal');
       if (settingsView) settingsView.classList.add('hidden');
@@ -6566,8 +6577,10 @@
         settingsButton.classList.remove('is-settings-active');
         settingsButton.setAttribute('aria-pressed', 'false');
       }
-      renderQuoteBanner();
-      jumpBackToCurrentWeek();
+      if (!preserveNavigation) {
+        renderQuoteBanner();
+        jumpBackToCurrentWeek();
+      }
       syncBodyScrollLock();
     }
 
@@ -8698,6 +8711,13 @@
     }
 
     function updateHeaderNoteBadge() {
+      if (window.__fmFastBootActive && Number.isFinite(appState.bootHeaderNoteCount)) {
+        const badge = document.getElementById('header-note-count');
+        if (badge) badge.textContent = String(appState.bootHeaderNoteCount);
+        const genBadge = document.getElementById('tab-general-badge');
+        if (genBadge) genBadge.textContent = String(appState.generalNotes?.length || 0);
+        return;
+      }
       const totalGeneral = Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0;
       // Der Header zeigt die Summe aller Notizen über sämtliche Wochen und Tage
       // hinweg (spezielle Tagesnotizen + allgemeine Notizen), nicht nur die
@@ -8965,26 +8985,62 @@
     function guideEscape(value){return escapeHtml(String(value ?? ''));}
     function guideById(id){return (appState.guides||[]).find(g=>String(g.id)===String(id));}
     function guideCategories(){return [...new Set((appState.guides||[]).map(g=>(g.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));}
-    function renderGuides(){
+    function renderGuides(deferDetailContent=false){
       const mine=document.getElementById('guides-panel-mine'), manage=document.getElementById('guides-panel-manage'); if(!mine||!manage)return;
       updateGuidesCounts();
       const categories=guideCategories();
       const guides=appState.guides||[];
       const filtered=guides.filter(g=>guideFilter==='all'||(g.category||'')===guideFilter);
-      mine.innerHTML=`<div class="guide-filter-row"><label class="guide-filter-label" for="guide-category-filter">${uiText('Kategorie')}</label><select id="guide-category-filter" onchange="guideFilter=this.value;renderGuides()" ${categories.length?'':'disabled'}><option value="all" ${guideFilter==='all'?'selected':''}>${uiText('Alle anzeigen')}</option>${categories.map(c=>`<option value="${guideEscape(c)}" ${guideFilter===c?'selected':''}>${guideEscape(c)}</option>`).join('')}</select><span class="guide-filter-note">${categories.length?(appLanguage==='en'?`${categories.length} categories`:`${categories.length} Kategorien`):uiText('Noch keine Kategorien vorhanden')}</span></div>`;
+      const filterMarkup=`<div class="guide-filter-row"><label class="guide-filter-label" for="guide-category-filter">${uiText('Kategorie')}</label><select id="guide-category-filter" onchange="guideFilter=this.value;renderGuides()" ${categories.length?'':'disabled'}><option value="all" ${guideFilter==='all'?'selected':''}>${uiText('Alle anzeigen')}</option>${categories.map(c=>`<option value="${guideEscape(c)}" ${guideFilter===c?'selected':''}>${guideEscape(c)}</option>`).join('')}</select><span class="guide-filter-note">${categories.length?(appLanguage==='en'?`${categories.length} categories`:`${categories.length} Kategorien`):uiText('Noch keine Kategorien vorhanden')}</span></div>`;
+      let mineContent='';
+      let deferredGuideContent=null;
       if(activeGuideId && guideById(activeGuideId)){
         const g=guideById(activeGuideId);
-        mine.innerHTML+=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" onclick="handleGuideContentClick(event)">${renderGuideContent(g.content||'')}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
+        deferredGuideContent=deferDetailContent?{id:String(g.id),html:g.content||''}:null;
+        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${deferDetailContent?'':renderGuideContent(g.content||'')}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
       } else if(!filtered.length){
-        mine.innerHTML+=`<div class="guide-empty"><div class="guide-empty-icon">✧</div><strong>${uiText('Noch keine Anleitungen')}</strong><p>${uiText('Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.')}</p></div>`;
+        mineContent=`<div class="guide-empty"><div class="guide-empty-icon">✧</div><strong>${uiText('Noch keine Anleitungen')}</strong><p>${uiText('Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.')}</p></div>`;
       } else {
-        mine.innerHTML+=`<div class="guide-card-list">${filtered.map(g=>`<button type="button" class="guide-card" onclick="activeGuideId='${g.id}';renderGuides()"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-card-arrow">›</span></button>`).join('')}</div>`;
+        mineContent=`<div class="guide-card-list">${filtered.map(g=>`<button type="button" class="guide-card" onclick="openGuideDetail('${g.id}')"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-card-arrow">›</span></button>`).join('')}</div>`;
       }
+      mine.innerHTML=filterMarkup+mineContent;
       manage.innerHTML=`<div class="guide-manage-head"><div><h3>${uiText('Anleitungen verwalten')}</h3><p>${uiText('Erstelle, bearbeite oder lösche deine persönlichen Anleitungen.')}</p></div><button type="button" class="guide-primary" onclick="newGuide()">＋ ${uiText('Neu anlegen')}</button></div>`+
         (guides.length?`<div class="guide-manage-list">${guides.map(g=>`<div class="guide-card guide-manage-card"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-manage-actions"><button type="button" class="guide-icon-button edit" title="${uiText('Bearbeiten')}" aria-label="${uiText('Bearbeiten')}" onclick="editGuide('${g.id}')">✎</button><button type="button" class="guide-icon-button danger" title="${uiText('Löschen')}" aria-label="${uiText('Löschen')}" onclick="deleteGuide('${g.id}')">×</button></span></div>`).join('')}</div>`:`<div class="guide-empty compact">${uiText('Noch keine Anleitungen angelegt.')}</div>`);
+      if(deferredGuideContent){
+        const pending=deferredGuideContent;
+        requestAnimationFrame(()=>setTimeout(()=>{
+          if(String(activeGuideId)!==pending.id)return;
+          const target=mine.querySelector(`[data-guide-content-id="${CSS.escape(pending.id)}"]`);
+          if(target)target.innerHTML=renderGuideContent(pending.html);
+        },0));
+      }
     }
+    function openGuideDetail(id){activeGuideId=id;renderGuides(true);}
+
     function sanitizeGuideHtml(html){const d=document.createElement('div');d.innerHTML=html||'';d.querySelectorAll('script,style,iframe,object,embed,form').forEach(n=>n.remove());d.querySelectorAll('*').forEach(el=>{Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name))el.removeAttribute(a.name);if(['href','src','xlink:href'].includes(a.name.toLowerCase()) && /^\s*javascript:/i.test(a.value))el.removeAttribute(a.name);});});return d.innerHTML;}
-    function renderGuideContent(html){const d=document.createElement('div');d.innerHTML=sanitizeGuideHtml(html);d.querySelectorAll('.guide-gallery-block').forEach(block=>{block.querySelector('.guide-gallery-toolbar')?.remove();const thumbs=block.querySelector('.guide-gallery-thumbs');if(thumbs){thumbs.classList.add('guide-gallery-view');thumbs.querySelector('.guide-gallery-placeholder')?.remove();} });d.querySelectorAll('.guide-table-editor').forEach(block=>{block.querySelector('.guide-table-tools')?.remove();block.querySelectorAll('[contenteditable]').forEach(cell=>cell.removeAttribute('contenteditable'));});return d.innerHTML;}
+    function renderGuideContent(html){
+      const d=document.createElement('div');
+      d.innerHTML=html||'';
+      d.querySelectorAll('script,style,iframe,object,embed,form').forEach(n=>n.remove());
+      d.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{
+        if(/^on/i.test(a.name))el.removeAttribute(a.name);
+        if(['href','src','xlink:href'].includes(a.name.toLowerCase()) && /^\s*javascript:/i.test(a.value))el.removeAttribute(a.name);
+      }));
+      d.querySelectorAll('.guide-gallery-block').forEach(block=>{
+        block.querySelector('.guide-gallery-toolbar')?.remove();
+        const thumbs=block.querySelector('.guide-gallery-thumbs');
+        if(thumbs){
+          thumbs.classList.add('guide-gallery-view');
+          thumbs.querySelector('.guide-gallery-placeholder')?.remove();
+          thumbs.querySelectorAll('img').forEach(img=>{img.loading='lazy';img.decoding='async';img.fetchPriority='low';});
+        }
+      });
+      d.querySelectorAll('.guide-table-editor').forEach(block=>{
+        block.querySelector('.guide-table-tools')?.remove();
+        block.querySelectorAll('[contenteditable]').forEach(cell=>cell.removeAttribute('contenteditable'));
+      });
+      return d.innerHTML;
+    }
     function stripGuideHtml(html){const d=document.createElement('div');d.innerHTML=sanitizeGuideHtml(html||'');return (d.innerText||d.textContent||'').replace(/\s+/g,' ').trim();}
     function newGuide(){openGuideEditor(null);}
     function editGuide(id){openGuideEditor(id);}
@@ -9047,18 +9103,20 @@
     function openGuidesView() {
       const settingsView = document.getElementById('settings-modal');
       const notesView = document.getElementById('notes-overview-modal');
-      const existingGuides = document.getElementById('guides-page');
-      if (settingsView && !settingsView.classList.contains('hidden')) closeSettingsModal();
-      if (notesView && !notesView.classList.contains('hidden')) closeNotesOverviewModal();
-      if (existingGuides && !existingGuides.classList.contains('hidden')) { existingGuides.classList.add('hidden'); document.body.classList.remove('guides-open'); }
-      activeGuidesSection = 'mine';
-      switchGuidesSection('mine');
-      translateStaticUi();
       const page = document.getElementById('guides-page');
+      if (settingsView && !settingsView.classList.contains('hidden')) closeSettingsModal(true);
+      if (notesView && !notesView.classList.contains('hidden')) closeNotesOverviewModal();
+      if (page && !page.classList.contains('hidden')) { page.classList.add('hidden'); document.body.classList.remove('guides-open'); }
+      activeGuidesSection = 'mine';
       if (page) page.classList.remove('hidden');
       document.body.classList.add('guides-open');
       const button = document.getElementById('btn-header-guides');
       if (button) { button.classList.add('is-guides-active'); button.setAttribute('aria-pressed','true'); }
+      // Let the view become visible first; its content is then painted without
+      // running a full-document language translation on every navigation.
+      requestAnimationFrame(() => setTimeout(() => {
+        if (page && !page.classList.contains('hidden')) switchGuidesSection('mine');
+      }, 0));
     }
 
     function closeGuidesView() {
@@ -11643,8 +11701,11 @@
       const currentWeekId = `${isoYear}-kw${String(weekNo).padStart(2, '0')}`;
       const sourceWeeks = state.weeksStore && typeof state.weeksStore === 'object' ? state.weeksStore : {};
       const currentWeek = sourceWeeks[currentWeekId] || sourceWeeks[state.activeWeekId] || null;
+      const generalCount = Array.isArray(state.generalNotes) ? state.generalNotes.length : 0;
+      const datedCount = Object.values(sourceWeeks).reduce((sum, week) => sum + Object.values((week && week.days) || {}).reduce((daySum, day) => daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0);
       return JSON.stringify({
         ...state,
+        headerNoteCount: generalCount + datedCount,
         guides: [],
         generalNotes: [],
         weeksStore: currentWeek ? { [currentWeek.weekId || currentWeekId]: currentWeek } : {},
