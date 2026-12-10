@@ -1918,13 +1918,15 @@
     /* Sofort sichtbare, neutrale Navigations-Chips während IndexedDB startet.
        renderWeekStrip() ersetzt sie nach dem Laden durch die echten interaktiven Tage. */
     .fm-week-placeholder {
-      display:inline-flex; align-items:center; justify-content:flex-start;
-      flex:1 1 92px; min-width:92px; height:49.83px; padding:0 12px;
+      display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+      flex:1 1 92px; min-width:92px; height:46px; min-height:46px; padding:0 12px;
       box-sizing:border-box; border:1px solid rgba(148,163,184,.24);
       border-radius:4px; background:rgba(255,255,255,.07);
       color:rgba(226,232,240,.78); font:700 12px/1.2 Inter,system-ui,sans-serif;
-      white-space:nowrap;
+      white-space:nowrap; overflow:hidden;
     }
+    .fm-week-label { display:block; font-size:12px; line-height:15px; }
+    .fm-week-date { display:block; margin-top:2px; color:rgba(156,163,175,.95); font-size:11px; line-height:13px; }
     .fm-calendar-placeholder { flex:1 1 92px; min-width:92px; }
 
     #week-flex-bar > button {
@@ -2588,8 +2590,35 @@
       <!-- Wochenleiste: 7 Wochentage (Mo–So) + Kalender-Kachel -->
       <nav aria-label="Wochentage und Kalender" class="mt-2.5">
         <div id="week-flex-bar" class="flex flex-wrap items-stretch gap-2" aria-live="polite">
-          <span class="fm-week-placeholder">Mo</span><span class="fm-week-placeholder">Di</span><span class="fm-week-placeholder">Mi</span><span class="fm-week-placeholder">Do</span><span class="fm-week-placeholder">Fr</span><span class="fm-week-placeholder">Sa</span><span class="fm-week-placeholder">So</span><span class="fm-week-placeholder fm-calendar-placeholder">Kalender</span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">Mo</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">Di</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">Mi</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">Do</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">Fr</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">Sa</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder"><span class="fm-week-label">So</span><span class="fm-week-date">–</span></span>
+          <span class="fm-week-placeholder fm-calendar-placeholder"><span class="fm-week-label">Kalender</span><span class="fm-week-date">2026</span></span>
         </div>
+        <script>
+          // Den kompletten Wochenkopf synchron aus dem lokalen Datum aufbauen,
+          // bevor IndexedDB und die eigentlichen To-do-Karten geladen werden.
+          (function renderImmediateWeekHeader() {
+            const bar = document.getElementById('week-flex-bar');
+            if (!bar) return;
+            const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const monday = new Date(today);
+            monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+            const parts = names.map((name, index) => {
+              const date = new Date(monday);
+              date.setDate(monday.getDate() + index);
+              return `<span class="fm-week-placeholder"><span class="fm-week-label">${name}</span><span class="fm-week-date">${date.getDate()}.</span></span>`;
+            });
+            parts.push(`<span class="fm-week-placeholder fm-calendar-placeholder"><span class="fm-week-label">Kalender</span><span class="fm-week-date">${today.getFullYear()}</span></span>`);
+            bar.innerHTML = parts.join('');
+          })();
+        </script>
       </nav>
     </div>
   </div>
