@@ -2532,7 +2532,28 @@
     #cloud-sync-modal .cloud-drive-state{color:#64748b;font-size:10px}
     #cloud-sync-modal .cloud-drive-active{color:#16a34a;font-weight:600}
     #cloud-sync-modal .cloud-drive-account{color:#16a34a;font-size:10px}
-    @media(max-width:639px){#cloud-sync-modal .cloud-sync-upload-layout{grid-template-columns:1fr;gap:12px}#cloud-sync-modal .cloud-sync-flow{max-width:420px;margin:0 auto;width:100%;padding:5px 0 8px}#cloud-sync-modal .cloud-sync-flow-icon{width:54px;height:54px}#cloud-sync-modal .cloud-sync-inclusions{gap:7px}#cloud-sync-modal .cloud-sync-ready{align-items:flex-start}#cloud-sync-modal .cloud-sync-ready-actions{width:100%;margin-left:0}#cloud-sync-modal .cloud-sync-ready-actions button{flex:1}#cloud-sync-modal .cloud-sync-create{max-width:none;width:100%}}
+    #cloud-sync-modal .cloud-sync-upload-layout{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:20px;align-items:start}
+    #cloud-sync-modal .cloud-sync-left-column,#cloud-sync-modal .cloud-sync-right-column{min-width:0}
+    #cloud-sync-modal .cloud-sync-flow{grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);gap:3px;padding:8px 0 12px;max-width:390px}
+    #cloud-sync-modal .cloud-sync-flow-item{gap:5px}
+    #cloud-sync-modal .cloud-sync-flow-icon{width:54px;height:54px;border:0;background:transparent;border-radius:10px}
+    #cloud-sync-modal .cloud-sync-flow-icon.cloud-icon{background:transparent}
+    #cloud-sync-modal .cloud-sync-flow-item strong{font-size:11px;line-height:1.25}
+    #cloud-sync-modal .cloud-sync-flow-item small{font-size:9px}
+    #cloud-sync-modal .cloud-sync-flow-arrow{display:flex;align-items:center;justify-content:center;color:#64748b}
+    #cloud-sync-modal .cloud-sync-flow-arrow svg{width:38px;height:20px}
+    #cloud-sync-modal .cloud-sync-private-option{margin-top:2px;padding:9px 10px}
+    #cloud-sync-modal .cloud-sync-size-breakdown{padding:0 1px 5px}
+    #cloud-sync-modal .cloud-sync-size-breakdown>div{padding:7px 1px}
+    #cloud-sync-modal .cloud-sync-size-total{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:0 1px 9px!important;border-bottom:1px solid #e2e8f0!important;margin:0 0 3px}
+    #cloud-sync-modal .cloud-sync-size-total span{font-size:10px;color:#64748b;font-weight:600}
+    #cloud-sync-modal .cloud-sync-size-total strong{font-size:20px!important;line-height:1.2;color:#0f172a}
+    #cloud-sync-modal .cloud-sync-size-breakdown em{font-size:14px;margin-left:7px}
+    #cloud-sync-modal .cloud-sync-create{display:flex;max-width:230px;margin:13px 0 0 auto}
+    #cloud-sync-modal .cloud-sync-export-divider{margin:12px 0 8px}
+    #cloud-sync-modal .cloud-sync-progress{justify-content:flex-start;padding:12px 2px}
+    #cloud-sync-modal .cloud-sync-ready{padding:8px 0}
+    @media(max-width:639px){#cloud-sync-modal .cloud-sync-upload-layout{grid-template-columns:1fr;gap:10px}#cloud-sync-modal .cloud-sync-flow{max-width:340px;margin:0 auto;width:100%;padding:3px 0 8px}#cloud-sync-modal .cloud-sync-flow-icon{width:48px;height:48px}#cloud-sync-modal .cloud-sync-inclusions{gap:7px}#cloud-sync-modal .cloud-sync-create{max-width:none;width:100%;margin-top:9px}#cloud-sync-modal .cloud-sync-right-column{padding-top:2px}#cloud-sync-modal .cloud-sync-ready{align-items:flex-start}#cloud-sync-modal .cloud-sync-ready-actions{width:100%;margin-left:0}#cloud-sync-modal .cloud-sync-ready-actions button{flex:1}}
   </style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
@@ -11112,7 +11133,7 @@
     async function getOrCreateGoogleDriveFolder(){
       // Ein einziger verbindlicher Cloud-Ordner für Desktop und mobile Browser.
       // Der Name ist absichtlich vollständig kleingeschrieben.
-      const canonicalName='fokus_manager';
+      const canonicalName='focus_manager';
       const folderMime='application/vnd.google-apps.folder';
       const findFolders=async(name)=>listAllGoogleDriveFiles(
         `name = '${name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}' and mimeType = '${folderMime}' and trashed = false`,
@@ -11121,7 +11142,7 @@
       let canonicalFolders=await findFolders(canonicalName);
       // Alte, abweichend benannte Ordner werden nur als Quelle für die
       // verlustarme Zusammenführung gesucht; neue Ordner dieser Namen entstehen nie.
-      const legacyNames=['Focus_Manager','My Focus','fokus-manager','Fokus_Manager'];
+      const legacyNames=['fokus_manager','Focus_Manager','My Focus','fokus-manager','Fokus_Manager'];
       let legacyFolders=[];
       for(const name of legacyNames) legacyFolders.push(...await findFolders(name));
 
@@ -11149,7 +11170,7 @@
       const canonicalRows=await describeFolders(canonicalFolders);
       canonicalRows.sort((a,b)=>b.newest-a.newest||a.created-b.created);
       const primary=canonicalRows[0];
-      if(!primary) throw new Error(googleDriveText('Der zentrale Cloud-Ordner „fokus_manager“ konnte nicht bestimmt werden.','Could not determine the central cloud folder “fokus_manager”.'));
+      if(!primary) throw new Error(googleDriveText('Der zentrale Cloud-Ordner „focus_manager“ konnte nicht bestimmt werden.','Could not determine the central cloud folder “focus_manager”.'));
 
       // Inhalte aller doppelten bzw. alten Ordner in den kanonischen Ordner
       // verschieben. Die alten Ordner werden ausdrücklich nicht gelöscht.
@@ -11192,7 +11213,7 @@
           throw new Error(detail);
         }
         const uploaded=await response.json();
-        say(googleDriveText('Erfolgreich im Ordner „fokus_manager“ gespeichert.','Successfully saved in “fokus_manager”.'),true);
+        say(googleDriveText('Erfolgreich im Ordner „focus_manager“ gespeichert.','Successfully saved in “focus_manager”.'),true);
         if(uploaded.webViewLink) status.innerHTML+=' <a class="underline font-semibold" target="_blank" rel="noopener" href="'+escapeHtml(uploaded.webViewLink)+'">'+googleDriveText('In Drive öffnen','Open in Drive')+'</a>';
       }catch(err){
         say((err.message||String(err))+' '+googleDriveText('Du kannst das ZIP weiterhin manuell herunterladen.','You can still download the ZIP manually.'));
@@ -11263,7 +11284,7 @@
       const account=(saved?.email||googleDriveIdentity||'').trim();
       line.innerHTML=active
         ? `<span class="cloud-drive-state cloud-drive-active">Google Drive aktiv:</span>${account?` <span class="cloud-drive-account">${escapeHtml(account)}</span>`:''}`
-        : '<span class="cloud-drive-state">Google Drive inaktiv</span>';
+        : '<span class="cloud-drive-state">Google Drive: nicht eingerichtet</span>';
       const upload=document.getElementById('cloud-sync-upload-final-button');
       if(upload){upload.disabled=!active;upload.title=active?'':'Bitte Google Drive zuerst in den Einstellungen verbinden.';upload.classList.toggle('is-disabled',!active);}
     }
@@ -11355,7 +11376,7 @@
         const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/zip\r\n\r\n',backupZipBlob,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
         const response=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink',{method:'POST',headers:{Authorization:'Bearer '+token},body});
         if(!response.ok){let detail='HTTP '+response.status;try{const e=await response.json();detail=e.error?.message||detail;}catch(e){}throw new Error(detail);}
-        say('Dein Backup wurde erfolgreich in „/fokus_manager“ hochgeladen.',true);
+        say('Dein Backup wurde erfolgreich in „/focus_manager“ hochgeladen.',true);
         const created=document.getElementById('cloud-sync-export-ready');
         if(created){const note=document.getElementById('cloud-sync-upload-success');if(note)note.textContent='Erfolgreich in Google Drive gespeichert.';}
       }catch(error){say('Hochladen fehlgeschlagen: '+(error.message||String(error)));}
@@ -11812,7 +11833,7 @@
   <div id="cloud-sync-modal" class="hidden fixed inset-0 z-[120] items-center justify-center bg-slate-950/55 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="cloud-sync-title" onclick="if(event.target===this)closeCloudSyncModal()">
     <div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-2xl">
       <div class="mb-1 flex items-start justify-between gap-3">
-        <div class="min-w-0"><h2 id="cloud-sync-title" class="text-sm sm:text-base font-bold text-slate-900">In Cloud hochladen / Von Cloud überschreiben</h2><p id="cloud-sync-drive-status" class="mt-1 text-[10px] sm:text-[11px] text-slate-500" aria-live="polite"><span class="cloud-drive-state">Google Drive inaktiv</span></p></div>
+        <div class="min-w-0"><h2 id="cloud-sync-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">In Cloud hochladen / Von Cloud überschreiben</h2><p id="cloud-sync-drive-status" class="mt-0.5 text-[10px] sm:text-[11px] leading-tight text-slate-500" aria-live="polite"><span class="cloud-drive-state">Google Drive: nicht eingerichtet</span></p></div>
         <button type="button" onclick="closeCloudSyncModal()" aria-label="Fenster schließen" title="Schließen" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="mb-3 rounded-lg bg-slate-100 p-1 grid grid-cols-2 gap-1" role="group" aria-label="Cloud-Übertragungsrichtung">
@@ -11821,18 +11842,29 @@
       </div>
       <section id="cloud-sync-upload-panel" class="cloud-sync-panel">
         <div class="cloud-sync-upload-layout">
-          <div class="cloud-sync-flow">
-            <div class="cloud-sync-flow-item"><div class="cloud-sync-flow-icon"><svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9h17l7 7v22H14z"/><path d="M31 9v8h7M9 15v27h23"/><path d="M20 25h12M20 30h12"/></svg></div><div><strong>Mein aktueller Stand</strong><small>Lokale Focus-Manager-Daten</small></div></div>
-            <div class="cloud-sync-flow-arrow" aria-hidden="true">→</div>
-            <div class="cloud-sync-flow-item"><div class="cloud-sync-flow-icon cloud-icon"><svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 34h27a8 8 0 0 0 1-16 13 13 0 0 0-24-3 9.5 9.5 0 0 0-4 19Z"/><path d="M24 31V18m-5 5 5-5 5 5"/></svg></div><div><strong>Meine Cloud</strong><small>/fokus_manager</small></div></div>
+          <div class="cloud-sync-left-column">
+            <div class="cloud-sync-flow" aria-label="Übertragung vom aktuellen Stand in die Cloud">
+              <div class="cloud-sync-flow-item">
+                <div class="cloud-sync-flow-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9h17l7 7v22H14z"/><path d="M31 9v8h7M9 15v27h23"/><path d="M20 25h12M20 30h12"/></svg></div>
+                <div><strong>Mein aktueller Stand</strong></div>
+              </div>
+              <div class="cloud-sync-flow-arrow" aria-hidden="true"><svg viewBox="0 0 40 20" width="38" height="20" fill="none"><path d="M2 10h32m-8-7 8 7-8 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="cloud-sync-flow-item">
+                <div class="cloud-sync-flow-icon cloud-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 34h27a8 8 0 0 0 1-16 13 13 0 0 0-24-3 9.5 9.5 0 0 0-4 19Z"/></svg></div>
+                <div><strong>Meine Cloud</strong><small>/focus_manager</small></div>
+              </div>
+            </div>
+            <div class="cloud-sync-inclusions">
+              <label class="cloud-sync-private-option"><input id="cloud-sync-include-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300" onchange="cloudSyncUpdateEstimate()"><span><strong>Meine Anleitungen mit einbinden</strong><small>Private Inhalte werden nur aufgenommen, wenn du diese Option aktivierst.</small></span></label>
+            </div>
           </div>
-          <div class="cloud-sync-inclusions">
-            <label class="cloud-sync-private-option"><input id="cloud-sync-include-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300" onchange="cloudSyncUpdateEstimate()"><span><strong>Meine Anleitungen mit einbinden</strong><small>Private Inhalte werden nur aufgenommen, wenn du diese Option aktivierst.</small></span></label>
+          <div class="cloud-sync-right-column">
             <div class="cloud-sync-size-breakdown" aria-live="polite">
+              <div class="cloud-sync-size-total"><span>Voraussichtliche Gesamtgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div>
               <div><span>Meine Anleitungen</span><strong><span id="cloud-sync-guides-size">0 KB</span> <em id="cloud-sync-guides-state">×</em></strong></div>
               <div><span>Meine Fokusdaten</span><strong><span id="cloud-sync-focus-size">0 KB</span> <em class="is-included">✓</em></strong></div>
-              <div class="cloud-sync-size-total"><span>Voraussichtliche Gesamtgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div>
             </div>
+            <button id="cloud-sync-create-button" type="button" onclick="cloudSyncCreateExport()" class="cloud-sync-primary cloud-sync-create">Export erstellen</button>
           </div>
         </div>
         <div class="cloud-sync-export-divider"></div>
@@ -11842,7 +11874,6 @@
           <div class="cloud-sync-ready-actions"><button type="button" onclick="cloudSyncCancelExport()" class="cloud-sync-secondary">Abbrechen</button><button id="cloud-sync-upload-final-button" type="button" onclick="cloudSyncUpload()" class="cloud-sync-primary">Hochladen ↑</button></div>
           <p id="cloud-sync-upload-success" class="hidden text-[10px] text-emerald-700"></p>
         </div>
-        <button id="cloud-sync-create-button" type="button" onclick="cloudSyncCreateExport()" class="cloud-sync-primary cloud-sync-create">Export erstellen</button>
         <p id="cloud-sync-upload-status" class="cloud-sync-status" aria-live="polite"></p>
       </section>
       <section id="cloud-sync-overwrite-panel" class="cloud-sync-panel hidden">
