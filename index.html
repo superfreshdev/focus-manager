@@ -10009,11 +10009,18 @@
       const max = hasData ? Math.max(...values) : 0;
       const average = hasData ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
       const fmt = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}h`;
-      const chartWidth = 720, chartHeight = compact ? 132 : 190, left = 34, right = 12, top = compact ? 10 : 17, bottom = compact ? 25 : 35;
+      const chartWidth = 720, baseChartHeight = compact ? 132 : 190, left = 34, right = 12, baseTop = compact ? 10 : 17, bottom = compact ? 25 : 35;
       const plotWidth = chartWidth - left - right;
-      const plotHeight = chartHeight - top - bottom;
+      const plotHeight = baseChartHeight - baseTop - bottom;
+      // The selected maximum defines the Y-axis, not a cap for the data.
+      // Add drawing room above the top tick whenever a day exceeds that scale.
+      const overflowRoom = max > calendarStatsMaxHours
+        ? Math.ceil(((max - calendarStatsMaxHours) / calendarStatsMaxHours) * plotHeight) + 10
+        : 0;
+      const chartHeight = baseChartHeight + overflowRoom;
+      const top = baseTop + overflowRoom;
       const x = index => left + (daysInMonth <= 1 ? 0 : index * plotWidth / (daysInMonth - 1));
-      const y = value => top + plotHeight - Math.min(calendarStatsMaxHours, Math.max(0, value)) / calendarStatsMaxHours * plotHeight;
+      const y = value => top + plotHeight - Math.max(0, value) / calendarStatsMaxHours * plotHeight;
       const ticks = [];
       for (let tick = 0; tick <= calendarStatsMaxHours; tick += 2) ticks.push(tick);
       const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity=".13" stroke-dasharray="3 5"/><text x="${left-8}" y="${y(tick)+3}" text-anchor="end" font-size="${compact?8:9}" fill="currentColor" opacity=".55">${tick}</text></g>`).join('');
