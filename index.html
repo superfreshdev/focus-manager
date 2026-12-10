@@ -224,6 +224,9 @@
     #cloud-sync-modal section > p[aria-live="polite"] { min-height: 18px !important; }
     #cloud-sync-modal #cloud-sync-backup-list { max-height: 10rem; }
     #cloud-sync-modal #cloud-sync-import-confirm { padding: .65rem !important; }
+    #cloud-sync-import-confirm.is-restoring { pointer-events:none; opacity:.92; }
+    #cloud-sync-import-confirm.is-restoring #cloud-restore-progress { display:block !important; }
+    @media (prefers-reduced-motion: reduce) { #cloud-restore-progress .animate-spin { animation:none !important; } }
     @media (max-width: 639px) {
       #cloud-sync-modal > div { max-height: 94vh; }
       #cloud-sync-modal section > div[aria-label] { margin-top: .35rem !important; margin-bottom: .35rem !important; }
@@ -10281,35 +10284,91 @@
     function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
     async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{await fmStorage.flush();const year=new Date().getFullYear(),snapshot=getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=makeBackupZipName(new Date());const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
     function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
-    async function inspectBackupZip(event){const file=event.target.files?.[0];const preview=document.getElementById('backup-import-preview');const feedback=document.getElementById('backup-import-feedback');preview.classList.add('hidden');feedback.classList.add('hidden');pendingImportData=null;if(!file)return;try{if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');const zip=await JSZip.loadAsync(file);const configFile=zip.file('config.json');if(!configFile)throw new Error('config.json missing');const config=JSON.parse(await configFile.async('string'));if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');if(!valid)throw new Error('Invalid storage data');const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);if(config.includesGuides&&config.storage[STATE_STORAGE_KEY]?.guides){for(const guide of config.storage[STATE_STORAGE_KEY].guides){const holder=document.createElement('div');holder.innerHTML=guide.content||'';for(const img of holder.querySelectorAll('img[src^="__GUIDE_ASSET__:"]')){const path=img.getAttribute('src').slice('__GUIDE_ASSET__:'.length);const asset=zip.file(path);if(!asset)throw new Error('Guide image missing: '+path);const bytes=await asset.async('uint8array');const ext=path.split('.').pop().toLowerCase();const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':'application/octet-stream';img.setAttribute('src',guideBytesToDataUrl(bytes,mime));}guide.content=holder.innerHTML;}}pendingImportData=config.storage;const state=pendingImportData[STATE_STORAGE_KEY];if(state&&state.weeksStore){for(let q=1;q<=4;q++){const qFile=zip.file(`planning/${config.year}-Q${q}.json`);if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});}}}}const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');preview.innerHTML=`<p class="text-xs font-bold">${appLanguage==='en'?'Recognized files':'Erkannte Dateien'}</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul><p class="mt-3 text-xs font-semibold">${appLanguage==='en'?'Do you want to restore these data into your Focus Manager?':'Möchtest du diese Daten in deinen Focus Manager übernehmen?'}</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">${appLanguage==='en'?'Yes, restore data':'Ja, Daten übernehmen'}</button>`;preview.classList.remove('hidden');return true;}catch(err){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');return false;}}
-    async function applyPendingBackupImport(){
-      if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
-      // Vorherige Werte zunächst im Arbeitsspeicher sichern und dann alle
-      // Backup-Schlüssel freigeben. So muss der Browser beim Import nicht
-      // gleichzeitig alte und neue große Datenbestände vorhalten.
-      const previous={};
-      BACKUP_KEYS.forEach(key=>previous[key]=fmStorage.getItem(key));
+    async function inspectBackupZip(event){
+      const file=event.target.files?.[0];
+      const preview=document.getElementById('backup-import-preview');
+      const feedback=document.getElementById('backup-import-feedback');
+      if(preview)preview.classList.add('hidden'); if(feedback)feedback.classList.add('hidden');
+      pendingImportData=null; if(!file)return false;
       try{
-        BACKUP_KEYS.forEach(key=>fmStorage.removeItem(key));
-        BACKUP_KEYS.forEach(key=>{
-          const value=pendingImportData[key];
-          if(value!==null && typeof value!=='undefined'){
-            fmStorage.setItem(key,(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value));
+        if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');
+        const zip=await JSZip.loadAsync(file);
+        const configFile=zip.file('config.json'); if(!configFile)throw new Error('config.json missing');
+        const config=JSON.parse(await configFile.async('string'));
+        if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');
+        const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');
+        if(!valid)throw new Error('Invalid storage data');
+        const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);
+        const storage=JSON.parse(JSON.stringify(config.storage));
+        const state=storage[STATE_STORAGE_KEY];
+        const guides=Array.isArray(state?.guides)?state.guides:[];
+        let guideImageCount=0,guideImageBytes=0;
+        if(config.includesGuides && guides.length){
+          for(const guide of guides){
+            const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
+            for(const img of holder.querySelectorAll('img[src^="__GUIDE_ASSET__:"]')){
+              const path=img.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
+              const asset=zip.file(path); if(!asset)throw new Error('Guide image missing: '+path);
+              const bytes=await asset.async('uint8array');
+              const ext=path.split('.').pop().toLowerCase();
+              const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':'application/octet-stream';
+              img.setAttribute('src',guideBytesToDataUrl(bytes,mime)); guideImageCount++; guideImageBytes+=bytes.byteLength;
+            }
+            guide.content=holder.innerHTML;
           }
-        });
+        }
+        if(state&&state.weeksStore){
+          for(let q=1;q<=4;q++){
+            const qFile=zip.file(`planning/${config.year}-Q${q}.json`);
+            if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){
+              Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});
+              Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});
+            }}
+          }
+        }
+        pendingImportData=storage;
+        const payloadBytes=new Blob(BACKUP_KEYS.map(k=>storage[k]===null||typeof storage[k]==='undefined'?'':(typeof storage[k]==='string'?storage[k]:JSON.stringify(storage[k])))).size;
+        let estimate=null; try{if(navigator.storage?.estimate)estimate=await navigator.storage.estimate();}catch(e){}
+        const usage=Number(estimate?.usage||0),quota=Number(estimate?.quota||0),available=Math.max(0,quota-usage);
+        const nearLimit=!!quota && payloadBytes>available*0.85;
+        const formatBytes=n=>n<1024*1024?`${(n/1024).toFixed(1)} KB`:`${(n/1024/1024).toFixed(2)} MB`;
+        const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');
+        const guideOption=config.includesGuides&&guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" ${nearLimit?'':'checked'} class="mt-0.5 accent-indigo-600"><span><strong>Anleitungen und Bilder übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Anleitung(en), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Deaktiviere die Option, wenn du den Cloud-Stand ohne Anleitungen einrichten möchtest.</span></span></label>`:'';
+        const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
+        const target=preview||document.getElementById('cloud-sync-import-confirm');
+        if(preview){preview.innerHTML=`<p class="text-xs font-bold">Erkannte Dateien</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul>${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');}
+        const cloudConfirm=document.getElementById('cloud-sync-import-confirm');
+        if(cloudConfirm){
+          const old=cloudConfirm.querySelector('#cloud-restore-summary'); if(old)old.remove();
+          const summary=document.createElement('div'); summary.id='cloud-restore-summary'; summary.innerHTML=`<p class="mt-2 text-[11px] text-slate-600">${guides.length?`${guides.length} Anleitung(en), ${guideImageCount} Bild(er) · geschätzter Import ${formatBytes(payloadBytes)}`:`Keine Anleitungen enthalten · geschätzter Import ${formatBytes(payloadBytes)}`}</p>${capacity}${guideOption}`;
+          cloudConfirm.insertBefore(summary,cloudConfirm.querySelector('.mt-2.flex'));
+        }
+        return true;
+      }catch(err){
+        pendingImportData=null;
+        if(feedback){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');}
+        return false;
+      }
+    }
+    async function applyPendingBackupImport(options={}){
+      if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
+      if(typeof fmStorage.replaceKeys!=='function') throw new Error('Der sichere IndexedDB-Import ist in dieser Version nicht verfügbar.');
+      const next={...pendingImportData};
+      if(options.includeGuides===false && next[STATE_STORAGE_KEY]) delete next[STATE_STORAGE_KEY].guides;
+      const entries=[];
+      BACKUP_KEYS.forEach(key=>{
+        const value=next[key];
+        if(value!==null && typeof value!=='undefined') entries.push({key,value:(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value)});
+      });
+      try{
+        await fmStorage.replaceKeys(BACKUP_KEYS,entries);
+        await fmStorage.flush();
       }catch(error){
-        // Beim Fehlschlag den bisherigen Stand soweit möglich zurückspielen.
-        // Der ursprüngliche Fehler bleibt sichtbar; es wird kein Erfolg gemeldet.
-        BACKUP_KEYS.forEach(key=>{try{fmStorage.removeItem(key);}catch(rollbackError){}});
-        BACKUP_KEYS.forEach(key=>{
-          try{if(previous[key]!==null)fmStorage.setItem(key,previous[key]);}catch(rollbackError){}
-        });
         if(error && (error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED')){
-          throw new Error(googleDriveText('Der Browser-Speicher ist zu klein für diese Sicherung. Bitte lösche Website-Daten/alte lokale Sicherungen oder importiere eine Sicherung ohne sehr große eingebettete Bilder und versuche es erneut. Deine bisherige Sicherung wurde soweit möglich wiederhergestellt.','Browser storage is too small for this backup. Clear site data/old local backups or import a backup without very large embedded images, then try again. Your previous data was restored where possible.'));
+          throw new Error(googleDriveText('Nicht genügend IndexedDB-Speicher für diesen Cloud-Stand. Wähle „ohne Anleitungen“, um die Bilder auszulassen. Deine bisherigen Daten bleiben erhalten.','Not enough IndexedDB storage for this backup. Choose “without guides” to omit the images. Your existing data remains unchanged.'));
         }
         throw error;
       }
-      await fmStorage.flush();
     }
     async function confirmBackupImport(){
       const feedback=document.getElementById('backup-import-feedback');
@@ -10333,24 +10392,34 @@
         if(cloudStatus) cloudStatus.textContent=(appLanguage==='en'?'Restore failed: ':'Wiederherstellung fehlgeschlagen: ')+(error.message||error);
       }
     }
-    function confirmCloudSyncImport(){
+    async function confirmCloudSyncImport(){
       const status=document.getElementById('cloud-sync-import-status');
       const button=document.querySelector('#cloud-sync-import-confirm button[onclick="confirmCloudSyncImport()"]');
+      const includeGuides=!!document.getElementById('cloud-sync-restore-guides')?.checked;
       if(!pendingImportData){
         if(status) status.textContent=googleDriveText('Keine geprüfte Sicherung vorhanden. Bitte wähle die Sicherung erneut aus.','No validated backup is available. Please select it again.');
         return;
       }
       if(button){button.disabled=true;button.classList.add('opacity-60');}
-      if(status) status.textContent=googleDriveText('Wiederherstellung läuft …','Restoring backup…');
+      setCloudRestoreBusy(true);
       try{
-        applyPendingBackupImport();
+        if(status) status.textContent=googleDriveText('Daten werden in IndexedDB geschrieben …','Writing data to IndexedDB …');
+        await applyPendingBackupImport({includeGuides});
         pendingImportData=null;
-        if(status) status.textContent=googleDriveText('Wiederherstellung erfolgreich abgeschlossen. Focus Manager wird neu geladen …','Restore completed successfully. Focus Manager is reloading…');
-        setTimeout(()=>location.reload(),700);
+        if(status) status.textContent=googleDriveText('Wiederherstellung erfolgreich. Focus Manager wird mit dem neuen Datenstand gestartet …','Restore successful. Focus Manager is starting with the restored data …');
+        setTimeout(()=>location.reload(),350);
       }catch(error){
         if(status) status.textContent=googleDriveText('Wiederherstellung fehlgeschlagen: ','Restore failed: ')+(error.message||error);
         if(button){button.disabled=false;button.classList.remove('opacity-60');}
+        setCloudRestoreBusy(false);
       }
+    }
+    function setCloudRestoreBusy(active){
+      const confirm=document.getElementById('cloud-sync-import-confirm');
+      if(!confirm)return;
+      confirm.classList.toggle('is-restoring',!!active);
+      const indicator=document.getElementById('cloud-restore-progress');
+      if(indicator)indicator.classList.toggle('hidden',!active);
     }
     const applyInitialThemeAndTranslations=()=>{const savedTheme=fmStorage.getItem(THEME_STORAGE_KEY);if(savedTheme&&/^(indigo-pro|emerald-focus|graphite-mono|lady-focus|ocean-ocean-drive|oranjo-mango)$/.test(savedTheme))setTheme(savedTheme);translateStaticUi();};
     if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyInitialThemeAndTranslations,{once:true});else applyInitialThemeAndTranslations();
@@ -10986,7 +11055,7 @@
       const status=document.getElementById('cloud-sync-import-status');
       const confirm=document.getElementById('cloud-sync-import-confirm');
       const list=document.getElementById('cloud-sync-backup-list');
-      status.textContent='Cloud-Stand wird geladen und geprüft …';confirm.classList.add('hidden');
+      status.innerHTML='<span class="inline-flex items-center gap-2 font-semibold text-indigo-700"><span class="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-700"></span>Cloud-Stand wird geladen und geprüft …</span>';status.classList.add('font-semibold','text-indigo-700');confirm.classList.add('hidden');list.classList.add('hidden');
       try{
         const fileId=decodeURIComponent(encodedId),fileName=decodeURIComponent(encodedName);
         const token=await ensureGoogleDriveToken();
@@ -11073,7 +11142,7 @@
           db.createObjectStore(STORE_NAME, { keyPath: 'key' });
         }
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => { const db=request.result; db.onversionchange=()=>{db.close();console.warn('Focus Manager: IndexedDB wurde in einem anderen Tab aktualisiert. Bitte Seite neu laden.');}; resolve(db); };
       request.onerror = () => reject(request.error || new Error('IndexedDB konnte nicht geöffnet werden.'));
       request.onblocked = () => reject(new Error('IndexedDB ist durch einen anderen geöffneten Focus-Manager-Tab blockiert. Bitte schließe andere Tabs und lade die Seite erneut.'));
     });
@@ -11135,6 +11204,18 @@
           lastWriteError = null;
           throw error;
         }
+      },
+      async replaceKeys(keys, entries) {
+        await facade.flush();
+        const normalizedKeys=keys.map(String);
+        const normalizedEntries=entries.map(entry=>({key:String(entry.key),value:String(entry.value)}));
+        const tx=db.transaction(STORE_NAME,'readwrite');
+        const store=tx.objectStore(STORE_NAME);
+        normalizedKeys.forEach(key=>store.delete(key));
+        normalizedEntries.forEach(entry=>store.put(entry));
+        await transactionDone(tx);
+        normalizedKeys.forEach(key=>cache.delete(key));
+        normalizedEntries.forEach(entry=>cache.set(entry.key,entry.value));
       },
       async clearLegacyLocalData() {
         const keys = [];
@@ -11207,6 +11288,7 @@
     }
 
     window.fmStorage = createStorageFacade(db, Array.from(byKey, ([key, value]) => ({ key, value })));
+    try { if (navigator.storage?.persist) await navigator.storage.persist(); } catch (error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.', error); }
 
     const source = document.getElementById('fm-app-source');
     if (!source) throw new Error('Focus-Manager-Hauptskript fehlt.');
@@ -11291,7 +11373,8 @@
           <div id="cloud-sync-backup-list" class="hidden mt-2 max-h-48 space-y-2 overflow-y-auto"></div>
           <div id="cloud-sync-import-confirm" class="hidden mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
             <p class="text-xs font-semibold text-amber-900">Möchtest du diesen Cloud-Stand wirklich einrichten?</p>
-            <p class="mt-1 text-[11px] leading-relaxed text-amber-800">Deine aktuell in Focus Manager gespeicherten Daten können dabei ersetzt werden.</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-amber-800">Deine aktuell in Focus Manager gespeicherten Daten werden erst nach erfolgreicher IndexedDB-Transaktion ersetzt.</p>
+            <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div>
             <div class="mt-2 flex justify-end gap-2">
               <button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button>
               <button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-slate-900 px-3 py-2 text-[11px] font-bold text-white">Ja, einrichten</button>
