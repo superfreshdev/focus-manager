@@ -2686,6 +2686,28 @@
   #cloud-sync-modal .cloud-sync-flow-arrow{transform:translateY(5px)!important}
 </style>
 
+
+<style id="focus-manager-final-layout-fixes-2026-12-10">
+  /* Summenzeile: ∑ sitzt links auf derselben optischen Zeilenhöhe wie die Größenangaben. */
+  #cloud-sync-modal .cloud-sync-size-total{
+    display:grid!important;grid-template-columns:16px minmax(0,1fr) auto!important;
+    align-items:center!important;column-gap:6px!important;width:100%!important;
+    min-height:18px!important;padding:0 1px 0 0!important;margin-top:3px!important;
+  }
+  #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{
+    grid-column:1!important;grid-row:1!important;display:flex!important;
+    align-items:center!important;justify-content:flex-start!important;
+    width:16px!important;height:18px!important;line-height:18px!important;
+    margin:0 0 0 -3px!important;padding:0!important;font-size:18px!important;text-align:left!important;
+  }
+  #cloud-sync-modal .cloud-sync-size-total>span:not(.cloud-sync-sum-symbol){
+    grid-column:2!important;grid-row:1!important;align-self:center!important;min-width:0!important;
+  }
+  #cloud-sync-modal .cloud-sync-size-total>strong{
+    grid-column:3!important;grid-row:1!important;align-self:center!important;white-space:nowrap!important;
+  }
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -2726,9 +2748,7 @@
           >
             <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.75 3.75h7.5L19 8.5v11.75H6.75A1.75 1.75 0 0 1 5 18.5V5.5a1.75 1.75 0 0 1 1.75-1.75Z"/><path d="M14 4v5h5M8.5 13h7M8.5 16.5h7"/></svg>
             <span class="hidden sm:inline">Notizen</span>
-            <span id="header-note-count" class="px-1.5 py-0.2 text-[11px] font-bold rounded-[3px] bg-amber-500/20 text-amber-300 border border-amber-500/40">
-              4
-            </span>
+            <span id="header-note-count" class="px-1.5 py-0.2 text-[11px] font-bold rounded-[3px] bg-amber-500/20 text-amber-300 border border-amber-500/40" style="visibility:hidden" aria-live="polite"></span>
           </button>
 
           <!-- Google-Drive-Synchronisation (nur bei gespeicherter Client-ID und erfolgreicher Verbindung sichtbar) -->
@@ -2822,14 +2842,17 @@
               const isToday = iso === `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
               const isPast = iso < `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
               const fullyDone = tasks.length > 0 && done === tasks.length;
+              const hasOpenTasks = tasks.length > 0 && done < tasks.length;
               const bolt = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 1.5 4.8 13h5.5l-.8 9.5L19.2 10h-5.5l-.5-8.5Z"/></svg>';
               const status = fullyDone
                 ? '<span class="w-4 h-4 rounded-[3px] bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold" title="Tag vollständig erledigt">✓</span>'
-                : isPast
-                  ? '<span class="w-4 h-4 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/60 flex items-center justify-center text-[10px] font-extrabold leading-none" title="Vergangener Tag: nicht vollständig erledigt">!</span>'
-                  : isToday
-                    ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="Heute">${bolt}</span>`
-                    : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="Zukünftiger Fokus-Tag">${bolt}</span>`;
+                : isPast && hasOpenTasks
+                  ? '<span class="w-3.5 h-3.5 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/70 flex items-center justify-center text-[9px] font-extrabold leading-none" title="Vergangener Tag: nicht vollständig erledigt">!</span>'
+                  : isPast
+                    ? ''
+                    : isToday
+                      ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="Heute">${bolt}</span>`
+                      : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="Zukünftiger Fokus-Tag">${bolt}</span>`;
               const dayDate = day && day.date ? day.date : `${String(date.getDate()).padStart(2,'0')}.${String(date.getMonth()+1).padStart(2,'0')}.`;
               return `<button type="button" class="top-tile flex-1 min-w-[92px] px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer ${isToday ? 'is-selected-day' : 'opacity-85'}" aria-label="${names[index]}, ${dayDate}" onclick="if(typeof selectDay==='function')selectDay('${key}')"><div><div class="text-xs font-bold ${isToday ? 'text-white' : 'text-gray-200'}">${names[index]}</div><div class="text-[11px] text-gray-400">${dayDate}</div></div>${status}</button>`;
             });
@@ -6976,14 +6999,17 @@
         const todayIso = getTodayIsoString();
         const isPastDay = Boolean(dayIso && dayIso < todayIso);
         const isFullyDone = todoTasks.length > 0 && completedCount === todoTasks.length;
+        const hasOpenTasks = todoTasks.length > 0 && completedCount < todoTasks.length;
         const boltSvg = `<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 1.5 4.8 13h5.5l-.8 9.5L19.2 10h-5.5l-.5-8.5Z"/></svg>`;
         const statusIndicator = isFullyDone
           ? `<span class="w-4 h-4 rounded-[3px] bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold" title="${appLanguage==='en'?'Day fully completed':'Tag vollständig erledigt'}">✓</span>`
-          : isPastDay
-            ? `<span class="w-4 h-4 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/60 flex items-center justify-center text-[10px] font-extrabold leading-none" title="${appLanguage==='en'?'Past day: not fully completed':'Vergangener Tag: nicht vollständig erledigt'}" aria-label="${appLanguage==='en'?'Not fully completed':'Nicht vollständig erledigt'}">!</span>`
-            : isSelected
-              ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="${appLanguage==='en'?'Currently selected focus day':'Aktuell ausgewählter Fokus-Tag'}">${boltSvg}</span>`
-              : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="${appLanguage==='en'?'Future focus day':'Zukünftiger Fokus-Tag'}">${boltSvg}</span>`;
+          : isPastDay && hasOpenTasks
+            ? `<span class="w-3.5 h-3.5 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/70 flex items-center justify-center text-[9px] font-extrabold leading-none" title="${appLanguage==='en'?'Past day: not fully completed':'Vergangener Tag: nicht vollständig erledigt'}" aria-label="${appLanguage==='en'?'Not fully completed':'Nicht vollständig erledigt'}">!</span>`
+            : isPastDay
+              ? ''
+              : isSelected
+                ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="${appLanguage==='en'?'Currently selected focus day':'Aktuell ausgewählter Fokus-Tag'}">${boltSvg}</span>`
+                : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="${appLanguage==='en'?'Future focus day':'Zukünftiger Fokus-Tag'}">${boltSvg}</span>`;
 
         btn.innerHTML = `
           <div>
@@ -8745,32 +8771,33 @@
     }
 
     function updateHeaderNoteBadge() {
-      if (window.__fmFastBootActive && Number.isFinite(appState.bootHeaderNoteCount)) {
-        const badge = document.getElementById('header-note-count');
-        if (badge) badge.textContent = String(appState.bootHeaderNoteCount);
-        const genBadge = document.getElementById('tab-general-badge');
-        if (genBadge) genBadge.textContent = String(appState.generalNotes?.length || 0);
+      const badge = document.getElementById('header-note-count');
+      // Der Cache-Zähler wird vor dem Kürzen des Wochenbestands aus ALLEN Wochen
+      // berechnet. Ihn direkt verwenden verhindert den veralteten IndexedDB-Zwischenwert.
+      if (window.__fmFastBootActive) {
+        const cachedCount = Number(appState.bootHeaderNoteCount);
+        if (badge && Number.isFinite(cachedCount) && cachedCount >= 0) {
+          badge.textContent = String(cachedCount);
+          badge.style.visibility = 'visible';
+        } else if (badge) {
+          badge.textContent = '';
+          badge.style.visibility = 'hidden';
+        }
         return;
       }
       const totalGeneral = Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0;
-      // Der Header zeigt die Summe aller Notizen über sämtliche Wochen und Tage
-      // hinweg (spezielle Tagesnotizen + allgemeine Notizen), nicht nur die
-      // allgemeinen Notizen oder die Notizen des aktuell ausgewählten Tages.
       let totalDated = 0;
       Object.values(appState.weeksStore || {}).forEach((week) => {
         Object.values((week && week.days) || {}).forEach((dayRecord) => {
-          if (dayRecord && Array.isArray(dayRecord.todayNotes)) {
-            totalDated += dayRecord.todayNotes.length;
-          }
+          if (dayRecord && Array.isArray(dayRecord.todayNotes)) totalDated += dayRecord.todayNotes.length;
         });
       });
-
-      const badge = document.getElementById('header-note-count');
-      if (badge) badge.textContent = String(totalGeneral + totalDated);
-
+      if (badge) {
+        badge.textContent = String(totalGeneral + totalDated);
+        badge.style.visibility = 'visible';
+      }
       const genBadge = document.getElementById('tab-general-badge');
       if (genBadge) genBadge.textContent = String(totalGeneral);
-
       const day = getActiveDayRecord(appState.selectedDayId);
       const todayCount = day && Array.isArray(day.todayNotes) ? day.todayNotes.length : 0;
       const todayBadge = document.getElementById('tab-today-badge');
@@ -9199,7 +9226,15 @@
         const guidesButton = document.getElementById('btn-header-guides');
         if (guidesButton) { guidesButton.classList.remove('is-guides-active'); guidesButton.setAttribute('aria-pressed','false'); }
       }
-      jumpBackToCurrentWeek();
+      const todayNow = getTodayDateParts();
+      const todayInfo = ensureWeekInStoreForDate(new Date(todayNow.year, todayNow.monthIndex, todayNow.day));
+      const alreadyOnToday = appState.activeMainView === 'day'
+        && appState.activeWeekId === todayInfo.weekId
+        && appState.selectedDayId === todayInfo.dayKey;
+      // Die Tagesansicht liegt unverändert unter der Notizseite. Bei gleichem Tag
+      // weder den großen State-Snapshot serialisieren noch den Tagesinhalt neu rendern.
+      if (!alreadyOnToday) jumpBackToCurrentWeek();
+      syncBodyScrollLock();
     }
 
     // ==================== NOTIZ-ÜBERSICHT MODAL ====================
@@ -11971,42 +12006,12 @@
     }
   }
 
-  async function readAuthoritativeHeaderNoteCount() {
-    const db = await openDatabase();
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const request = tx.objectStore(STORE_NAME).get(STATE_KEY);
-      request.onsuccess = () => {
-        try {
-          const raw = request.result && request.result.value;
-          if (!raw) { db.close(); resolve(0); return; }
-          const state = JSON.parse(raw);
-          const general = Array.isArray(state.generalNotes) ? state.generalNotes.length : 0;
-          const weeks = state.weeksStore && typeof state.weeksStore === 'object' ? state.weeksStore : {};
-          const dated = Object.values(weeks).reduce((sum, week) => sum + Object.values((week && week.days) || {}).reduce((daySum, day) => daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0);
-          db.close();
-          resolve(general + dated);
-        } catch (error) { db.close(); reject(error); }
-      };
-      request.onerror = () => { db.close(); reject(request.error || new Error('Der Notizstand konnte nicht aus IndexedDB gelesen werden.')); };
-    });
-  }
 
   async function boot() {
     const bootValues = readBootCache();
     if (bootValues) {
-      // Der kleine Start-Cache kann nach einem älteren Stand noch eine frühere
-      // Notizsumme enthalten. Vor dem ersten sichtbaren Rendern gleichen wir
-      // ausschließlich diese Zahl mit dem maßgeblichen IndexedDB-Datensatz ab.
-      try {
-        const authoritativeCount = await readAuthoritativeHeaderNoteCount();
-        const cachedState = JSON.parse(bootValues[STATE_KEY]);
-        cachedState.headerNoteCount = authoritativeCount;
-        bootValues[STATE_KEY] = JSON.stringify(cachedState);
-      } catch (error) {
-        // Bei einem nicht lesbaren IndexedDB-Stand bleibt der bisherige Startpfad erhalten.
-        console.warn('Focus Manager: Der initiale Notiz-Zähler konnte nicht vorab abgeglichen werden.', error);
-      }
+      // Der kompakte Cache dient nur dem schnellen Seitenaufbau. Der Notiz-Zähler
+      // bleibt bis zum vollständigen IndexedDB-Abgleich verborgen.
       const bootFacade = createBootStorageFacade(bootValues);
       window.fmStorage = bootFacade;
       window.__fmFastBootActive = true;
