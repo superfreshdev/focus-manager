@@ -5959,6 +5959,7 @@
         if (!parsed || typeof parsed !== 'object') return;
         if (parsed.weeksStore && typeof parsed.weeksStore === 'object') {
           appState.weeksStore = parsed.weeksStore;
+          normalizePersistedWeeksStore(appState.weeksStore);
         }
         if (Array.isArray(parsed.guides)) appState.guides = parsed.guides;
         // A confirmed factory reset must also discard the in-memory starter week
@@ -5999,6 +6000,50 @@
       } catch (e) {
         // Fallback auf Initialdaten
       }
+    }
+
+    // Backups can originate from older mobile/desktop builds. Normalize their
+    // week/day shape before any renderer accesses blocks, tasks, or dates.
+    function normalizePersistedWeeksStore(store) {
+      if (!store || typeof store !== 'object' || Array.isArray(store)) return;
+      Object.entries(store).forEach(([weekId, week]) => {
+        if (!week || typeof week !== 'object' || Array.isArray(week)) week = store[weekId] = {};
+        const keyMatch = String(weekId).match(/^(\d{4})-kw(\d{1,2})$/i);
+        const year = Number(week.year) || (keyMatch ? Number(keyMatch[1]) : INITIAL_TODAY_PARTS.year);
+        const kw = Number(week.kwNumber) || (keyMatch ? Number(keyMatch[2]) : 1);
+        week.weekId = week.weekId || weekId;
+        week.year = year;
+        week.kwNumber = kw;
+        if (!Number.isFinite(Number(week.monthIndex))) week.monthIndex = INITIAL_TODAY_PARTS.monthIndex;
+        if (!week.days || typeof week.days !== 'object' || Array.isArray(week.days)) week.days = {};
+        const jan4 = new Date(year, 0, 4);
+        const monday = new Date(jan4);
+        monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7) + (kw - 1) * 7);
+        dayOrder.forEach((dayKey, index) => {
+          let day = week.days[dayKey];
+          if (!day || typeof day !== 'object' || Array.isArray(day)) day = week.days[dayKey] = {};
+          const date = new Date(monday);
+          date.setDate(monday.getDate() + index);
+          const iso = toIsoDateString(date);
+          const dd = String(date.getDate()).padStart(2, '0');
+          const mm = String(date.getMonth() + 1).padStart(2, '0');
+          day.id = day.id || dayKey;
+          day.short = day.short || dayShortNames[dayKey];
+          day.date = day.date || `${dd}.${mm}.`;
+          day.isoDate = day.isoDate || iso;
+          day.fullDate = day.fullDate || `${dayFullNames[dayKey]}, ${dd}.${mm}.${year}`;
+          if (!Array.isArray(day.blocks)) day.blocks = [];
+          day.blocks = day.blocks.filter(block => block && typeof block === 'object').map(block => {
+            if (!Array.isArray(block.tasks)) block.tasks = [];
+            return block;
+          });
+          if (!Array.isArray(day.todayNotes)) day.todayNotes = [];
+          if (!day.reflection || typeof day.reflection !== 'object') day.reflection = { draft: '', entries: [] };
+          if (typeof day.reflection.draft !== 'string') day.reflection.draft = '';
+          if (!Array.isArray(day.reflection.entries)) day.reflection.entries = [];
+        });
+        week.label = week.label || `${appLanguage === 'en' ? 'Week' : 'KW'} ${kw}`;
+      });
     }
 
     function escapeHtml(str) {
@@ -6079,11 +6124,21 @@
 
     function getActiveWeekRecord() {
       if (!appState.weeksStore[appState.activeWeekId]) {
-        ensureWeekInStoreForDate(
-          new Date(INITIAL_TODAY_PARTS.year, INITIAL_TODAY_PARTS.monthIndex, INITIAL_TODAY_PARTS.day)
-        );
+        const today = getTodayDateParts();
+        const info = ensureWeekInStoreForDate(new Date(today.year, today.monthIndex, today.day));
+        appState.activeWeekId = info.weekId;
       }
-      return appState.weeksStore[appState.activeWeekId] || appState.weeksStore[CURRENT_WEEK_ID];
+      const active = appState.weeksStore[appState.activeWeekId] || appState.weeksStore[CURRENT_WEEK_ID];
+      if (active) {
+        if (!active.days || typeof active.days !== 'object') active.days = {};
+        dayOrder.forEach((key) => {
+          if (!active.days[key]) active.days[key] = { id:key, short:dayShortNames[key], date:'', fullDate:'', planned:false, reflection:{draft:'',entries:[]}, todayNotes:[], blocks:[] };
+          const day = active.days[key];
+          if (!Array.isArray(day.blocks)) day.blocks = [];
+          day.blocks.forEach(block => { if (block && !Array.isArray(block.tasks)) block.tasks = []; });
+        });
+      }
+      return active;
     }
 
     function normalizeDayBlocks(day) {
@@ -6565,9 +6620,9 @@
         const day = activeWeek.days[dayKey];
         const isSelected = !isCalendarActive && dayKey === appState.selectedDayId;
 
-        const todoTasks = day.blocks
-          .filter((b) => (b.cardType || 'todo') !== 'info')
-          .flatMap((b) => b.tasks);
+        const todoTasks = (day.blocks || [])
+          .filter((b) => b && (b.cardType || 'todo') !== 'info')
+          .flatMap((b) => Array.isArray(b.tasks) ? b.tasks : []);
         const completedCount = todoTasks.filter((t) => t.done).length;
 
         const btn = document.createElement('button');
@@ -10090,7 +10145,7 @@
     // Sekunden unterscheiden auch mehrere Sicherungen innerhalb derselben Minute.
     function makeBackupZipName(date=new Date()) {
       const pad=value=>String(value).padStart(2,'0');
-      const stamp=`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
+      const stamp=`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}-${pad(date.getHours())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
       return `backup_fm_${stamp}.zip`;
     }
     let pendingImportData = null;
@@ -10405,6 +10460,7 @@
       try{
         if(status) status.textContent=googleDriveText('Daten werden in IndexedDB geschrieben …','Writing data to IndexedDB …');
         await applyPendingBackupImport({includeGuides});
+        await fmStorage.flush();
         pendingImportData=null;
         if(status) status.textContent=googleDriveText('Wiederherstellung erfolgreich. Focus Manager wird mit dem neuen Datenstand gestartet …','Restore successful. Focus Manager is starting with the restored data …');
         setTimeout(()=>location.reload(),350);
@@ -11038,7 +11094,7 @@
       const confirm=document.getElementById('cloud-sync-import-confirm');
       confirm.classList.add('hidden');list.classList.add('hidden');list.innerHTML='';
       if(!isGoogleDriveConnected()){status.textContent='Google Drive ist nicht mehr verbunden. Bitte verbinde dein Konto erneut.';return;}
-      button.disabled=true;button.classList.add('opacity-60');status.textContent='Cloud-Sicherungen werden geladen …';
+      button.disabled=true;button.classList.add('opacity-60');status.innerHTML='<span class="inline-flex items-center gap-2"><span class="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-700"></span>Cloud-Sicherungen werden geladen …</span>';
       try{
         const folderId=await getOrCreateGoogleDriveFolder();
         const q=`'${folderId}' in parents and trashed=false and mimeType='application/zip'`;
