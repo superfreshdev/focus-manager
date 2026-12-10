@@ -2433,13 +2433,18 @@
     .calendar-stats-year .calendar-stat-chart { min-width: 0; }
     .calendar-stat-chart text { font-family: inherit; }
     .calendar-stat-chart { overflow: visible; }
+    .calendar-stats-year .calendar-stat-chart { width: 100%; height: auto; }
+    @media (min-width: 1024px) {
+      .calendar-stats-year > section > .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
     .calendar-stat-point { cursor: crosshair; outline: none; }
-    .calendar-stat-guide { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; pointer-events: none; }
+    .calendar-stat-guide { stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 4 4; opacity: 0; pointer-events: none; }
     .calendar-stat-dot { transform-box: fill-box; transform-origin: center; transition: r .12s ease, filter .12s ease; }
     .calendar-stat-tooltip { opacity: 0; pointer-events: none; transition: opacity .12s ease; filter: drop-shadow(0 3px 7px rgba(15,23,42,.18)); }
     .calendar-stat-point:hover .calendar-stat-guide,
     .calendar-stat-point:focus .calendar-stat-guide,
-    .calendar-stat-point.is-pinned .calendar-stat-guide { opacity: .48; }
+    .calendar-stat-point.is-pinned .calendar-stat-guide { opacity: .82; }
     .calendar-stat-point:hover .calendar-stat-dot,
     .calendar-stat-point:focus .calendar-stat-dot,
     .calendar-stat-point.is-pinned .calendar-stat-dot { r: 5.2; filter: drop-shadow(0 1px 2px rgba(15,23,42,.2)); }
@@ -9995,9 +10000,9 @@
           {label: appLanguage==='en'?'Quarter 2/4':'Quartal 2/4', range: appLanguage==='en'?'Apr – Jun':'Apr – Jun', months:[3,4,5]},
           {label: appLanguage==='en'?'Quarter 1/4':'Quartal 1/4', range: appLanguage==='en'?'Jan – Mar':'Jan – Mär', months:[0,1,2]}
         ];
-        return `<div class="space-y-6 calendar-stats-year">${quarters.map(q => `<section class="space-y-3">
-          <div class="flex items-center justify-between gap-3 px-0.5"><span class="inline-flex items-center rounded-md px-3 py-1.5 text-xs font-bold tracking-wide shadow-sm" style="background:var(--accent);color:#fff">${q.label}</span><span class="text-xs font-semibold text-slate-500">${q.range}</span></div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">${q.months.map(m => renderCalendarStatisticsMonth(year,m,true)).join('')}</div>
+        return `<div class="space-y-5 calendar-stats-year">${quarters.map(q => `<section class="space-y-2.5">
+          <div class="flex items-center justify-between gap-3 px-0.5"><span class="inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wide" style="background:var(--accent);color:#fff">${q.label}</span><span class="text-[10px] font-semibold text-slate-500">${q.range}</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">${q.months.map(m => renderCalendarStatisticsMonth(year,m,true)).join('')}</div>
         </section>`).join('')}</div>`;
       }
       return renderCalendarStatisticsMonth(year, monthIndex, false);
@@ -10014,7 +10019,9 @@
       const average = hasData ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
       const fmt = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}${appLanguage === 'en' ? 'h' : ' Std.'}`;
       // Annual cards are deliberately taller and roomier, like the month panels in Calendar view.
-      const chartWidth = 720, baseChartHeight = compact ? 286 : 270, left = 58, right = 30, baseTop = 22, bottom = 48;
+      const chartWidth = 720, baseChartHeight = compact ? 218 : 270;
+      const left = compact ? 18 : 58, right = compact ? 42 : 30;
+      const baseTop = compact ? 14 : 22, bottom = compact ? 34 : 48;
       const plotWidth = chartWidth - left - right;
       const plotHeight = baseChartHeight - baseTop - bottom;
       // The selected maximum defines the Y-axis, never a cap for actual daily values.
@@ -10027,7 +10034,7 @@
       const y = value => top + plotHeight - Math.max(0, value) / calendarStatsMaxHours * plotHeight;
       const ticks = [];
       for (let tick = 0; tick <= calendarStatsMaxHours; tick += 2) ticks.push(tick);
-      const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity=".20" stroke-dasharray="3 4" stroke-width="1.15"/><text x="${left-10}" y="${y(tick)+4}" text-anchor="end" font-size="12" font-weight="600" fill="currentColor" opacity=".78">${tick}</text></g>`).join('');
+      const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity="${compact?'.24':'.20'}" stroke-dasharray="${compact?'4 5':'3 4'}" stroke-width="${compact?'1.35':'1.15'}"/><text x="${compact?chartWidth-right+8:left-10}" y="${y(tick)+4}" text-anchor="${compact?'start':'end'}" font-size="${compact?13:12}" font-weight="700" fill="currentColor" opacity=".82">${tick}${compact?'h':''}</text></g>`).join('');
       const path = values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(2)},${y(value).toFixed(2)}`).join(' ');
       const points = values.map((value, index) => {
         const day = index + 1;
@@ -10047,24 +10054,30 @@
         </g>`;
       }).join('');
       const dateTicks = [...new Set([1,5,10,15,20,25,daysInMonth])].map(day => `<text x="${x(day-1)}" y="${chartHeight-19}" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor" opacity=".78">${day}</text>`).join('');
-      const statLine = `<div class="grid grid-cols-3 gap-2 mb-3 text-[11px] tabular-nums">
-        <span class="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-100 px-2 py-2 text-slate-600"><span class="font-medium">Min</span><b class="mt-0.5 text-sm font-bold text-slate-800">${fmt(min)}</b></span>
-        <span class="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-100 px-2 py-2 text-slate-600"><span class="font-medium">${appLanguage==='en'?'Average':'Durchschnitt'}</span><b class="mt-0.5 text-sm font-bold text-slate-800">${fmt(average)}</b></span>
-        <span class="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-100 px-2 py-2 text-slate-600"><span class="font-medium">Max</span><b class="mt-0.5 text-sm font-bold text-slate-800">${fmt(max)}</b></span>
-      </div>`;
+      const statLine = compact
+        ? `<div class="flex flex-wrap items-center gap-1.5 mb-1.5 text-[10px] tabular-nums">
+            <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-slate-600">Min <b class="font-bold text-slate-800">${fmt(min)}</b></span>
+            <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-slate-600">${appLanguage==='en'?'Avg.':'Ø'} <b class="font-bold text-slate-800">${fmt(average)}</b></span>
+            <span class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-1 text-slate-600">Max <b class="font-bold text-slate-800">${fmt(max)}</b></span>
+          </div>`
+        : `<div class="grid grid-cols-3 gap-2 mb-3 text-[11px] tabular-nums">
+            <span class="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-100 px-2 py-2 text-slate-600"><span class="font-medium">Min</span><b class="mt-0.5 text-sm font-bold text-slate-800">${fmt(min)}</b></span>
+            <span class="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-100 px-2 py-2 text-slate-600"><span class="font-medium">${appLanguage==='en'?'Average':'Durchschnitt'}</span><b class="mt-0.5 text-sm font-bold text-slate-800">${fmt(average)}</b></span>
+            <span class="flex flex-col items-center justify-center rounded-md border border-slate-200 bg-slate-100 px-2 py-2 text-slate-600"><span class="font-medium">Max</span><b class="mt-0.5 text-sm font-bold text-slate-800">${fmt(max)}</b></span>
+          </div>`;
       const noData = `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="rounded-md bg-white/90 px-2.5 py-1.5 text-[${compact?'10px':'11px'}] font-semibold tracking-wide text-slate-400">No Data</span></div>`;
-      return `<section ${compact?`onclick="selectCalendarStatisticsMonth(${year},${monthIndex})" title="${appLanguage==='en'?'Open month':'Monat öffnen'}"`:''} class="${compact?'min-w-0 rounded-xl border-2 border-slate-200 bg-white p-4 sm:p-5 cursor-pointer hover:border-slate-400 hover:shadow-md transition-all':'rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm'}">
-        <div class="flex items-center justify-between gap-2 mb-3"><div class="${compact?'text-base':'text-lg'} font-bold text-slate-900 truncate">${monthName}${compact?'':` ${year}`}</div><div class="text-xs font-semibold text-slate-500 whitespace-nowrap">${daysInMonth} ${appLanguage==='en'?'days':'Tage'}</div></div>
+      return `<section ${compact?`onclick="selectCalendarStatisticsMonth(${year},${monthIndex})" title="${appLanguage==='en'?'Open month':'Monat öffnen'}"`:''} class="${compact?'min-w-0 rounded-lg border border-slate-200 bg-white p-2.5 cursor-pointer hover:border-slate-400 hover:shadow-sm transition-all':'rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm'}">
+        <div class="flex items-center justify-between gap-2 mb-3"><div class="${compact?'text-sm':'text-lg'} font-bold text-slate-900 truncate">${monthName}${compact?'':` ${year}`}</div><div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">${compact?`${daysInMonth} ${appLanguage==='en'?'days':'Tage'}`:`${activeDays}/${daysInMonth} ${appLanguage==='en'?'active days':'aktive Tage'}`}</div></div>
         ${statLine}
         <div class="relative w-full overflow-visible">
           <svg viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${escapeHtml(`${monthName} ${year} – ${appLanguage==='en'?'daily focus hours':'tägliche Fokusstunden'}`)}" class="w-full h-auto calendar-stat-chart" style="display:block">
             ${grid}
             <line x1="${left}" y1="${top}" x2="${left}" y2="${top+plotHeight}" stroke="currentColor" stroke-width="1.8" opacity=".72"/>
             <line x1="${left}" y1="${top+plotHeight}" x2="${chartWidth-right}" y2="${top+plotHeight}" stroke="currentColor" stroke-width="1.8" opacity=".72"/>
-            ${hasData ? `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>${points}` : ''}
+            ${hasData ? `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="${compact?2.5:3.1}" stroke-linecap="round" stroke-linejoin="round"/>${points}` : ''}
             ${dateTicks}
-            <text x="15" y="${top+plotHeight/2}" transform="rotate(-90 15 ${top+plotHeight/2})" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" opacity=".82">${appLanguage==='en'?'HOURS':'STD. / STUNDEN'}</text>
-            <text x="${chartWidth-right}" y="${chartHeight-3}" text-anchor="end" font-size="12" font-weight="700" fill="currentColor" opacity=".82">${appLanguage==='en'?'DAYS':'TAGE'}</text>
+            <text x="${compact?chartWidth-3:15}" y="${top+plotHeight/2}" transform="${compact?`rotate(-90 ${chartWidth-3} ${top+plotHeight/2})`:`rotate(-90 15 ${top+plotHeight/2})`}" text-anchor="middle" font-size="${compact?9:12}" font-weight="700" fill="currentColor" opacity=".82">${compact?(appLanguage==='en'?'H':'STD.'):(appLanguage==='en'?'HOURS':'STD. / STUNDEN')}</text>
+            <text x="${chartWidth-right}" y="${chartHeight-3}" text-anchor="end" font-size="${compact?10:12}" font-weight="700" fill="currentColor" opacity=".82">${appLanguage==='en'?'DAYS':'TAGE'}</text>
             <text x="${chartWidth-right}" y="${top-7}" text-anchor="end" font-size="12" font-weight="700" fill="currentColor" opacity=".78">${calendarStatsMaxHours}h</text>
           </svg>
           ${hasData ? '' : noData}
