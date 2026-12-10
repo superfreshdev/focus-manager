@@ -3888,7 +3888,8 @@
 
   <!-- ==================== JAVASCRIPT LOGIK & STATE ==================== -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script>
+  <script id="fm-app-source" type="text/plain">
+
     const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
     const QUOTES_STORAGE_KEY = 'my_focus_manager_quotes_v1';
     const TEMPLATES_STORAGE_KEY = 'my_focus_manager_templates_v1';
@@ -4185,7 +4186,7 @@
 
     function loadCustomSwatches() {
       try {
-        const raw = localStorage.getItem(CUSTOM_SWATCHES_STORAGE_KEY);
+        const raw = fmStorage.getItem(CUSTOM_SWATCHES_STORAGE_KEY);
         if (!raw) return [];
         const arr = JSON.parse(raw);
         if (!Array.isArray(arr)) return [];
@@ -4199,7 +4200,7 @@
 
     function persistCustomSwatches(customHexList) {
       try {
-        localStorage.setItem(CUSTOM_SWATCHES_STORAGE_KEY, JSON.stringify(customHexList));
+        fmStorage.setItem(CUSTOM_SWATCHES_STORAGE_KEY, JSON.stringify(customHexList));
       } catch (e) {
         // Ignorieren
       }
@@ -4585,7 +4586,7 @@
 
     function loadTemplateStore() {
       try {
-        const raw = localStorage.getItem(TEMPLATES_STORAGE_KEY);
+        const raw = fmStorage.getItem(TEMPLATES_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && typeof parsed === 'object') {
@@ -4610,7 +4611,7 @@
 
     function persistTemplateStore() {
       try {
-        localStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(appState.templateStore));
+        fmStorage.setItem(TEMPLATES_STORAGE_KEY, JSON.stringify(appState.templateStore));
       } catch (e) {
         // Ignorieren
       }
@@ -4800,7 +4801,7 @@
       // After a confirmed local-data reset, never repopulate empty days with
       // built-in sample cards. This guard is centralized here because several
       // load/navigation/template paths can request the default structure.
-      if (localStorage.getItem(CLEAN_RESET_STORAGE_KEY) === '1') {
+      if (fmStorage.getItem(CLEAN_RESET_STORAGE_KEY) === '1') {
         day.blocks = [];
         day.appliedTemplateId = '';
         day.planned = false;
@@ -5769,9 +5770,9 @@
       // A factory reset must suppress the hard-coded starter week embedded in
       // this HTML file on EVERY page load. A one-time marker alone is not enough:
       // the original starter objects are recreated from source after each reload.
-      const resetIsActive = localStorage.getItem(CLEAN_RESET_STORAGE_KEY) === '1';
+      const resetIsActive = fmStorage.getItem(CLEAN_RESET_STORAGE_KEY) === '1';
       const resetNeedsFinalSanitization =
-        resetIsActive && localStorage.getItem(RESET_SANITIZED_STORAGE_KEY) !== '1';
+        resetIsActive && fmStorage.getItem(RESET_SANITIZED_STORAGE_KEY) !== '1';
 
       if (resetIsActive) {
         Object.values(initialKw49Days).forEach((day) => {
@@ -5823,8 +5824,8 @@
           templates: []
         };
         try {
-          localStorage.setItem(RESET_SANITIZED_STORAGE_KEY, '1');
-          localStorage.removeItem(TEMPLATES_STORAGE_KEY);
+          fmStorage.setItem(RESET_SANITIZED_STORAGE_KEY, '1');
+          fmStorage.removeItem(TEMPLATES_STORAGE_KEY);
         } catch (e) { /* ignore */ }
       }
       appState.currentYear = todayParts.year;
@@ -5868,12 +5869,12 @@
       const storageKey = 'my_focus_manager_language_session_v1';
       let saved = null;
       try {
-        const raw = localStorage.getItem(storageKey);
+        const raw = fmStorage.getItem(storageKey);
         if (!raw) return;
         saved = JSON.parse(raw);
-        localStorage.removeItem(storageKey);
+        fmStorage.removeItem(storageKey);
       } catch (e) {
-        try { localStorage.removeItem(storageKey); } catch (_) {}
+        try { fmStorage.removeItem(storageKey); } catch (_) {}
         return;
       }
       if (!saved || !saved.activeLockedTask) return;
@@ -5941,7 +5942,7 @@
           guides: appState.guides || [],
           weeksStore: appState.weeksStore
         };
-        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(snapshot));
+        fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(snapshot));
       } catch (e) {
         // Speicherfehler ignorieren
       }
@@ -5949,7 +5950,7 @@
 
     function loadPersistedState() {
       try {
-        const raw = localStorage.getItem(STATE_STORAGE_KEY);
+        const raw = fmStorage.getItem(STATE_STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return;
@@ -6044,7 +6045,7 @@
           const assignedTemplate = assignedId ? appState.templateStore.templates.find((t) => t.id === assignedId) : null;
           if (assignedTemplate && dayIso >= todayIso) {
             applyTemplateToDay(dayRecord, assignedTemplate);
-          } else if (dayIso >= todayIso && localStorage.getItem(CLEAN_RESET_STORAGE_KEY) !== '1') {
+          } else if (dayIso >= todayIso && fmStorage.getItem(CLEAN_RESET_STORAGE_KEY) !== '1') {
             applyDefaultStructureToDay(dayRecord, weekId);
           } else if (dayIso >= todayIso) {
             dayRecord.blocks = [];
@@ -6126,7 +6127,7 @@
     // ==================== MY QUOTE ====================
     function loadQuoteSettings() {
       try {
-        const raw = localStorage.getItem(QUOTES_STORAGE_KEY);
+        const raw = fmStorage.getItem(QUOTES_STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.quotes) && parsed.quotes.length > 0) {
@@ -6147,7 +6148,7 @@
 
     function persistQuoteSettings() {
       try {
-        localStorage.setItem(QUOTES_STORAGE_KEY, JSON.stringify(appState.quoteSettings));
+        fmStorage.setItem(QUOTES_STORAGE_KEY, JSON.stringify(appState.quoteSettings));
       } catch (e) {
         // Ignorieren
       }
@@ -8643,12 +8644,12 @@
       document.body.appendChild(modal); setTimeout(()=>document.getElementById('guide-title')?.focus(),30);
     }
     let guideSavedRange=null;
-    function guideColorPreference(key,fallback){try{return localStorage.getItem(key)||fallback;}catch(e){return fallback;}}
+    function guideColorPreference(key,fallback){try{return fmStorage.getItem(key)||fallback;}catch(e){return fallback;}}
     function preserveGuideSelection(event){const editor=document.getElementById('guide-editor-content');const sel=window.getSelection();if(editor&&sel&&sel.rangeCount&&editor.contains(sel.anchorNode)){guideSavedRange=sel.getRangeAt(0).cloneRange();}}
     function restoreGuideSelection(){const editor=document.getElementById('guide-editor-content');if(!editor)return false;editor.focus();const sel=window.getSelection();if(guideSavedRange&&sel){sel.removeAllRanges();sel.addRange(guideSavedRange);return true;}return false;}
     function closeGuideEditor(){document.getElementById('guide-editor-modal')?.remove();guideSavedRange=null;}
     function guideFormat(command){restoreGuideSelection();document.execCommand(command,false,null);preserveGuideSelection();}
-    function applyGuideColor(command,color){restoreGuideSelection();let applied=false;try{applied=document.execCommand(command,false,color);}catch(e){}if(command==='hiliteColor' && !applied){try{document.execCommand('backColor',false,color);}catch(e){}}const key=command==='foreColor'?'guideTextColor':'guideHighlightColor';try{localStorage.setItem(key,color);}catch(e){}const swatch=document.getElementById(command==='foreColor'?'guide-text-color-swatch':'guide-highlight-color-swatch');if(swatch)swatch.style.background=color;preserveGuideSelection();}
+    function applyGuideColor(command,color){restoreGuideSelection();let applied=false;try{applied=document.execCommand(command,false,color);}catch(e){}if(command==='hiliteColor' && !applied){try{document.execCommand('backColor',false,color);}catch(e){}}const key=command==='foreColor'?'guideTextColor':'guideHighlightColor';try{fmStorage.setItem(key,color);}catch(e){}const swatch=document.getElementById(command==='foreColor'?'guide-text-color-swatch':'guide-highlight-color-swatch');if(swatch)swatch.style.background=color;preserveGuideSelection();}
     function toggleGuideTablePanel(){const panel=document.getElementById('guide-table-inline');if(!panel)return;preserveGuideSelection();panel.hidden=!panel.hidden;if(!panel.hidden)document.getElementById('guide-table-cols')?.focus();}
     function closeGuideTablePanel(){const panel=document.getElementById('guide-table-inline');if(panel)panel.hidden=true;restoreGuideSelection();}
     function confirmGuideTable(){const cols=Math.max(1,Math.min(12,parseInt(document.getElementById('guide-table-cols')?.value,10)||3));const rows=Math.max(1,Math.min(30,parseInt(document.getElementById('guide-table-rows')?.value,10)||3));insertGuideTable(cols,rows);const panel=document.getElementById('guide-table-inline');if(panel)panel.hidden=true;}
@@ -10026,7 +10027,7 @@
     // ==================== THEMES & POPOVERS ====================
     function setTheme(themeName) {
       document.body.setAttribute('data-theme', themeName);
-      try { localStorage.setItem('my_focus_manager_theme_v1', themeName); } catch (e) {}
+      try { fmStorage.setItem('my_focus_manager_theme_v1', themeName); } catch (e) {}
       const settings = document.getElementById('settings-modal');
       if (settings) settings.setAttribute('data-active-theme', themeName);
       ['indigo-pro', 'emerald-focus', 'graphite-mono', 'lady-focus', 'ocean-ocean-drive', 'oranjo-mango'].forEach((t) => {
@@ -10072,21 +10073,21 @@
     // After that, the user's explicit language choice is persisted normally.
     const LANGUAGE_DEFAULT_MIGRATION_KEY = 'my_focus_manager_language_default_de_v2';
     try {
-      if (localStorage.getItem(LANGUAGE_DEFAULT_MIGRATION_KEY) !== '1') {
-        localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
-        localStorage.setItem(LANGUAGE_DEFAULT_MIGRATION_KEY, '1');
+      if (fmStorage.getItem(LANGUAGE_DEFAULT_MIGRATION_KEY) !== '1') {
+        fmStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
+        fmStorage.setItem(LANGUAGE_DEFAULT_MIGRATION_KEY, '1');
       }
     } catch (e) { /* Continue with the in-memory German fallback. */ }
     const THEME_STORAGE_KEY = 'my_focus_manager_theme_v1';
     const BACKUP_KEYS = [STATE_STORAGE_KEY, QUOTES_STORAGE_KEY, TEMPLATES_STORAGE_KEY, CUSTOM_SWATCHES_STORAGE_KEY, THEME_STORAGE_KEY, LANGUAGE_STORAGE_KEY];
-    let appLanguage = localStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'de';
+    let appLanguage = fmStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'de';
     let backupZipBlob = null;
     let backupZipName = '';
     // Gut lesbarer Backup-Dateiname: Tag_Monat_Jahr_Stunde_Minute_Sekunde.
     // Sekunden unterscheiden auch mehrere Sicherungen innerhalb derselben Minute.
     function makeBackupZipName(date=new Date()) {
       const pad=value=>String(value).padStart(2,'0');
-      const stamp=`${pad(date.getDate())}_${pad(date.getMonth()+1)}_${date.getFullYear()}_${pad(date.getHours())}_${pad(date.getMinutes())}_${pad(date.getSeconds())}`;
+      const stamp=`${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}-${pad(date.getMinutes())}-${pad(date.getSeconds())}`;
       return `backup_fm_${stamp}.zip`;
     }
     let pendingImportData = null;
@@ -10094,7 +10095,7 @@
     const UI_TRANSLATIONS = { en: {
       'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','My Quotes and Themes':'My Quotes and Themes','Template auswählen':'Select Template',
       'Template-Inhalt':'Template Content','Kategorien':'Categories','Kategorien (':'Categories (','Karten':'Cards','Karten (':'Cards (','und':'and','Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template':'Defines the current day and all future days using the selected template','Datum:':'Date:','Alle Daten anzeigen':'Show all dates','Alle Daten anzeigen (':'Show all dates (','Neue Kategorie hinzufügen (z. B. Planung, Fokus, Rückblick)...':'Add a new category (e.g. Planning, Focus, Review)...','z. B. Arbeits-Template, Wochenend-Template oder Lern-Template':'e.g. Work Template, Weekend Template or Learning Template',
-      'Lokale Daten löschen':'Delete Local Data','Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.':'Deletes your saved Focus Manager data and personal settings in this browser. The Focus Manager will then be restored to its default settings.','Local Storage Data löschen':'Delete Local Storage Data','Bist du sicher, dass du alle lokalen Daten löschen möchtest?':'Are you sure you want to delete all local data?','Ja':'Yes','Nein':'No',
+      'Lokale Daten löschen':'Delete Local Data','Löscht alle Focus-Manager-Daten aus der IndexedDB und eventuell noch vorhandene lokale Focus-Manager-Daten in diesem Browser. Anschließend wird der Focus Manager auf seine Standardeinstellungen zurückgesetzt.':'Deletes all Focus Manager data from IndexedDB and any remaining local Focus Manager data in this browser. The Focus Manager will then be restored to its default settings.','Alle Focus-Manager-Daten löschen':'Delete all Focus Manager data','Bist du sicher, dass du alle Focus-Manager-Daten aus IndexedDB und dem lokalen Speicher löschen möchtest?':'Are you sure you want to delete all Focus Manager data from IndexedDB and local storage?','Ja':'Yes','Nein':'No',
       'My Quote · Zitat auswählen':'My Quote · Select Quote','Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu':'Choose your active quote or add a new one',
       'Daten importieren / exportieren':'Import / Export Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
       'Gehe zu':'Go to','Datensicherung':'Backup','Exportiere oder importiere deine Focus Manager Daten.':'Export or import your Focus Manager data.',
@@ -10217,7 +10218,7 @@
       if(!['de','en'].includes(lang) || lang===appLanguage)return;
       try {
         if (activeLockedTask) {
-          localStorage.setItem('my_focus_manager_language_session_v1', JSON.stringify({
+          fmStorage.setItem('my_focus_manager_language_session_v1', JSON.stringify({
             activeLockedTask,
             timerSeconds,
             overtimeStartedAt,
@@ -10226,9 +10227,9 @@
             isLockedInMinimized
           }));
         } else {
-          localStorage.removeItem('my_focus_manager_language_session_v1');
+          fmStorage.removeItem('my_focus_manager_language_session_v1');
         }
-        localStorage.setItem(LANGUAGE_STORAGE_KEY,lang);
+        fmStorage.setItem(LANGUAGE_STORAGE_KEY,lang);
       } catch(e) { /* Sprache bzw. Session bleibt beim nächsten Laden ggf. unverändert. */ }
       // Ein sauberer Neuaufbau setzt alle Texte um; eine aktive Fokus-Session
       // wird unmittelbar danach mit identischem Timerstand wiederhergestellt.
@@ -10242,15 +10243,15 @@
       const panel = document.getElementById('local-reset-confirmation');
       if (panel) panel.classList.add('hidden');
     }
-    function confirmLocalDataReset() {
+    async function confirmLocalDataReset() {
       try {
         // Nur Daten dieses Focus-Managers entfernen – keine anderen Website-Daten.
-        Object.keys(localStorage).filter((key) => key.startsWith('my_focus_manager_')).forEach((key) => localStorage.removeItem(key));
-        localStorage.setItem(CLEAN_RESET_STORAGE_KEY, '1');
-        localStorage.setItem(THEME_STORAGE_KEY, 'indigo-pro');
-        localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
-        localStorage.setItem(LANGUAGE_DEFAULT_MIGRATION_KEY, '1');
-        localStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({
+        Object.keys(fmStorage).filter((key) => key.startsWith('my_focus_manager_')).forEach((key) => fmStorage.removeItem(key));
+        fmStorage.setItem(CLEAN_RESET_STORAGE_KEY, '1');
+        fmStorage.setItem(THEME_STORAGE_KEY, 'indigo-pro');
+        fmStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
+        fmStorage.setItem(LANGUAGE_DEFAULT_MIGRATION_KEY, '1');
+        fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify({
           currentYear: new Date().getFullYear(),
           calendarViewYear: new Date().getFullYear(),
           calendarSortOrder: 'chrono',
@@ -10264,6 +10265,8 @@
           cleanResetPending: true
         }));
         // Quotes and templates are deliberately removed so their built-in defaults load on restart.
+        await fmStorage.clearLegacyLocalData();
+        await fmStorage.flush();
         location.reload();
       } catch (error) {
         const panel = document.getElementById('local-reset-confirmation');
@@ -10274,43 +10277,44 @@
     function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
     function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
     function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});if(!exp)syncGoogleDriveImportAvailability();}
-    function getBackupSnapshot(){const data={};BACKUP_KEYS.forEach(k=>{const v=localStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const storedGuides=data[STATE_STORAGE_KEY]?.guides;data[STATE_STORAGE_KEY].guides=JSON.parse(JSON.stringify(liveGuides.length?liveGuides:(Array.isArray(storedGuides)?storedGuides:[])));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
+    function getBackupSnapshot(){const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const storedGuides=data[STATE_STORAGE_KEY]?.guides;data[STATE_STORAGE_KEY].guides=JSON.parse(JSON.stringify(liveGuides.length?liveGuides:(Array.isArray(storedGuides)?storedGuides:[])));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
     function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
-    async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{const year=new Date().getFullYear(),snapshot=getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=makeBackupZipName(new Date());const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
+    async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{await fmStorage.flush();const year=new Date().getFullYear(),snapshot=getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=makeBackupZipName(new Date());const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
     function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
     async function inspectBackupZip(event){const file=event.target.files?.[0];const preview=document.getElementById('backup-import-preview');const feedback=document.getElementById('backup-import-feedback');preview.classList.add('hidden');feedback.classList.add('hidden');pendingImportData=null;if(!file)return;try{if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');const zip=await JSZip.loadAsync(file);const configFile=zip.file('config.json');if(!configFile)throw new Error('config.json missing');const config=JSON.parse(await configFile.async('string'));if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');if(!valid)throw new Error('Invalid storage data');const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);if(config.includesGuides&&config.storage[STATE_STORAGE_KEY]?.guides){for(const guide of config.storage[STATE_STORAGE_KEY].guides){const holder=document.createElement('div');holder.innerHTML=guide.content||'';for(const img of holder.querySelectorAll('img[src^="__GUIDE_ASSET__:"]')){const path=img.getAttribute('src').slice('__GUIDE_ASSET__:'.length);const asset=zip.file(path);if(!asset)throw new Error('Guide image missing: '+path);const bytes=await asset.async('uint8array');const ext=path.split('.').pop().toLowerCase();const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':'application/octet-stream';img.setAttribute('src',guideBytesToDataUrl(bytes,mime));}guide.content=holder.innerHTML;}}pendingImportData=config.storage;const state=pendingImportData[STATE_STORAGE_KEY];if(state&&state.weeksStore){for(let q=1;q<=4;q++){const qFile=zip.file(`planning/${config.year}-Q${q}.json`);if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});}}}}const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');preview.innerHTML=`<p class="text-xs font-bold">${appLanguage==='en'?'Recognized files':'Erkannte Dateien'}</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul><p class="mt-3 text-xs font-semibold">${appLanguage==='en'?'Do you want to restore these data into your Focus Manager?':'Möchtest du diese Daten in deinen Focus Manager übernehmen?'}</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">${appLanguage==='en'?'Yes, restore data':'Ja, Daten übernehmen'}</button>`;preview.classList.remove('hidden');return true;}catch(err){feedback.textContent=(appLanguage==='en'?'Could not read backup: ':'Sicherung konnte nicht gelesen werden: ')+(err.message||err);feedback.className='rounded-lg bg-red-50 text-red-700 border border-red-200 p-3 text-xs font-semibold';feedback.classList.remove('hidden');return false;}}
-    function applyPendingBackupImport(){
+    async function applyPendingBackupImport(){
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
       // Vorherige Werte zunächst im Arbeitsspeicher sichern und dann alle
       // Backup-Schlüssel freigeben. So muss der Browser beim Import nicht
       // gleichzeitig alte und neue große Datenbestände vorhalten.
       const previous={};
-      BACKUP_KEYS.forEach(key=>previous[key]=localStorage.getItem(key));
+      BACKUP_KEYS.forEach(key=>previous[key]=fmStorage.getItem(key));
       try{
-        BACKUP_KEYS.forEach(key=>localStorage.removeItem(key));
+        BACKUP_KEYS.forEach(key=>fmStorage.removeItem(key));
         BACKUP_KEYS.forEach(key=>{
           const value=pendingImportData[key];
           if(value!==null && typeof value!=='undefined'){
-            localStorage.setItem(key,(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value));
+            fmStorage.setItem(key,(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value));
           }
         });
       }catch(error){
         // Beim Fehlschlag den bisherigen Stand soweit möglich zurückspielen.
         // Der ursprüngliche Fehler bleibt sichtbar; es wird kein Erfolg gemeldet.
-        BACKUP_KEYS.forEach(key=>{try{localStorage.removeItem(key);}catch(rollbackError){}});
+        BACKUP_KEYS.forEach(key=>{try{fmStorage.removeItem(key);}catch(rollbackError){}});
         BACKUP_KEYS.forEach(key=>{
-          try{if(previous[key]!==null)localStorage.setItem(key,previous[key]);}catch(rollbackError){}
+          try{if(previous[key]!==null)fmStorage.setItem(key,previous[key]);}catch(rollbackError){}
         });
         if(error && (error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED')){
           throw new Error(googleDriveText('Der Browser-Speicher ist zu klein für diese Sicherung. Bitte lösche Website-Daten/alte lokale Sicherungen oder importiere eine Sicherung ohne sehr große eingebettete Bilder und versuche es erneut. Deine bisherige Sicherung wurde soweit möglich wiederhergestellt.','Browser storage is too small for this backup. Clear site data/old local backups or import a backup without very large embedded images, then try again. Your previous data was restored where possible.'));
         }
         throw error;
       }
+      await fmStorage.flush();
     }
-    function confirmBackupImport(){
+    async function confirmBackupImport(){
       const feedback=document.getElementById('backup-import-feedback');
       try{
-        applyPendingBackupImport();
+        await applyPendingBackupImport();
         if(feedback){
           feedback.textContent=appLanguage==='en'?'Import successful. Your data has been restored.':'Import erfolgreich. Die Daten wurden übernommen.';
           feedback.className='rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 p-3 text-xs font-semibold';
@@ -10348,7 +10352,8 @@
         if(button){button.disabled=false;button.classList.remove('opacity-60');}
       }
     }
-    document.addEventListener('DOMContentLoaded',()=>{const savedTheme=localStorage.getItem(THEME_STORAGE_KEY);if(savedTheme&&/^(indigo-pro|emerald-focus|graphite-mono|lady-focus|ocean-ocean-drive|oranjo-mango)$/.test(savedTheme))setTheme(savedTheme);translateStaticUi();});
+    const applyInitialThemeAndTranslations=()=>{const savedTheme=fmStorage.getItem(THEME_STORAGE_KEY);if(savedTheme&&/^(indigo-pro|emerald-focus|graphite-mono|lady-focus|ocean-ocean-drive|oranjo-mango)$/.test(savedTheme))setTheme(savedTheme);translateStaticUi();};
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',applyInitialThemeAndTranslations,{once:true});else applyInitialThemeAndTranslations();
 
     // ==================== JSON-STRUKTUR MODAL ====================
     function openJsonModal() {
@@ -10539,8 +10544,8 @@
     function renderGoogleDriveStatus(message){
       const box = document.getElementById('google-drive-status');
       if(!box) return;
-      const saved = (()=>{try{return JSON.parse(localStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')}catch(e){return null}})();
-      const hasClientId = !!localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
+      const saved = (()=>{try{return JSON.parse(fmStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')}catch(e){return null}})();
+      const hasClientId = !!fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
       const actions = document.getElementById('google-drive-connected-actions');
       const connect = document.getElementById('google-drive-connect-button');
       const deleteButton = document.getElementById('google-drive-delete-client-button');
@@ -10575,15 +10580,15 @@
         renderGoogleDriveStatus({ok:false,text:googleDriveText('Bitte eine gültige OAuth-Client-ID eingeben.','Please enter a valid OAuth client ID.')});
         return;
       }
-      localStorage.setItem(GOOGLE_DRIVE_CLIENT_KEY,value);
+      fmStorage.setItem(GOOGLE_DRIVE_CLIENT_KEY,value);
       renderGoogleDriveStatus({ok:true,text:googleDriveText('Google OAuth Client-ID erfolgreich gespeichert. Du kannst Google Drive jetzt verbinden.','Google OAuth client ID saved successfully. You can now connect Google Drive.')});
     }
     function deleteGoogleDriveClientId(){
-      if(!localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)) return;
+      if(!fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)) return;
       const confirmed=confirm(googleDriveText('Möchtest du die gespeicherte Google OAuth Client-ID wirklich löschen? Dabei wird auch die Google-Drive-Verbindung getrennt. Andere lokale Daten bleiben unverändert.','Are you sure you want to delete the saved Google OAuth client ID? This will also disconnect Google Drive. Other local data will remain unchanged.'));
       if(!confirmed) return;
       disconnectGoogleDrive();
-      localStorage.removeItem(GOOGLE_DRIVE_CLIENT_KEY);
+      fmStorage.removeItem(GOOGLE_DRIVE_CLIENT_KEY);
       const input=document.getElementById('google-drive-client-id');if(input) input.value='';
       renderGoogleDriveStatus({ok:true,text:googleDriveText('Google OAuth Client-ID wurde gelöscht und Google Drive getrennt. Andere lokale Daten wurden nicht verändert.','Google OAuth client ID was deleted and Google Drive disconnected. Other local data was not changed.')});
     }
@@ -10601,7 +10606,7 @@
       });
     }
     async function connectGoogleDrive(){
-      const clientId=localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
+      const clientId=fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
       if(!clientId){
         document.getElementById('google-drive-client-id')?.focus();
         renderGoogleDriveStatus({ok:false,text:googleDriveText('Bitte zuerst deine Google OAuth Client-ID unten eintragen und speichern.','First enter and save your Google OAuth client ID below.')});
@@ -10626,7 +10631,7 @@
               if(!r.ok) throw new Error('HTTP '+r.status);
               const user=await r.json();
               googleDriveIdentity=user.email||'';
-              localStorage.setItem(GOOGLE_DRIVE_STATUS_KEY,JSON.stringify({connected:true,email:googleDriveIdentity,connectedAt:new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}));
+              fmStorage.setItem(GOOGLE_DRIVE_STATUS_KEY,JSON.stringify({connected:true,email:googleDriveIdentity,connectedAt:new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}));
               renderGoogleDriveStatus({ok:true,text:googleDriveText('Google-Konto erfolgreich verbunden.','Google account connected successfully.')}); updateCloudSyncHeaderVisibility();
             }catch(err){renderGoogleDriveStatus({ok:false,text:googleDriveText('Konto verbunden, Kontoinformationen konnten aber nicht geladen werden.','Account authorized, but account details could not be loaded.')});}
           }
@@ -10640,7 +10645,7 @@
         try{
           if(!googleDriveTokenClient){
             await loadGoogleIdentityScript();
-            const clientId=localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
+            const clientId=fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
             if(!clientId) throw new Error(googleDriveText('Google OAuth Client-ID fehlt.','Google OAuth client ID is missing.'));
             googleDriveTokenClient=google.accounts.oauth2.initTokenClient({
               client_id:clientId,
@@ -10679,7 +10684,7 @@
       return response.status===204?null:response.json();
     }
     function isGoogleDriveConnected(){
-      try { return JSON.parse(localStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')?.connected === true; }
+      try { return JSON.parse(fmStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')?.connected === true; }
       catch(e) { return false; }
     }
     function syncGoogleDriveImportAvailability(){
@@ -10810,15 +10815,15 @@
       }
 
       // Die lokale ID ist nur ein optionaler Cache. Ein blockierter oder voller
-      // localStorage darf das Speichern in Google Drive nicht verhindern.
-      try{localStorage.setItem(GOOGLE_DRIVE_FOLDER_KEY,primary.folder.id);}catch(storageError){}
+      // fmStorage darf das Speichern in Google Drive nicht verhindern.
+      try{fmStorage.setItem(GOOGLE_DRIVE_FOLDER_KEY,primary.folder.id);}catch(storageError){}
       return primary.folder.id;
     }
     async function uploadBackupToGoogleDrive(){
       const status=document.getElementById('google-drive-upload-status');
       const say=(msg,ok=false)=>{if(status){status.className='text-[11px] '+(ok?'text-emerald-700':'text-red-600');status.textContent=msg;}};
       if(!backupZipBlob||!backupZipName){say(googleDriveText('Bitte zuerst ein Backup erstellen.','Create a backup first.'));return;}
-      if(!localStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)){say(googleDriveText('Bitte zuerst Google Drive in den Einstellungen verbinden.','Connect Google Drive in Settings first.'));return;}
+      if(!fmStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)){say(googleDriveText('Bitte zuerst Google Drive in den Einstellungen verbinden.','Connect Google Drive in Settings first.'));return;}
       const button=document.querySelector('#backup-export-result button[onclick="uploadBackupToGoogleDrive()"]');
       if(button){button.disabled=true;button.classList.add('opacity-60');}
       say(googleDriveText('Backup wird zu Google Drive hochgeladen…','Uploading backup to Google Drive…'));
@@ -10856,11 +10861,11 @@
     function disconnectGoogleDrive(){
       if(googleDriveAccessToken && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(googleDriveAccessToken,()=>{});
       googleDriveAccessToken=null;googleDriveTokenClient=null;googleDriveTokenExpiry=0;googleDriveIdentity=null;
-      localStorage.removeItem(GOOGLE_DRIVE_STATUS_KEY);localStorage.removeItem(GOOGLE_DRIVE_FOLDER_KEY);
+      fmStorage.removeItem(GOOGLE_DRIVE_STATUS_KEY);fmStorage.removeItem(GOOGLE_DRIVE_FOLDER_KEY);
       renderGoogleDriveStatus({ok:true,text:googleDriveText('Google Drive wurde getrennt.','Google Drive disconnected.')}); updateCloudSyncHeaderVisibility();
     }
     (function initGoogleDriveSettings(){
-      const id=localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
+      const id=fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY);
       const input=document.getElementById('google-drive-client-id');if(input&&id)input.value=id;
       renderGoogleDriveStatus();
       updateCloudSyncHeaderVisibility();
@@ -10883,7 +10888,7 @@
         if(info){info.classList.remove('hidden');info.classList.add('flex');}
         return;
       }
-      if(!isGoogleDriveConnected()||!localStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)){updateCloudSyncHeaderVisibility();return;}
+      if(!isGoogleDriveConnected()||!fmStorage.getItem(GOOGLE_DRIVE_CLIENT_KEY)){updateCloudSyncHeaderVisibility();return;}
       const modal=document.getElementById('cloud-sync-modal');
       if(!modal)return;
       modal.classList.remove('hidden');modal.classList.add('flex');
@@ -11019,6 +11024,181 @@
     // The previous observer rescanned the entire application DOM for every mutation,
     // which could lock the page while timers/cards/calendar were updating.
     // Initial UI translation is applied after DOM readiness and after the main app render.
+
+
+</script>
+<script>
+
+(() => {
+  'use strict';
+  const DB_NAME = 'focus_manager_indexeddb';
+  const DB_VERSION = 1;
+  const STORE_NAME = 'appData';
+  const APP_PREFIX = 'my_focus_manager_';
+
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) {
+        reject(new Error('IndexedDB wird von diesem Browser nicht unterstützt.'));
+        return;
+      }
+      const request = indexedDB.open(DB_NAME, DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'key' });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('IndexedDB konnte nicht geöffnet werden.'));
+      request.onblocked = () => reject(new Error('IndexedDB ist durch einen anderen geöffneten Focus-Manager-Tab blockiert. Bitte schließe andere Tabs und lade die Seite erneut.'));
+    });
+  }
+
+  function transactionDone(tx) {
+    return new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB-Transaktion fehlgeschlagen.'));
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB-Transaktion wurde abgebrochen.'));
+    });
+  }
+
+  function createStorageFacade(db, initialEntries) {
+    const cache = new Map(initialEntries.map(entry => [String(entry.key), String(entry.value)]));
+    let writeChain = Promise.resolve();
+    let lastWriteError = null;
+
+    function enqueueWrite(operation) {
+      writeChain = writeChain.then(async () => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        operation(tx.objectStore(STORE_NAME));
+        await transactionDone(tx);
+      }).catch(error => {
+        lastWriteError = error;
+        console.error('Focus Manager: IndexedDB-Speicherung fehlgeschlagen', error);
+        throw error;
+      });
+      // Fehler werden für flush() aufgehoben; die Kette bleibt für spätere Writes nutzbar.
+      writeChain = writeChain.catch(() => {});
+    }
+
+    const facade = {
+      getItem(key) {
+        key = String(key);
+        return cache.has(key) ? cache.get(key) : null;
+      },
+      setItem(key, value) {
+        key = String(key);
+        value = String(value);
+        cache.set(key, value);
+        enqueueWrite(store => store.put({ key, value }));
+      },
+      removeItem(key) {
+        key = String(key);
+        cache.delete(key);
+        enqueueWrite(store => store.delete(key));
+      },
+      key(index) {
+        return Array.from(cache.keys())[Number(index)] ?? null;
+      },
+      get length() {
+        return cache.size;
+      },
+      async flush() {
+        await writeChain;
+        if (lastWriteError) {
+          const error = lastWriteError;
+          lastWriteError = null;
+          throw error;
+        }
+      },
+      async clearLegacyLocalData() {
+        const keys = [];
+        try {
+          for (let i = 0; i < window.localStorage.length; i++) {
+            const key = window.localStorage.key(i);
+            if (key && key.startsWith(APP_PREFIX)) keys.push(key);
+          }
+          keys.forEach(key => window.localStorage.removeItem(key));
+        } catch (error) {
+          // Ein fehlender Zugriff auf localStorage darf das Löschen der IndexedDB nicht verhindern.
+          console.warn('Focus Manager: Legacy-localStorage konnte nicht vollständig bereinigt werden.', error);
+        }
+      }
+    };
+
+    return new Proxy(facade, {
+      ownKeys() {
+        return Array.from(cache.keys());
+      },
+      getOwnPropertyDescriptor(target, property) {
+        if (typeof property === 'string' && cache.has(property)) {
+          return { configurable: true, enumerable: true, writable: false, value: cache.get(property) };
+        }
+        return Reflect.getOwnPropertyDescriptor(target, property);
+      }
+    });
+  }
+
+  async function boot() {
+    const db = await openDatabase();
+    const storeRead = db.transaction(STORE_NAME, 'readonly');
+    const storedEntries = await new Promise((resolve, reject) => {
+      const request = storeRead.objectStore(STORE_NAME).getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => reject(request.error || new Error('IndexedDB-Daten konnten nicht gelesen werden.'));
+    });
+
+    const byKey = new Map(storedEntries.map(entry => [String(entry.key), String(entry.value)]));
+    const legacyKeys = [];
+    try {
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const key = window.localStorage.key(i);
+        if (key && key.startsWith(APP_PREFIX)) legacyKeys.push(key);
+      }
+    } catch (error) {
+      if (!storedEntries.length) {
+        throw new Error('Der bisherige lokale Speicher ist nicht lesbar und IndexedDB enthält noch keine Focus-Manager-Daten. Bitte Browser-Speicherzugriff erlauben und erneut laden.');
+      }
+    }
+
+    // Bestehende Daten nur dann übernehmen, wenn sie in IndexedDB noch nicht vorhanden sind.
+    const migrationEntries = legacyKeys
+      .filter(key => !byKey.has(key))
+      .map(key => ({ key, value: window.localStorage.getItem(key) }))
+      .filter(entry => entry.value !== null);
+
+    if (migrationEntries.length) {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      migrationEntries.forEach(entry => store.put(entry));
+      await transactionDone(tx);
+      migrationEntries.forEach(entry => byKey.set(entry.key, entry.value));
+    }
+
+    // Erst nach erfolgreicher Übernahme die migrierten App-Schlüssel im localStorage entfernen.
+    if (legacyKeys.length) {
+      try { legacyKeys.forEach(key => window.localStorage.removeItem(key)); }
+      catch (error) { console.warn('Focus Manager: Alte lokale Schlüssel konnten nicht vollständig entfernt werden.', error); }
+    }
+
+    window.fmStorage = createStorageFacade(db, Array.from(byKey, ([key, value]) => ({ key, value })));
+
+    const source = document.getElementById('fm-app-source');
+    if (!source) throw new Error('Focus-Manager-Hauptskript fehlt.');
+    const appScript = document.createElement('script');
+    appScript.textContent = source.textContent;
+    source.replaceWith(appScript);
+  }
+
+  boot().catch(error => {
+    console.error('Focus Manager konnte nicht gestartet werden:', error);
+    const message = document.createElement('div');
+    message.style.cssText = 'margin:24px;padding:18px;border:1px solid #fca5a5;border-radius:8px;background:#fff1f2;color:#991b1b;font:14px/1.5 system-ui,sans-serif';
+    message.textContent = 'Der Focus Manager konnte seinen IndexedDB-Speicher nicht initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browser-Speichereinstellungen. Details: ' + (error.message || error);
+    document.body.appendChild(message);
+  });
+})();
 
 </script>
 
