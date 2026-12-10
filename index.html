@@ -4235,6 +4235,9 @@
   <script id="fm-app-source" type="text/plain">
 
     const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
+    const CALENDAR_PREFS_STORAGE_KEY = 'my_focus_manager_calendar_prefs_v1';
+    let calendarMetricsRevision = 0;
+    const calendarMetricsCache = new Map();
     const QUOTES_STORAGE_KEY = 'my_focus_manager_quotes_v1';
     const TEMPLATES_STORAGE_KEY = 'my_focus_manager_templates_v1';
     const DEFAULT_LOCKED_IN_SECONDS = 25 * 60;
@@ -6319,7 +6322,22 @@
       }
     }
 
+    function persistCalendarPreferences() {
+      try {
+        fmStorage.setItem(CALENDAR_PREFS_STORAGE_KEY, JSON.stringify({
+          currentYear: appState.currentYear,
+          calendarViewYear: appState.calendarViewYear,
+          calendarSortOrder: appState.calendarSortOrder,
+          calendarDisplayMode: appState.calendarDisplayMode
+        }));
+      } catch (e) {
+        // Calendar navigation must never be blocked by a preference-storage error.
+      }
+    }
+
     function persistFullState() {
+      calendarMetricsRevision += 1;
+      calendarMetricsCache.clear();
       try {
         const snapshot = {
           currentYear: appState.currentYear,
@@ -6399,6 +6417,18 @@
         if (parsed.activeNoteTab === 'today' || parsed.activeNoteTab === 'general') {
           appState.activeNoteTab = parsed.activeNoteTab;
         }
+        // UI-only calendar preferences are stored separately so changing a view
+        // never requires serializing the complete weeksStore.
+        try {
+          const calendarPrefsRaw = fmStorage.getItem(CALENDAR_PREFS_STORAGE_KEY);
+          const calendarPrefs = calendarPrefsRaw ? JSON.parse(calendarPrefsRaw) : null;
+          if (calendarPrefs && typeof calendarPrefs === 'object') {
+            if (Number.isFinite(Number(calendarPrefs.currentYear))) appState.currentYear = Number(calendarPrefs.currentYear);
+            if (Number.isFinite(Number(calendarPrefs.calendarViewYear))) appState.calendarViewYear = Number(calendarPrefs.calendarViewYear);
+            if (calendarPrefs.calendarSortOrder === 'chrono' || calendarPrefs.calendarSortOrder === 'present') appState.calendarSortOrder = calendarPrefs.calendarSortOrder;
+            if (calendarPrefs.calendarDisplayMode === 'calendar' || calendarPrefs.calendarDisplayMode === 'hours') appState.calendarDisplayMode = calendarPrefs.calendarDisplayMode;
+          }
+        } catch (_) {}
       } catch (e) {
         // Fallback auf Initialdaten
       }
@@ -9840,7 +9870,7 @@
       if (year === 2025) {
         appState.isCalendarArchiveOpen = true;
       }
-      persistFullState();
+      persistCalendarPreferences();
       renderWeekStrip();
       renderCalendarQuarterView(year);
     }
@@ -9856,8 +9886,9 @@
 
     function setCalendarDisplayMode(mode) {
       if (mode !== 'calendar' && mode !== 'hours') return;
+      if (appState.calendarDisplayMode === mode) return;
       appState.calendarDisplayMode = mode;
-      persistFullState();
+      persistCalendarPreferences();
       renderCalendarQuarterView(appState.calendarViewYear);
     }
 
@@ -9878,18 +9909,11 @@
     }
 
     function getCompletedMinutesForCalendarDate(year, monthIndex, dayNum) {
-      const dateObj = new Date(year, monthIndex, dayNum);
-      const info = getIsoWeekInfoForDate(dateObj);
-      const week = appState.weeksStore[info.weekId];
-      const dayRec = week && week.days ? week.days[info.dayKey] : null;
-      if (!dayRec || !Array.isArray(dayRec.blocks)) return 0;
-      const tasks = dayRec.blocks
-        .filter(block => block && (block.cardType || 'todo') !== 'info')
-        .flatMap(block => Array.isArray(block.tasks) ? block.tasks : []);
-      return tasks.reduce((sum, task) => {
-        if (!task || task.done !== true) return sum;
-        return sum + getTaskDurationInMinutes(task);
-      }, 0);
+      const dateIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      const metrics = getCalendarMetricsForYear(year).get(dateIso);
+      if (!metrics) return 0;
+      if (typeof metrics.completedMinutes === 'function') return metrics.completedMinutes();
+      return Number(metrics.completedMinutes) || 0;
     }
 
     function formatCalendarHours(totalMinutes) {
@@ -9902,8 +9926,9 @@
 
     function setCalendarSortOrder(order) {
       if (order !== 'chrono' && order !== 'present') return;
+      if (appState.calendarSortOrder === order) return;
       appState.calendarSortOrder = order;
-      persistFullState();
+      persistCalendarPreferences();
       renderCalendarQuarterView(appState.calendarViewYear);
     }
 
@@ -9969,37 +9994,64 @@
       return true;
     }
 
-    function getDayStatusForCalendarDate(year, monthIndex, dayNum) {
-      const dateObj = new Date(year, monthIndex, dayNum);
-      const dateIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+    function getCalendarMetricsForYear(year) {
+      const cacheKey = `${year}|${calendarMetricsRevision}|${appLanguage}`;
+      const cached = calendarMetricsCache.get(cacheKey);
+      if (cached) return cached;
+
       const todayIso = getTodayIsoString();
-      const info = getIsoWeekInfoForDate(dateObj);
-      const wk = appState.weeksStore[info.weekId];
-      if (!wk || !wk.days || !wk.days[info.dayKey]) {
-        return { state: 'none', label: appLanguage==='en'?'Nothing planned yet':'Noch nichts geplant' };
+      const metrics = new Map();
+      for (let monthIndex = 0; monthIndex < 12; monthIndex += 1) {
+        const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+        for (let dayNum = 1; dayNum <= daysInMonth; dayNum += 1) {
+          const dateObj = new Date(year, monthIndex, dayNum);
+          const dateIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+          const info = getIsoWeekInfoForDate(dateObj);
+          const week = appState.weeksStore[info.weekId];
+          const dayRec = week && week.days ? week.days[info.dayKey] : null;
+          let state = 'none';
+          let label = appLanguage === 'en' ? 'Nothing planned yet' : 'Noch nichts geplant';
+          let completedMinutes = null;
+          if (dayRec) {
+            const todoTasks = (dayRec.blocks || [])
+              .filter(block => (block.cardType || 'todo') !== 'info')
+              .flatMap(block => block.tasks || []);
+            const doneTasks = todoTasks.reduce((count, task) => count + (task.done ? 1 : 0), 0);
+            if (!isDayActuallyPlanned(dayRec)) {
+              label = appLanguage === 'en' ? 'Nothing planned in detail yet' : 'Noch nichts konkret geplant';
+            } else if (todoTasks.length > 0 && doneTasks === todoTasks.length) {
+              state = 'done';
+              label = `${appLanguage === 'en' ? 'All tasks completed' : 'Alle Aufgaben erledigt'} (${doneTasks}/${todoTasks.length})`;
+            } else if (dateIso < todayIso) {
+              label = appLanguage === 'en' ? 'Past day – no current plan' : 'Vergangener Tag – keine aktuelle Planung';
+            } else if (doneTasks > 0) {
+              label = `${appLanguage === 'en' ? 'Not fully completed' : 'Noch nicht vollständig erledigt'} (${doneTasks}/${todoTasks.length})`;
+            } else {
+              label = `${todoTasks.length} ${appLanguage === 'en' ? 'open tasks' : 'offene Aufgaben'}`;
+            }
+            // Hours are calculated lazily once per date, then reused on every redraw.
+            completedMinutes = () => {
+              let total = 0;
+              (dayRec.blocks || []).forEach(block => {
+                if (!block || (block.cardType || 'todo') === 'info' || !Array.isArray(block.tasks)) return;
+                block.tasks.forEach(task => { if (task && task.done === true) total += getTaskDurationInMinutes(task); });
+              });
+              metrics.get(dateIso).completedMinutes = total;
+              return total;
+            };
+          }
+          metrics.set(dateIso, { state, label, completedMinutes });
+        }
       }
+      calendarMetricsCache.set(cacheKey, metrics);
+      if (calendarMetricsCache.size > 4) calendarMetricsCache.delete(calendarMetricsCache.keys().next().value);
+      return metrics;
+    }
 
-      const dayRec = wk.days[info.dayKey];
-      const todoTasks = (dayRec.blocks || [])
-        .filter((b) => (b.cardType || 'todo') !== 'info')
-        .flatMap((b) => b.tasks || []);
-      const doneTasks = todoTasks.filter((t) => t.done).length;
-      const actuallyPlanned = isDayActuallyPlanned(dayRec);
-
-      if (!actuallyPlanned) {
-        return { state: 'none', label: appLanguage==='en'?'Nothing planned in detail yet':'Noch nichts konkret geplant' };
-      }
-      if (todoTasks.length > 0 && doneTasks === todoTasks.length) {
-        return { state: 'done', label: `${appLanguage==='en'?'All tasks completed':'Alle Aufgaben erledigt'} (${doneTasks}/${todoTasks.length})` };
-      }
-      // Unfinished past days stay neutral: they are historical, not actionable warnings.
-      if (dateIso < todayIso) {
-        return { state: 'none', label: appLanguage==='en'?'Past day – no current plan':'Vergangener Tag – keine aktuelle Planung' };
-      }
-      if (doneTasks > 0) {
-        return { state: 'none', label: `${appLanguage==='en'?'Not fully completed':'Noch nicht vollständig erledigt'} (${doneTasks}/${todoTasks.length})` };
-      }
-      return { state: 'none', label: `${todoTasks.length} ${appLanguage==='en'?'open tasks':'offene Aufgaben'}` };
+    function getDayStatusForCalendarDate(year, monthIndex, dayNum) {
+      const dateIso = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+      const metrics = getCalendarMetricsForYear(year).get(dateIso);
+      return metrics ? { state: metrics.state, label: metrics.label } : { state: 'none', label: appLanguage === 'en' ? 'Nothing planned yet' : 'Noch nichts geplant' };
     }
 
     function renderCalendarQuarterView(year = appState.calendarViewYear) {
@@ -10613,7 +10665,7 @@
       }
     } catch (e) { /* Continue with the in-memory German fallback. */ }
     const THEME_STORAGE_KEY = 'my_focus_manager_theme_v1';
-    const BACKUP_KEYS = [STATE_STORAGE_KEY, QUOTES_STORAGE_KEY, TEMPLATES_STORAGE_KEY, CUSTOM_SWATCHES_STORAGE_KEY, THEME_STORAGE_KEY, LANGUAGE_STORAGE_KEY];
+    const BACKUP_KEYS = [STATE_STORAGE_KEY, CALENDAR_PREFS_STORAGE_KEY, QUOTES_STORAGE_KEY, TEMPLATES_STORAGE_KEY, CUSTOM_SWATCHES_STORAGE_KEY, THEME_STORAGE_KEY, LANGUAGE_STORAGE_KEY];
     let appLanguage = fmStorage.getItem(LANGUAGE_STORAGE_KEY) === 'en' ? 'en' : 'de';
     let backupZipBlob = null;
     let backupZipName = '';
