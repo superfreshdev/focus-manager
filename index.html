@@ -2572,6 +2572,39 @@
     @media(max-width:639px){#cloud-sync-modal .cloud-sync-flow-shell{padding:9px 8px}#cloud-sync-modal .cloud-sync-flow{max-width:340px}#cloud-sync-modal .cloud-sync-create-row{gap:8px;align-items:center}#cloud-sync-modal .cloud-sync-progress{font-size:9px}#cloud-sync-modal .cloud-sync-create{width:auto;max-width:none;margin:0;min-width:116px;padding:9px 10px}#cloud-sync-modal .cloud-sync-ready-actions button{font-size:11px}}
     @media(max-width:390px){#cloud-sync-modal .cloud-sync-create-row{flex-wrap:wrap}#cloud-sync-modal .cloud-sync-progress{flex:1 1 100%;margin:0}#cloud-sync-modal .cloud-sync-create{margin-left:auto}}
   </style>
+<style id="cloud-sync-immediate-open-and-estimate-polish">
+  #cloud-sync-modal .cloud-sync-create-row{
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    align-items:center!important;
+    justify-content:stretch!important;
+    gap:9px!important;
+    min-height:36px;
+  }
+  #cloud-sync-modal .cloud-sync-create-row .cloud-sync-ready-details,
+  #cloud-sync-modal .cloud-sync-create-row .cloud-sync-progress{grid-column:1;grid-row:1;min-width:0;}
+  #cloud-sync-modal .cloud-sync-create-row .cloud-sync-create{grid-column:2;grid-row:1;justify-self:end;margin:0!important;}
+  #cloud-sync-modal .cloud-sync-create-row .cloud-sync-progress{justify-content:flex-start!important;}
+  #cloud-sync-modal .cloud-sync-size-breakdown .is-calculating{
+    display:inline-flex;align-items:center;justify-content:center;min-width:42px;
+    color:transparent!important;position:relative;vertical-align:middle;
+  }
+  #cloud-sync-modal .cloud-sync-size-breakdown .is-calculating::after{
+    content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-7px 0 0 -7px;
+    border:2px solid #dbeafe;border-top-color:#64748b;border-radius:50%;
+    animation:cloudSyncEstimateSpin .7s linear infinite;
+  }
+  @keyframes cloudSyncEstimateSpin{to{transform:rotate(360deg)}}
+  #cloud-sync-modal .cloud-sync-flow-item:last-child .cloud-sync-flow-icon{position:relative;top:8px!important;}
+  #cloud-sync-modal .cloud-sync-flow-arrow{position:relative;top:5px!important;}
+  @media(max-width:639px){
+    #cloud-sync-modal .cloud-sync-create-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;flex-wrap:nowrap!important;}
+    #cloud-sync-modal .cloud-sync-create-row .cloud-sync-create{width:auto!important;min-width:116px;}
+    #cloud-sync-modal .cloud-sync-create-row .cloud-sync-progress{flex:initial!important;}
+  }
+  @media(prefers-reduced-motion:reduce){#cloud-sync-modal .cloud-sync-size-breakdown .is-calculating::after{animation:none;}}
+</style>
+
 <style id="cloud-sync-flow-vertical-alignment-fix">
   /* Beide Symbole beginnen auf exakt derselben Höhe; Beschriftungen sitzen direkt darunter. */
   #cloud-sync-modal .cloud-sync-flow-shell{padding-top:7px!important}
@@ -2588,8 +2621,8 @@
 <style id="cloud-sync-size-summary-and-persistent-actions">
   #cloud-sync-modal .cloud-sync-size-breakdown{padding:0 1px 3px!important}
   #cloud-sync-modal .cloud-sync-size-breakdown>div:not(.cloud-sync-size-total){padding:6px 1px!important;border-bottom:1px dotted #e2e8f0}
-  #cloud-sync-modal .cloud-sync-size-total{display:grid!important;grid-template-columns:20px minmax(0,1fr) auto;grid-template-rows:auto!important;align-items:center!important;column-gap:7px!important;row-gap:0!important;margin:5px 0 0!important;padding:9px 1px 3px!important;border:0!important;border-top:1px solid #e2e8f0!important;color:#334155!important}
-  #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{grid-column:1;grid-row:1;font-size:19px;line-height:1;font-weight:700;color:#64748b;text-align:center}
+  #cloud-sync-modal .cloud-sync-size-total{display:grid!important;grid-template-columns:20px minmax(0,1fr) auto;grid-template-rows:auto!important;align-items:center!important;column-gap:7px!important;row-gap:0!important;margin:5px 0 0!important;padding:15px 1px 3px!important;border:0!important;border-top:1px solid #e2e8f0!important;color:#334155!important}
+  #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{grid-column:1;grid-row:1;font-size:14px!important;line-height:1;font-weight:700;color:#64748b;text-align:center}
   #cloud-sync-modal .cloud-sync-size-total>span:not(.cloud-sync-sum-symbol){grid-column:2;grid-row:1;font-size:11px!important;color:#475569!important;font-weight:700!important}
   #cloud-sync-modal .cloud-sync-size-total strong{grid-column:3;grid-row:1;font-size:12px!important;line-height:1.2;color:#0f172a!important;font-weight:800!important}
   #cloud-sync-modal .cloud-sync-create-row{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0;margin-top:12px}
@@ -2707,6 +2740,7 @@
     grid-column:3!important;grid-row:1!important;align-self:center!important;white-space:nowrap!important;
   }
 </style>
+
 
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
@@ -6218,6 +6252,8 @@
       renderCalendarQuarterView(appState.calendarViewYear);
       if (document.body.classList.contains('guides-open')) renderGuides();
       updateHeaderNoteBadge();
+      // Den frisch aus IndexedDB ermittelten Gesamtzähler in den nächsten Fast-Start übernehmen.
+      persistFullState();
       translateStaticUi();
     };
 
@@ -6296,7 +6332,12 @@
           activeNoteTab: appState.activeNoteTab,
           generalNotes: appState.generalNotes,
           guides: appState.guides || [],
-          weeksStore: appState.weeksStore
+          weeksStore: appState.weeksStore,
+          headerNoteCount: (Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0) +
+            Object.values(appState.weeksStore || {}).reduce((sum, week) => sum +
+              Object.values((week && week.days) || {}).reduce((daySum, day) =>
+                daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0),
+          headerNoteCountVersion: 2
         };
         // Dieser Pfad wird nur bei echten Inhalts-/Einstellungsänderungen aufgerufen.
         // Keine zusätzliche JSON.stringify-Vollkopie der aktiven Woche durchführen.
@@ -6319,6 +6360,7 @@
         }
         if (Array.isArray(parsed.guides)) appState.guides = parsed.guides;
         if (Number.isFinite(Number(parsed.headerNoteCount))) appState.bootHeaderNoteCount = Math.max(0, Number(parsed.headerNoteCount));
+        appState.bootHeaderNoteCountVersion = Number(parsed.headerNoteCountVersion) || 0;
         // A confirmed factory reset must also discard the in-memory starter week
         // and any day records that may have survived an older reset implementation.
         if (parsed.cleanResetPending === true) {
@@ -7053,11 +7095,11 @@
       appState.calendarViewYear = todayNow.year;
       appState.currentMonthIndex = todayNow.monthIndex;
       appState.isCalendarArchiveOpen = false;
-      persistFullState();
 
-      renderCalendarQuarterView(appState.calendarViewYear);
+      // Navigation zurück zu HEUTE muss keinen vollständigen Daten-Snapshot
+      // serialisieren und keinen unsichtbaren Kalender neu aufbauen.
+      // selectDay aktualisiert die Wochenleiste bereits selbst.
       selectDay(info.dayKey, true);
-      renderWeekStrip();
     }
 
     function switchToCalendarView() {
@@ -8775,13 +8817,17 @@
       // Der Cache-Zähler wird vor dem Kürzen des Wochenbestands aus ALLEN Wochen
       // berechnet. Ihn direkt verwenden verhindert den veralteten IndexedDB-Zwischenwert.
       if (window.__fmFastBootActive) {
+        // Nur ein Zähler aus einem vollständigen, aktuellen Snapshot darf sofort erscheinen.
+        // Alte Cache-Versionen bleiben bis zum IndexedDB-Abgleich verborgen.
         const cachedCount = Number(appState.bootHeaderNoteCount);
-        if (badge && Number.isFinite(cachedCount) && cachedCount >= 0) {
+        if (badge && appState.bootHeaderNoteCountVersion === 2 && Number.isFinite(cachedCount) && cachedCount >= 0) {
           badge.textContent = String(cachedCount);
           badge.style.visibility = 'visible';
+          badge.removeAttribute('aria-busy');
         } else if (badge) {
           badge.textContent = '';
           badge.style.visibility = 'hidden';
+          badge.setAttribute('aria-busy', 'true');
         }
         return;
       }
@@ -8795,6 +8841,7 @@
       if (badge) {
         badge.textContent = String(totalGeneral + totalDated);
         badge.style.visibility = 'visible';
+        badge.removeAttribute('aria-busy');
       }
       const genBadge = document.getElementById('tab-general-badge');
       if (genBadge) genBadge.textContent = String(totalGeneral);
@@ -11485,7 +11532,9 @@
       if(importStatus)importStatus.textContent='';
       document.getElementById('cloud-sync-backup-list')?.classList.add('hidden');
       document.getElementById('cloud-sync-import-confirm')?.classList.add('hidden');
-      cloudSyncUpdateEstimate();
+      cloudSyncSetEstimateLoading(true);
+      // Berechnungen bewusst nach dem Öffnen starten, damit der Dialog sofort erscheint.
+      requestAnimationFrame(() => { cloudSyncUpdateEstimate(); });
     }
     function closeCloudSyncServerInfo(){
       const modal=document.getElementById('cloud-sync-server-info-modal');
@@ -11526,20 +11575,42 @@
       if(box)box.checked=previous;
       return bytes;
     }
-    function cloudSyncUpdateEstimate(){
+    let cloudSyncEstimateRunId = 0;
+    function cloudSyncEstimateYield(){
+      return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    }
+    function cloudSyncSetEstimateLoading(active){
+      ['cloud-sync-focus-size','cloud-sync-guides-size','cloud-sync-total-size'].forEach(id=>{
+        const node=document.getElementById(id);
+        if(!node)return;
+        node.classList.toggle('is-calculating',!!active);
+        if(active)node.textContent='';
+      });
+    }
+    async function cloudSyncUpdateEstimate(){
+      const runId=++cloudSyncEstimateRunId;
       const guides=!!document.getElementById('cloud-sync-include-guides')?.checked;
-      const base=cloudSyncEstimateBytes(false);
-      const withGuides=cloudSyncEstimateBytes(true);
-      const guideSize=Math.max(0,withGuides-base);
-      const total=guides?withGuides:base;
       const baseNode=document.getElementById('cloud-sync-focus-size');
       const guideNode=document.getElementById('cloud-sync-guides-size');
       const totalNode=document.getElementById('cloud-sync-total-size');
       const guideState=document.getElementById('cloud-sync-guides-state');
-      if(baseNode)baseNode.textContent=cloudSyncFormatSize(base);
-      if(guideNode)guideNode.textContent=cloudSyncFormatSize(guideSize);
-      if(totalNode)totalNode.textContent=cloudSyncFormatSize(total);
+      cloudSyncSetEstimateLoading(true);
       if(guideState){guideState.textContent=guides?'✓':'×';guideState.classList.toggle('is-included',guides);}
+      // Erst einen Paint-Zyklus zulassen: Das Dialogfenster steht damit sichtbar,
+      // bevor der größere Backup-Snapshot synchron serialisiert wird.
+      await cloudSyncEstimateYield();
+      if(runId!==cloudSyncEstimateRunId)return;
+      const base=cloudSyncEstimateBytes(false);
+      if(baseNode){baseNode.textContent=cloudSyncFormatSize(base);baseNode.classList.remove('is-calculating');}
+      if(totalNode){totalNode.textContent=cloudSyncFormatSize(base);totalNode.classList.remove('is-calculating');}
+      await cloudSyncEstimateYield();
+      if(runId!==cloudSyncEstimateRunId)return;
+      const withGuides=cloudSyncEstimateBytes(true);
+      if(runId!==cloudSyncEstimateRunId)return;
+      const guideSize=Math.max(0,withGuides-base);
+      const total=guides?withGuides:base;
+      if(guideNode){guideNode.textContent=cloudSyncFormatSize(guideSize);guideNode.classList.remove('is-calculating');}
+      if(totalNode){totalNode.textContent=cloudSyncFormatSize(total);totalNode.classList.remove('is-calculating');}
     }
     function cloudSyncResetExport(updateEstimate=true){
       backupZipBlob=null;backupZipName='';
@@ -11780,9 +11851,12 @@
       const currentWeek = sourceWeeks[currentWeekId] || sourceWeeks[state.activeWeekId] || null;
       const generalCount = Array.isArray(state.generalNotes) ? state.generalNotes.length : 0;
       const datedCount = Object.values(sourceWeeks).reduce((sum, week) => sum + Object.values((week && week.days) || {}).reduce((daySum, day) => daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0);
+      const verifiedCount = state.headerNoteCountVersion === 2 && Number.isFinite(Number(state.headerNoteCount))
+        ? Math.max(0, Number(state.headerNoteCount)) : generalCount + datedCount;
       return JSON.stringify({
         ...state,
-        headerNoteCount: generalCount + datedCount,
+        headerNoteCount: verifiedCount,
+        headerNoteCountVersion: 2,
         guides: [],
         generalNotes: [],
         weeksStore: currentWeek ? { [currentWeek.weekId || currentWeekId]: currentWeek } : {},
