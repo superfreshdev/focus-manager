@@ -2572,6 +2572,54 @@
     @media(max-width:639px){#cloud-sync-modal .cloud-sync-flow-shell{padding:9px 8px}#cloud-sync-modal .cloud-sync-flow{max-width:340px}#cloud-sync-modal .cloud-sync-create-row{gap:8px;align-items:center}#cloud-sync-modal .cloud-sync-progress{font-size:9px}#cloud-sync-modal .cloud-sync-create{width:auto;max-width:none;margin:0;min-width:116px;padding:9px 10px}#cloud-sync-modal .cloud-sync-ready-actions button{font-size:11px}}
     @media(max-width:390px){#cloud-sync-modal .cloud-sync-create-row{flex-wrap:wrap}#cloud-sync-modal .cloud-sync-progress{flex:1 1 100%;margin:0}#cloud-sync-modal .cloud-sync-create{margin-left:auto}}
   </style>
+<style id="cloud-sync-flow-vertical-alignment-fix">
+  /* Beide Symbole beginnen auf exakt derselben Höhe; Beschriftungen sitzen direkt darunter. */
+  #cloud-sync-modal .cloud-sync-flow-shell{padding-top:7px!important}
+  #cloud-sync-modal .cloud-sync-flow{align-items:start!important;padding-top:2px!important;padding-bottom:5px!important}
+  #cloud-sync-modal .cloud-sync-flow-item{justify-content:flex-start!important;align-items:center!important;min-height:0!important;gap:3px!important}
+  #cloud-sync-modal .cloud-sync-flow-icon{height:48px!important;min-height:48px!important;width:54px!important;flex:0 0 48px!important;margin:0!important;transform:none!important}
+  #cloud-sync-modal .cloud-sync-flow-icon svg{display:block;width:40px!important;height:40px!important}
+  #cloud-sync-modal .cloud-sync-flow-arrow{align-self:start!important;padding-top:14px!important;display:flex;align-items:center;justify-content:center}
+  #cloud-sync-modal .cloud-sync-flow-arrow svg{width:34px!important;height:20px!important}
+  #cloud-sync-modal .cloud-sync-flow-item>div:last-child{margin-top:0!important}
+  #cloud-sync-modal .cloud-sync-flow-item small{margin-top:2px!important;line-height:1.15}
+</style>
+
+<style id="cloud-sync-size-summary-and-persistent-actions">
+  #cloud-sync-modal .cloud-sync-size-breakdown{padding:0 1px 3px!important}
+  #cloud-sync-modal .cloud-sync-size-breakdown>div:not(.cloud-sync-size-total){padding:6px 1px!important;border-bottom:1px dotted #e2e8f0}
+  #cloud-sync-modal .cloud-sync-size-total{display:grid!important;grid-template-columns:20px minmax(0,1fr) auto;grid-template-rows:auto!important;align-items:center!important;column-gap:7px!important;row-gap:0!important;margin:5px 0 0!important;padding:9px 1px 3px!important;border:0!important;border-top:1px solid #e2e8f0!important;color:#334155!important}
+  #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{grid-column:1;grid-row:1;font-size:19px;line-height:1;font-weight:700;color:#64748b;text-align:center}
+  #cloud-sync-modal .cloud-sync-size-total>span:not(.cloud-sync-sum-symbol){grid-column:2;grid-row:1;font-size:11px!important;color:#475569!important;font-weight:700!important}
+  #cloud-sync-modal .cloud-sync-size-total strong{grid-column:3;grid-row:1;font-size:12px!important;line-height:1.2;color:#0f172a!important;font-weight:800!important}
+  #cloud-sync-modal .cloud-sync-create-row{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0;margin-top:12px}
+  #cloud-sync-modal .cloud-sync-create{margin:0!important;flex:0 0 auto}
+  #cloud-sync-modal .cloud-sync-progress{padding:7px 2px!important;font-size:10px!important;gap:7px!important;min-width:0}
+  #cloud-sync-modal .cloud-sync-progress .cloud-sync-spinner{width:14px;height:14px;flex:0 0 14px}
+  #cloud-sync-modal .cloud-sync-export-divider{display:block!important;height:1px;margin:12px 0 7px!important;border:0!important;border-top:1px solid #e2e8f0!important}
+  #cloud-sync-modal .cloud-sync-ready{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:5px 0 2px!important;flex-wrap:wrap}
+  #cloud-sync-modal .cloud-sync-ready-details{min-width:0;flex:1 1 45%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+  #cloud-sync-modal .cloud-sync-ready-details.hidden{display:none!important}
+  #cloud-sync-modal .cloud-sync-created-line{display:flex;align-items:baseline;justify-content:center;gap:4px;max-width:100%;flex-wrap:wrap}
+  #cloud-sync-modal .cloud-sync-created-label{font-size:10px;color:#278653;white-space:nowrap}
+  #cloud-sync-modal .cloud-sync-ready-details strong{font-size:10px;line-height:1.2;color:#475569;overflow-wrap:anywhere}
+  #cloud-sync-modal .cloud-sync-ready-details small{font-size:6.3px;line-height:1.15;color:#94a3b8;white-space:nowrap}
+  #cloud-sync-modal .cloud-sync-ready-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin-left:auto}
+  #cloud-sync-modal .cloud-sync-ready-actions button{min-width:92px}
+  #cloud-sync-modal .cloud-sync-secondary:disabled,#cloud-sync-modal .cloud-sync-primary:disabled{opacity:.38!important;filter:grayscale(.45);cursor:not-allowed!important;pointer-events:none}
+  #cloud-sync-modal .cloud-sync-secondary.is-disabled,#cloud-sync-modal .cloud-sync-primary.is-disabled{opacity:.38;filter:grayscale(.45);cursor:not-allowed}
+  @media(max-width:639px){
+    #cloud-sync-modal .cloud-sync-create-row{justify-content:space-between;gap:7px;flex-wrap:nowrap}
+    #cloud-sync-modal .cloud-sync-progress{flex:1 1 auto;justify-content:flex-start;white-space:normal}
+    #cloud-sync-modal .cloud-sync-create{flex:0 0 auto;width:auto;min-width:116px}
+    #cloud-sync-modal .cloud-sync-ready{flex-direction:column;align-items:stretch;gap:8px}
+    #cloud-sync-modal .cloud-sync-ready-details{order:0;flex:0 0 auto;width:100%;align-items:center}
+    #cloud-sync-modal .cloud-sync-ready-actions{order:1;width:100%;margin:0;justify-content:stretch}
+    #cloud-sync-modal .cloud-sync-ready-actions button{flex:1 1 0;min-width:0}
+  }
+  @media(max-width:390px){#cloud-sync-modal .cloud-sync-create-row{flex-wrap:wrap}#cloud-sync-modal .cloud-sync-progress{flex:1 1 100%}#cloud-sync-modal .cloud-sync-create{margin-left:auto}}
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -11341,13 +11389,19 @@
       const progress=document.getElementById('cloud-sync-export-progress');
       const ready=document.getElementById('cloud-sync-export-ready');
       const divider=document.getElementById('cloud-sync-export-divider');
+      const details=document.getElementById('cloud-sync-ready-details');
+      const cancel=document.getElementById('cloud-sync-cancel-final-button');
+      const upload=document.getElementById('cloud-sync-upload-final-button');
       const create=document.getElementById('cloud-sync-create-button');
       if(progress)progress.classList.add('hidden');
-      if(ready)ready.classList.add('hidden');
-      if(divider)divider.classList.add('hidden');
+      if(ready)ready.classList.remove('hidden');
+      if(divider)divider.classList.remove('hidden');
+      if(details)details.classList.add('hidden');
+      [cancel,upload].forEach(button=>{if(button){button.disabled=true;button.classList.add('is-disabled');}});
       if(create){create.classList.remove('hidden');create.disabled=false;create.classList.remove('opacity-60');}
       const name=document.getElementById('cloud-sync-created-name');if(name)name.textContent='';
       const size=document.getElementById('cloud-sync-created-size');if(size)size.textContent='';
+      const success=document.getElementById('cloud-sync-upload-success');if(success){success.textContent='';success.classList.add('hidden');}
       const status=document.getElementById('cloud-sync-upload-status');if(status)status.textContent='';
       if(updateEstimate)cloudSyncUpdateEstimate();
     }
@@ -11361,8 +11415,12 @@
       const include=!!document.getElementById('cloud-sync-include-guides')?.checked;
       if(create){create.disabled=true;create.classList.add('opacity-60');}
       if(progress)progress.classList.remove('hidden');
-      if(ready)ready.classList.add('hidden');
-      if(divider)divider.classList.add('hidden');
+      if(ready)ready.classList.remove('hidden');
+      if(divider)divider.classList.remove('hidden');
+      const details=document.getElementById('cloud-sync-ready-details');if(details)details.classList.add('hidden');
+      const cancel=document.getElementById('cloud-sync-cancel-final-button');
+      const uploadButton=document.getElementById('cloud-sync-upload-final-button');
+      [cancel,uploadButton].forEach(button=>{if(button){button.disabled=true;button.classList.add('is-disabled');}});
       const status=document.getElementById('cloud-sync-upload-status');if(status)status.textContent='';
       try{
         if(oldCheckbox)oldCheckbox.checked=include;
@@ -11373,6 +11431,8 @@
         const size=document.getElementById('cloud-sync-created-size');if(size)size.textContent=cloudSyncFormatSize(backupZipBlob.size);
         if(ready)ready.classList.remove('hidden');
         if(divider)divider.classList.remove('hidden');
+        const details=document.getElementById('cloud-sync-ready-details');if(details)details.classList.remove('hidden');
+        [document.getElementById('cloud-sync-cancel-final-button'),document.getElementById('cloud-sync-upload-final-button')].forEach(button=>{if(button){button.disabled=false;button.classList.remove('is-disabled');}});
         if(create)create.classList.add('hidden');
         updateCloudSyncDriveStatus();
       }catch(error){
@@ -11885,9 +11945,9 @@
           </div>
           <div class="cloud-sync-right-column">
             <div class="cloud-sync-size-breakdown" aria-live="polite">
-              <div class="cloud-sync-size-total"><span>Voraussichtliche Gesamtgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div>
               <div><span>Meine Anleitungen</span><strong><span id="cloud-sync-guides-size">0 KB</span> <em id="cloud-sync-guides-state">×</em></strong></div>
               <div><span>Meine Fokusdaten</span><strong><span id="cloud-sync-focus-size">0 KB</span> <em class="is-included">✓</em></strong></div>
+              <div class="cloud-sync-size-total"><span class="cloud-sync-sum-symbol" aria-hidden="true">∑</span><span>Geschätzte Gesamtgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div>
             </div>
             <div class="cloud-sync-create-row">
               <div id="cloud-sync-export-progress" class="hidden cloud-sync-progress" role="status"><span class="cloud-sync-spinner" aria-hidden="true"></span><span>Export wird erstellt, bitte warten …</span></div>
@@ -11895,10 +11955,10 @@
             </div>
           </div>
         </div>
-        <div id="cloud-sync-export-divider" class="cloud-sync-export-divider hidden"></div>
-        <div id="cloud-sync-export-ready" class="hidden cloud-sync-ready">
-          <div class="cloud-sync-ready-details"><span class="cloud-sync-created-label">Erstellt:</span><strong id="cloud-sync-created-name"></strong><small id="cloud-sync-created-size"></small></div>
-          <div class="cloud-sync-ready-actions"><button type="button" onclick="cloudSyncCancelExport()" class="cloud-sync-secondary">Abbrechen</button><button id="cloud-sync-upload-final-button" type="button" onclick="cloudSyncUpload()" class="cloud-sync-primary">Hochladen ↑</button></div>
+        <div id="cloud-sync-export-divider" class="cloud-sync-export-divider"></div>
+        <div id="cloud-sync-export-ready" class="cloud-sync-ready">
+          <div id="cloud-sync-ready-details" class="cloud-sync-ready-details hidden"><div class="cloud-sync-created-line"><span class="cloud-sync-created-label">Erstellt:</span><strong id="cloud-sync-created-name"></strong></div><small id="cloud-sync-created-size"></small></div>
+          <div class="cloud-sync-ready-actions"><button id="cloud-sync-cancel-final-button" type="button" onclick="cloudSyncCancelExport()" class="cloud-sync-secondary" disabled>Abbrechen</button><button id="cloud-sync-upload-final-button" type="button" onclick="cloudSyncUpload()" class="cloud-sync-primary" disabled>Hochladen ↑</button></div>
           <p id="cloud-sync-upload-success" class="hidden text-[10px] text-emerald-700"></p>
         </div>
         <p id="cloud-sync-upload-status" class="cloud-sync-status" aria-live="polite"></p>
