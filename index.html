@@ -2492,7 +2492,7 @@
     #cloud-sync-modal #cloud-sync-backup-list{max-height:12rem}
     @media(max-width:639px){#cloud-sync-modal>div{max-height:94vh}#cloud-sync-modal .cloud-sync-panel{padding:13px}#cloud-sync-modal .cloud-sync-grid{grid-template-columns:1fr;gap:15px}#cloud-sync-modal .cloud-sync-illustration{min-height:105px}#cloud-sync-modal .cloud-sync-illustration svg{width:76px;height:76px}#cloud-sync-modal .cloud-sync-visual h3{margin-top:10px}}
   </style>
-\n</head>
+</head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
   <!-- ==================== 1. DUNKLE TOP-STEUERUNG ==================== -->
@@ -2589,33 +2589,57 @@
 
       <!-- Wochenleiste: 7 Wochentage (Mo–So) + Kalender-Kachel -->
       <nav aria-label="Wochentage und Kalender" class="mt-2.5">
-        <div id="week-flex-bar" class="flex flex-wrap items-stretch gap-2" aria-live="polite">
-          <span class="fm-week-placeholder"><span class="fm-week-label">Mo</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder"><span class="fm-week-label">Di</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder"><span class="fm-week-label">Mi</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder"><span class="fm-week-label">Do</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder"><span class="fm-week-label">Fr</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder"><span class="fm-week-label">Sa</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder"><span class="fm-week-label">So</span><span class="fm-week-date">–</span></span>
-          <span class="fm-week-placeholder fm-calendar-placeholder"><span class="fm-week-label">Kalender</span><span class="fm-week-date">2026</span></span>
-        </div>
+        <div id="week-flex-bar" class="flex flex-wrap items-stretch gap-2" aria-live="polite"></div>
         <script>
-          // Den kompletten Wochenkopf synchron aus dem lokalen Datum aufbauen,
-          // bevor IndexedDB und die eigentlichen To-do-Karten geladen werden.
+          // Vollständiger Kalenderkopf im ersten DOM-Durchlauf: echte Datumswerte,
+          // feste Endabmessungen und Status-Icons. Falls vorhanden, kommen die
+          // Erledigungszustände aus dem kleinen synchronen Wochen-Cache.
           (function renderImmediateWeekHeader() {
             const bar = document.getElementById('week-flex-bar');
             if (!bar) return;
             const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+            const keys = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
             const today = new Date();
             today.setHours(0, 0, 0, 0);
             const monday = new Date(today);
             monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-            const parts = names.map((name, index) => {
+            let cachedWeek = null;
+            try {
+              const boot = JSON.parse(localStorage.getItem('my_focus_manager_boot_cache_v1') || 'null');
+              const rawState = boot && boot.values && boot.values['my_focus_manager_final_state_v5'];
+              const cachedState = rawState ? JSON.parse(rawState) : null;
+              const candidate = cachedState && cachedState.weeksStore && cachedState.weeksStore[cachedState.activeWeekId];
+              if (candidate && candidate.days) {
+                const candidateMonday = candidate.days.mo && candidate.days.mo.isoDate;
+                const expectedMonday = `${monday.getFullYear()}-${String(monday.getMonth()+1).padStart(2,'0')}-${String(monday.getDate()).padStart(2,'0')}`;
+                if (candidateMonday === expectedMonday) cachedWeek = candidate;
+              }
+            } catch (_) { /* Der Kalender bleibt auch ohne Cache vollständig darstellbar. */ }
+
+            const parts = keys.map((key, index) => {
               const date = new Date(monday);
               date.setDate(monday.getDate() + index);
-              return `<span class="fm-week-placeholder"><span class="fm-week-label">${name}</span><span class="fm-week-date">${date.getDate()}.</span></span>`;
+              const iso = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+              const day = cachedWeek && cachedWeek.days && cachedWeek.days[key];
+              const tasks = day && Array.isArray(day.blocks)
+                ? day.blocks.filter(block => block && (block.cardType || 'todo') !== 'info').flatMap(block => Array.isArray(block.tasks) ? block.tasks : [])
+                : [];
+              const done = tasks.filter(task => task && task.done).length;
+              const isToday = iso === `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+              const isPast = iso < `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+              const fullyDone = tasks.length > 0 && done === tasks.length;
+              const bolt = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.2 1.5 4.8 13h5.5l-.8 9.5L19.2 10h-5.5l-.5-8.5Z"/></svg>';
+              const status = fullyDone
+                ? '<span class="w-4 h-4 rounded-[3px] bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-[10px] font-bold" title="Tag vollständig erledigt">✓</span>'
+                : isPast
+                  ? '<span class="w-4 h-4 rounded-[3px] bg-amber-500/15 text-amber-300 border border-amber-400/60 flex items-center justify-center text-[10px] font-extrabold leading-none" title="Vergangener Tag: nicht vollständig erledigt">!</span>'
+                  : isToday
+                    ? `<span class="w-4 h-4 rounded-[3px] flex items-center justify-center" style="background:var(--top-selected-bg);color:var(--top-text);border:1px solid var(--top-accent-border)" title="Heute">${bolt}</span>`
+                    : `<span class="w-4 h-4 rounded-[3px] bg-white/5 text-slate-400 border border-white/10 flex items-center justify-center" title="Zukünftiger Fokus-Tag">${bolt}</span>`;
+              const dayDate = day && day.date ? day.date : `${String(date.getDate()).padStart(2,'0')}.${String(date.getMonth()+1).padStart(2,'0')}.`;
+              return `<button type="button" class="top-tile flex-1 min-w-[92px] px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer ${isToday ? 'is-selected-day' : 'opacity-85'}" aria-label="${names[index]}, ${dayDate}" onclick="if(typeof selectDay==='function')selectDay('${key}')"><div><div class="text-xs font-bold ${isToday ? 'text-white' : 'text-gray-200'}">${names[index]}</div><div class="text-[11px] text-gray-400">${dayDate}</div></div>${status}</button>`;
             });
-            parts.push(`<span class="fm-week-placeholder fm-calendar-placeholder"><span class="fm-week-label">Kalender</span><span class="fm-week-date">${today.getFullYear()}</span></span>`);
+            parts.push(`<button type="button" class="calendar-tile-highlight flex-1 min-w-[92px] px-3 py-2 text-left flex items-center justify-between gap-2 cursor-pointer" aria-label="Kalender ${today.getFullYear()}" onclick="if(typeof switchToCalendarView==='function')switchToCalendarView()"><div><div class="text-xs font-bold text-gray-200">Kalender</div><div class="text-[11px] text-gray-400">${today.getFullYear()}</div></div><span class="w-4 h-4 rounded-[3px] bg-white/5 text-gray-400 border border-white/10 flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg></span></button>`);
             bar.innerHTML = parts.join('');
           })();
         </script>
@@ -5943,9 +5967,40 @@
       renderDayContent();
       updateHeaderNoteBadge();
       renderCalendarQuarterView(appState.calendarViewYear);
-      persistFullState();
+      // Beim ersten Start ohne Warm-Cache die vollständige aktuelle Woche sichern.
+      // Beim schnellen Start bleibt der gespeicherte Zeitstempel unverändert, bis echte Änderungen erfolgen.
+      if (!window.__fmFastBootActive) persistFullState();
       translateStaticUi();
       restoreFocusSessionAfterLanguageChange();
+    };
+
+    // Nach dem sofortigen Start aus dem kleinen Wochen-Cache wird der vollständige
+    // IndexedDB-Datenbestand eingehängt. Die gerade ausgewählte Ansicht bleibt dabei
+    // erhalten; der Kalenderkopf wird nicht neu aufgebaut oder auf einen anderen Tag gesetzt.
+    window.hydrateFocusManagerFromIndexedDB = function () {
+      const selectedBeforeHydration = appState.selectedDayId;
+      const viewBeforeHydration = appState.activeMainView;
+      loadPersistedState();
+      appState.templateStore = loadTemplateStore();
+      appState.quoteSettings = loadQuoteSettings();
+      const todayParts = getTodayDateParts();
+      const todayInfo = ensureWeekInStoreForDate(new Date(todayParts.year, todayParts.monthIndex, todayParts.day));
+      appState.activeWeekId = todayInfo.weekId;
+      appState.selectedDayId = dayOrder.includes(selectedBeforeHydration) ? selectedBeforeHydration : todayInfo.dayKey;
+      appState.currentYear = todayParts.year;
+      appState.calendarViewYear = todayParts.year;
+      appState.currentMonthIndex = todayParts.monthIndex;
+      appState.activeMainView = viewBeforeHydration === 'calendar' ? 'calendar' : 'day';
+      renderWeekStrip();
+      renderDayContent();
+      renderQuoteBanner();
+      renderQuotesSettingsList();
+      renderGeneralTemplateControls();
+      syncTemplateEditButtonAvailability();
+      renderCalendarQuarterView(appState.calendarViewYear);
+      if (document.body.classList.contains('guides-open')) renderGuides();
+      updateHeaderNoteBadge();
+      translateStaticUi();
     };
 
     function restoreFocusSessionAfterLanguageChange() {
@@ -6025,6 +6080,18 @@
           guides: appState.guides || [],
           weeksStore: appState.weeksStore
         };
+        // savedAt beschreibt gezielt Änderungen an der aktuell gecachten Woche,
+        // nicht bloße Tagesnavigation oder das Öffnen des Kalenders.
+        let savedAt = Date.now();
+        try {
+          const previous = JSON.parse(fmStorage.getItem(STATE_STORAGE_KEY) || 'null');
+          const previousWeek = previous && previous.weeksStore && previous.weeksStore[snapshot.activeWeekId];
+          const nextWeek = snapshot.weeksStore && snapshot.weeksStore[snapshot.activeWeekId];
+          if (previousWeek && nextWeek && JSON.stringify(previousWeek) === JSON.stringify(nextWeek)) {
+            savedAt = Number(previous.savedAt) || savedAt;
+          }
+        } catch (_) { /* Bei beschädigtem Cache wird ein frischer Zeitstempel verwendet. */ }
+        snapshot.savedAt = savedAt;
         fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(snapshot));
       } catch (e) {
         // Speicherfehler ignorieren
@@ -11308,6 +11375,97 @@
     });
   }
 
+  const BOOT_CACHE_KEY = 'my_focus_manager_boot_cache_v1';
+  const BOOT_CACHE_KEYS = [
+    'my_focus_manager_final_state_v5',
+    'my_focus_manager_templates_v1',
+    'my_focus_manager_quotes_v1',
+    'my_focus_manager_custom_swatches_v1',
+    'my_focus_manager_clean_reset_v1',
+    'my_focus_manager_reset_sanitized_v2',
+    'my_focus_manager_theme_v1',
+    'my_focus_manager_language_v1',
+    'my_focus_manager_language_default_de_v2'
+  ];
+  const STATE_KEY = 'my_focus_manager_final_state_v5';
+
+  function compactStateForBoot(rawValue) {
+    try {
+      const state = JSON.parse(rawValue);
+      if (!state || typeof state !== 'object') return rawValue;
+      const today = new Date();
+      const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+      const thursday = new Date(monday); thursday.setDate(monday.getDate() + 3);
+      const isoYear = thursday.getFullYear();
+      const jan4 = new Date(isoYear, 0, 4);
+      const jan4Monday = new Date(jan4); jan4Monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+      const weekNo = Math.round((monday - jan4Monday) / 604800000) + 1;
+      const currentWeekId = `${isoYear}-kw${String(weekNo).padStart(2, '0')}`;
+      const sourceWeeks = state.weeksStore && typeof state.weeksStore === 'object' ? state.weeksStore : {};
+      const currentWeek = sourceWeeks[currentWeekId] || sourceWeeks[state.activeWeekId] || null;
+      return JSON.stringify({
+        ...state,
+        guides: [],
+        generalNotes: [],
+        weeksStore: currentWeek ? { [currentWeek.weekId || currentWeekId]: currentWeek } : {},
+        savedAt: Number(state.savedAt) || Date.now()
+      });
+    } catch (_) { return rawValue; }
+  }
+
+  function writeBootCache(values) {
+    try {
+      const compact = {};
+      BOOT_CACHE_KEYS.forEach(key => {
+        if (values.has(key)) {
+          compact[key] = key === STATE_KEY ? compactStateForBoot(values.get(key)) : values.get(key);
+        }
+      });
+      window.localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify({ version: 1, values: compact }));
+    } catch (error) {
+      // Cache ist nur eine Startbeschleunigung. IndexedDB bleibt immer die Quelle der Wahrheit.
+      console.info('Focus Manager: Der kleine Start-Cache konnte nicht aktualisiert werden.', error);
+    }
+  }
+
+  function readBootCache() {
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(BOOT_CACHE_KEY) || 'null');
+      if (parsed && parsed.version === 1 && parsed.values && parsed.values[STATE_KEY]) return parsed.values;
+    } catch (_) { /* Ohne Cache wird der normale IndexedDB-Start verwendet. */ }
+    return null;
+  }
+
+  function createBootStorageFacade(initialValues) {
+    const values = new Map(Object.entries(initialValues || {}).map(([key, value]) => [String(key), String(value)]));
+    const dirtyKeys = new Set();
+    const facade = {
+      getItem(key) { key = String(key); return values.has(key) ? values.get(key) : null; },
+      setItem(key, value) { key = String(key); value = String(value); values.set(key, value); dirtyKeys.add(key); writeBootCache(values); },
+      removeItem(key) { key = String(key); values.delete(key); dirtyKeys.add(key); writeBootCache(values); },
+      key(index) { return Array.from(values.keys())[Number(index)] ?? null; },
+      get length() { return values.size; },
+      async flush() {},
+      async replaceKeys(keys, entries) {
+        keys.map(String).forEach(key => { values.delete(key); dirtyKeys.add(key); });
+        entries.forEach(entry => { const key=String(entry.key); values.set(key,String(entry.value)); dirtyKeys.add(key); });
+        writeBootCache(values);
+      },
+      async clearLegacyLocalData() {
+        try {
+          window.localStorage.removeItem(BOOT_CACHE_KEY);
+          const keys=[];
+          for(let i=0;i<window.localStorage.length;i++){const key=window.localStorage.key(i);if(key&&key.startsWith(APP_PREFIX)&&key!==BOOT_CACHE_KEY)keys.push(key);}
+          keys.forEach(key=>window.localStorage.removeItem(key));
+        } catch(error) { console.warn('Focus Manager: Legacy-localStorage konnte nicht vollständig bereinigt werden.',error); }
+      },
+      __bootValues: values,
+      __dirtyKeys: dirtyKeys
+    };
+    return facade;
+  }
+
   function createStorageFacade(db, initialEntries) {
     const cache = new Map(initialEntries.map(entry => [String(entry.key), String(entry.value)]));
     let writeChain = Promise.resolve();
@@ -11323,40 +11481,27 @@
         console.error('Focus Manager: IndexedDB-Speicherung fehlgeschlagen', error);
         throw error;
       });
-      // Fehler werden für flush() aufgehoben; die Kette bleibt für spätere Writes nutzbar.
       writeChain = writeChain.catch(() => {});
     }
 
     const facade = {
-      getItem(key) {
-        key = String(key);
-        return cache.has(key) ? cache.get(key) : null;
-      },
+      getItem(key) { key = String(key); return cache.has(key) ? cache.get(key) : null; },
       setItem(key, value) {
-        key = String(key);
-        value = String(value);
-        cache.set(key, value);
+        key = String(key); value = String(value); cache.set(key, value);
+        writeBootCache(cache);
         enqueueWrite(store => store.put({ key, value }));
       },
       removeItem(key) {
-        key = String(key);
-        cache.delete(key);
+        key = String(key); cache.delete(key); writeBootCache(cache);
         enqueueWrite(store => store.delete(key));
       },
-      key(index) {
-        return Array.from(cache.keys())[Number(index)] ?? null;
-      },
-      get length() {
-        return cache.size;
-      },
+      key(index) { return Array.from(cache.keys())[Number(index)] ?? null; },
+      get length() { return cache.size; },
       async flush() {
         await writeChain;
-        if (lastWriteError) {
-          const error = lastWriteError;
-          lastWriteError = null;
-          throw error;
-        }
+        if (lastWriteError) { const error = lastWriteError; lastWriteError = null; throw error; }
       },
+      primeBootCache() { writeBootCache(cache); },
       async replaceKeys(keys, entries) {
         await facade.flush();
         const normalizedKeys=keys.map(String);
@@ -11368,109 +11513,155 @@
         await transactionDone(tx);
         normalizedKeys.forEach(key=>cache.delete(key));
         normalizedEntries.forEach(entry=>cache.set(entry.key,entry.value));
+        writeBootCache(cache);
       },
       async clearLegacyLocalData() {
-        const keys = [];
+        const keys=[];
+        try { window.localStorage.removeItem(BOOT_CACHE_KEY); } catch (_) {}
         try {
-          for (let i = 0; i < window.localStorage.length; i++) {
-            const key = window.localStorage.key(i);
-            if (key && key.startsWith(APP_PREFIX)) keys.push(key);
-          }
-          keys.forEach(key => window.localStorage.removeItem(key));
-        } catch (error) {
-          // Ein fehlender Zugriff auf localStorage darf das Löschen der IndexedDB nicht verhindern.
-          console.warn('Focus Manager: Legacy-localStorage konnte nicht vollständig bereinigt werden.', error);
-        }
+          for(let i=0;i<window.localStorage.length;i++){const key=window.localStorage.key(i);if(key&&key.startsWith(APP_PREFIX)&&key!==BOOT_CACHE_KEY)keys.push(key);}
+          keys.forEach(key=>window.localStorage.removeItem(key));
+        } catch(error) { console.warn('Focus Manager: Legacy-localStorage konnte nicht vollständig bereinigt werden.',error); }
       }
     };
-
     return new Proxy(facade, {
-      ownKeys() {
-        return Array.from(cache.keys());
-      },
+      ownKeys() { return Array.from(cache.keys()); },
       getOwnPropertyDescriptor(target, property) {
-        if (typeof property === 'string' && cache.has(property)) {
-          return { configurable: true, enumerable: true, writable: false, value: cache.get(property) };
-        }
+        if (typeof property === 'string' && cache.has(property)) return { configurable:true, enumerable:true, writable:false, value:cache.get(property) };
         return Reflect.getOwnPropertyDescriptor(target, property);
       }
     });
   }
 
-  async function boot() {
+  async function loadIndexedDbEntries() {
     const db = await openDatabase();
-    const storeRead = db.transaction(STORE_NAME, 'readonly');
+    const txRead = db.transaction(STORE_NAME, 'readonly');
     const storedEntries = await new Promise((resolve, reject) => {
-      const request = storeRead.objectStore(STORE_NAME).getAll();
+      const request = txRead.objectStore(STORE_NAME).getAll();
       request.onsuccess = () => resolve(request.result || []);
       request.onerror = () => reject(request.error || new Error('IndexedDB-Daten konnten nicht gelesen werden.'));
     });
-
     const byKey = new Map(storedEntries.map(entry => [String(entry.key), String(entry.value)]));
     const legacyKeys = [];
     try {
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const key = window.localStorage.key(i);
-        if (key && key.startsWith(APP_PREFIX)) legacyKeys.push(key);
+      for (let i=0;i<window.localStorage.length;i++) {
+        const key=window.localStorage.key(i);
+        if(key&&key.startsWith(APP_PREFIX)&&key!==BOOT_CACHE_KEY) legacyKeys.push(key);
       }
-    } catch (error) {
-      if (!storedEntries.length) {
-        throw new Error('Der bisherige lokale Speicher ist nicht lesbar und IndexedDB enthält noch keine Focus-Manager-Daten. Bitte Browser-Speicherzugriff erlauben und erneut laden.');
+    } catch(error) {
+      if(!storedEntries.length) throw new Error('Der bisherige lokale Speicher ist nicht lesbar und IndexedDB enthält noch keine Focus-Manager-Daten. Bitte Browser-Speicherzugriff erlauben und erneut laden.');
+    }
+    const migrationEntries=legacyKeys.filter(key=>!byKey.has(key)).map(key=>({key,value:window.localStorage.getItem(key)})).filter(entry=>entry.value!==null);
+    if(migrationEntries.length){
+      const tx=db.transaction(STORE_NAME,'readwrite'); const store=tx.objectStore(STORE_NAME);
+      migrationEntries.forEach(entry=>store.put(entry)); await transactionDone(tx);
+      migrationEntries.forEach(entry=>byKey.set(entry.key,entry.value));
+    }
+    if(legacyKeys.length){try{legacyKeys.forEach(key=>window.localStorage.removeItem(key));}catch(error){console.warn('Focus Manager: Alte lokale Schlüssel konnten nicht vollständig entfernt werden.',error);}}
+    return {db, byKey};
+  }
+
+  function mergeBootValuesIntoDatabase(byKey, bootFacade) {
+    if (!bootFacade) return new Set();
+    const changed = new Set(bootFacade.__dirtyKeys);
+    const dirty = bootFacade.__dirtyKeys;
+    const bootValues = bootFacade.__bootValues;
+    dirty.forEach(key => {
+      if (key === STATE_KEY) return;
+      if (bootValues.has(key)) byKey.set(key, bootValues.get(key));
+      else byKey.delete(key);
+    });
+
+    const bootRaw = bootValues.get(STATE_KEY);
+    if (bootRaw) {
+      let bootState = null, dbState = null;
+      try { bootState = JSON.parse(bootRaw); } catch (_) {}
+      try { const raw=byKey.get(STATE_KEY); dbState=raw?JSON.parse(raw):null; } catch (_) {}
+      if (bootState && typeof bootState === 'object') {
+        const bootSavedAt = Number(bootState.savedAt) || 0;
+        const dbSavedAt = Number(dbState && dbState.savedAt) || 0;
+        if (!dbState || (bootSavedAt && bootSavedAt >= dbSavedAt)) {
+          const merged = dbState && typeof dbState === 'object' ? dbState : {};
+          merged.weeksStore = merged.weeksStore && typeof merged.weeksStore === 'object' ? merged.weeksStore : {};
+          const weekEntries = bootState.weeksStore && typeof bootState.weeksStore === 'object' ? bootState.weeksStore : {};
+          Object.entries(weekEntries).forEach(([weekId, week]) => { merged.weeksStore[weekId] = week; });
+          ['activeWeekId','selectedDayId','currentYear','currentMonthIndex','calendarViewYear','calendarSortOrder','calendarDisplayMode','activeNoteTab'].forEach(key => {
+            if (bootState[key] !== undefined) merged[key] = bootState[key];
+          });
+          merged.savedAt = bootSavedAt || Date.now();
+          byKey.set(STATE_KEY, JSON.stringify(merged));
+          changed.add(STATE_KEY);
+        }
       }
     }
+    return changed;
+  }
 
-    // Bestehende Daten nur dann übernehmen, wenn sie in IndexedDB noch nicht vorhanden sind.
-    const migrationEntries = legacyKeys
-      .filter(key => !byKey.has(key))
-      .map(key => ({ key, value: window.localStorage.getItem(key) }))
-      .filter(entry => entry.value !== null);
-
-    if (migrationEntries.length) {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      migrationEntries.forEach(entry => store.put(entry));
-      await transactionDone(tx);
-      migrationEntries.forEach(entry => byKey.set(entry.key, entry.value));
-    }
-
-    // Erst nach erfolgreicher Übernahme die migrierten App-Schlüssel im localStorage entfernen.
-    if (legacyKeys.length) {
-      try { legacyKeys.forEach(key => window.localStorage.removeItem(key)); }
-      catch (error) { console.warn('Focus Manager: Alte lokale Schlüssel konnten nicht vollständig entfernt werden.', error); }
-    }
-
-    window.fmStorage = createStorageFacade(db, Array.from(byKey, ([key, value]) => ({ key, value })));
-    try { if (navigator.storage?.persist) await navigator.storage.persist(); } catch (error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.', error); }
-
+  function injectAndInitializeApp() {
     const source = document.getElementById('fm-app-source');
     if (!source) throw new Error('Focus-Manager-Hauptskript fehlt.');
     const appScript = document.createElement('script');
     appScript.textContent = source.textContent;
     source.replaceWith(appScript);
-    // Do not wait for window.onload: IndexedDB may finish opening after the
-    // page load event. Start only after the main script has been evaluated.
-    if (typeof window.initializeFocusManager !== 'function') {
-      throw new Error('Die Focus-Manager-Initialisierung wurde nicht geladen.');
-    }
+    if (typeof window.initializeFocusManager !== 'function') throw new Error('Die Focus-Manager-Initialisierung wurde nicht geladen.');
     window.initializeFocusManager();
   }
 
-  function startAfterDocumentParsed() {
-    boot().catch(error => {
-      console.error('Focus Manager konnte nicht gestartet werden:', error);
-      const message = document.createElement('div');
-      message.style.cssText = 'margin:24px;padding:18px;border:1px solid #fca5a5;border-radius:8px;background:#fff1f2;color:#991b1b;font:14px/1.5 system-ui,sans-serif';
-      message.textContent = 'Der Focus Manager konnte seinen IndexedDB-Speicher nicht initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browserspeichereinstellungen. Details: ' + (error.message || error);
-      (document.body || document.documentElement).appendChild(message);
-    });
+  async function finishIndexedDbHydration(bootFacade) {
+    const {db, byKey} = await loadIndexedDbEntries();
+    const changedKeys = bootFacade ? Array.from(mergeBootValuesIntoDatabase(byKey, bootFacade)) : [];
+    const allEntries = Array.from(byKey, ([key,value]) => ({key,value}));
+    if (changedKeys.length) {
+      const tx=db.transaction(STORE_NAME,'readwrite');
+      const store=tx.objectStore(STORE_NAME);
+      changedKeys.forEach(key => {
+        if (byKey.has(key)) store.put({key, value:byKey.get(key)});
+        else store.delete(key);
+      });
+      await transactionDone(tx);
+    }
+    window.fmStorage = createStorageFacade(db, allEntries);
+    window.__fmFastBootActive = false;
+    if (window.fmStorage && typeof window.fmStorage.primeBootCache === 'function') window.fmStorage.primeBootCache();
+    try { if(navigator.storage?.persist) await navigator.storage.persist(); } catch(error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.',error); }
+    if (bootFacade && typeof window.hydrateFocusManagerFromIndexedDB === 'function') {
+      window.hydrateFocusManagerFromIndexedDB();
+    }
   }
-  // Der Bootstrap steht vor Teilen des HTML-Inhalts. Das App-Skript darf erst
-  // ausgeführt werden, wenn Kalender, Wochenansicht und alle Ziel-Elemente existieren.
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', startAfterDocumentParsed, { once: true });
-  } else {
-    startAfterDocumentParsed();
+
+  async function boot() {
+    const bootValues = readBootCache();
+    if (bootValues) {
+      const bootFacade = createBootStorageFacade(bootValues);
+      window.fmStorage = bootFacade;
+      window.__fmFastBootActive = true;
+      injectAndInitializeApp();
+      // Der erste sichtbare Zustand kommt synchron aus dem lokalen Wochen-Cache.
+      // IndexedDB wird parallel vollständig geladen und danach ohne Seiten-Neustart ergänzt.
+      finishIndexedDbHydration(bootFacade).catch(showBootError);
+      return;
+    }
+
+    // Einmaliger Warmstart für Bestandsinstallationen ohne Start-Cache.
+    const {db, byKey} = await loadIndexedDbEntries();
+    window.fmStorage = createStorageFacade(db, Array.from(byKey, ([key,value])=>({key,value})));
+    window.__fmFastBootActive = false;
+    try { if(navigator.storage?.persist) await navigator.storage.persist(); } catch(error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.',error); }
+    injectAndInitializeApp();
+    if (window.fmStorage && typeof window.fmStorage.primeBootCache === 'function') window.fmStorage.primeBootCache();
   }
+
+  function showBootError(error) {
+    console.error('Focus Manager konnte nicht gestartet bzw. vervollständigt werden:', error);
+    const message=document.createElement('div');
+    message.style.cssText='margin:24px;padding:18px;border:1px solid #fca5a5;border-radius:8px;background:#fff1f2;color:#991b1b;font:14px/1.5 system-ui,sans-serif';
+    message.textContent='Der Focus Manager konnte seinen IndexedDB-Speicher nicht vollständig initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browserspeichereinstellungen. Details: '+(error.message||error);
+    (document.body||document.documentElement).appendChild(message);
+  }
+
+  function startAfterDocumentParsed() { boot().catch(showBootError); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',startAfterDocumentParsed,{once:true});
+  else startAfterDocumentParsed();
 })();
 
 </script>
