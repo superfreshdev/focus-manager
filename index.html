@@ -1915,6 +1915,17 @@
       align-items: center !important;
       min-height: 46px !important;
     }
+    /* Sofort sichtbare, neutrale Navigations-Chips während IndexedDB startet.
+       renderWeekStrip() ersetzt sie nach dem Laden durch die echten interaktiven Tage. */
+    .fm-week-placeholder {
+      display:inline-flex; align-items:center; justify-content:center;
+      min-width:42px; height:46px; padding:0 12px; box-sizing:border-box;
+      border:1px solid rgba(148,163,184,.24); border-radius:8px;
+      background:rgba(255,255,255,.07); color:rgba(226,232,240,.78);
+      font:600 12px/1 system-ui,sans-serif; letter-spacing:.01em;
+    }
+    .fm-calendar-placeholder { min-width:76px; }
+
     #week-flex-bar > button {
       height: 46px !important;
       min-height: 46px !important;
@@ -2552,7 +2563,9 @@
 
       <!-- Wochenleiste: 7 Wochentage (Mo–So) + Kalender-Kachel -->
       <nav aria-label="Wochentage und Kalender" class="mt-2.5">
-        <div id="week-flex-bar" class="flex flex-wrap items-stretch gap-2"></div>
+        <div id="week-flex-bar" class="flex flex-wrap items-stretch gap-2" aria-live="polite">
+          <span class="fm-week-placeholder">Mo</span><span class="fm-week-placeholder">Di</span><span class="fm-week-placeholder">Mi</span><span class="fm-week-placeholder">Do</span><span class="fm-week-placeholder">Fr</span><span class="fm-week-placeholder">Sa</span><span class="fm-week-placeholder">So</span><span class="fm-week-placeholder fm-calendar-placeholder">Kalender</span>
+        </div>
       </nav>
     </div>
   </div>
@@ -10406,7 +10419,7 @@
         const nearLimit=!!quota && payloadBytes>available*0.85;
         const formatBytes=n=>n<1024*1024?`${(n/1024).toFixed(1)} KB`:`${(n/1024/1024).toFixed(2)} MB`;
         const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');
-        const guideOption=config.includesGuides&&guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" ${nearLimit?'':'checked'} class="mt-0.5 accent-indigo-600"><span><strong>Anleitungen und Bilder übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Anleitung(en), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Deaktiviere die Option, wenn du den Cloud-Stand ohne Anleitungen einrichten möchtest.</span></span></label>`:'';
+        const guideOption=config.includesGuides&&guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" ${nearLimit?'':'checked'} class="mt-0.5 accent-indigo-600"><span><strong>Meine Anleitungen und Bilder mit übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Anleitung(en), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Deaktiviere die Option, wenn du den Cloud-Stand ohne Anleitungen einrichten möchtest.</span></span></label>`:'';
         const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
         const target=preview||document.getElementById('cloud-sync-import-confirm');
         if(preview){preview.innerHTML=`<p class="text-xs font-bold">Erkannte Dateien</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul>${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');}
@@ -10465,10 +10478,23 @@
         if(cloudStatus) cloudStatus.textContent=(appLanguage==='en'?'Restore failed: ':'Wiederherstellung fehlgeschlagen: ')+(error.message||error);
       }
     }
+    function setCloudSyncMode(mode){
+      const upload=mode!=='overwrite';
+      const uploadPanel=document.getElementById('cloud-sync-upload-panel');
+      const overwritePanel=document.getElementById('cloud-sync-overwrite-panel');
+      const uploadTab=document.getElementById('cloud-sync-mode-upload');
+      const overwriteTab=document.getElementById('cloud-sync-mode-overwrite');
+      if(uploadPanel)uploadPanel.classList.toggle('hidden',!upload);
+      if(overwritePanel)overwritePanel.classList.toggle('hidden',upload);
+      if(uploadTab){uploadTab.className='rounded-md px-3 py-2.5 text-sm font-bold '+(upload?'bg-white text-slate-900 shadow-sm':'text-slate-500');uploadTab.setAttribute('aria-pressed',String(upload));}
+      if(overwriteTab){overwriteTab.className='rounded-md px-3 py-2.5 text-sm font-bold '+(!upload?'bg-white text-slate-900 shadow-sm':'text-slate-500');overwriteTab.setAttribute('aria-pressed',String(!upload));}
+    }
+
     async function confirmCloudSyncImport(){
       const status=document.getElementById('cloud-sync-import-status');
       const button=document.querySelector('#cloud-sync-import-confirm button[onclick="confirmCloudSyncImport()"]');
-      const includeGuides=!!document.getElementById('cloud-sync-restore-guides')?.checked;
+      const restoreGuideChoice=document.getElementById('cloud-sync-restore-guides');
+      const includeGuides=!!document.getElementById('cloud-sync-overwrite-guides')?.checked && (restoreGuideChoice?restoreGuideChoice.checked:true);
       if(!pendingImportData){
         if(status) status.textContent=googleDriveText('Keine geprüfte Sicherung vorhanden. Bitte wähle die Sicherung erneut aus.','No validated backup is available. Please select it again.');
         return;
@@ -11422,46 +11448,50 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
-        <section class="flex min-w-0 flex-col rounded-lg border border-slate-300 bg-slate-50/70 p-2 sm:p-2.5 shadow-sm">
-          <h3 class="text-sm font-bold leading-snug text-slate-800">Dateien in die Cloud</h3>
-          <div class="my-2 flex min-h-[44px] items-center justify-center gap-2 text-slate-500" aria-label="Dateien werden in die Cloud hochgeladen">
-            <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-              <rect x="7" y="12" width="29" height="34" rx="3" fill="#fff"/><rect x="12" y="8" width="29" height="34" rx="3" fill="#fff"/><rect x="17" y="4" width="29" height="34" rx="3" fill="#fff"/>
-              <path d="M23 14h16M23 19h13M23 24h15" stroke="#94a3b8" stroke-width="1.4"/>
-            </svg>
-            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-            <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
-          </div>
-          <label class="mb-2 flex items-center gap-2 text-xs font-medium text-slate-700">
-            <input id="cloud-sync-include-guides" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 accent-indigo-600">
-            <span>Mit Anleitungen anfügen</span>
-          </label>
-          <button id="cloud-sync-upload-button" type="button" onclick="cloudSyncUpload()" class="mt-auto inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Hochladen</button>
-          <p id="cloud-sync-upload-status" class="mt-2 min-h-[30px] text-[11px] text-slate-500" aria-live="polite"></p>
-        </section>
-        <section class="flex min-w-0 flex-col rounded-lg border border-slate-300 bg-slate-50/70 p-2 sm:p-2.5 shadow-sm">
-          <h3 class="text-sm font-bold leading-snug text-slate-800">Cloud Stand in Focus Manager einrichten</h3>
-          <div class="my-2 flex min-h-[44px] items-center justify-center gap-2 text-slate-500" aria-label="Cloud-Daten werden in Focus Manager übernommen">
-            <svg viewBox="0 0 52 52" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
-            <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
-            <div class="flex items-center whitespace-nowrap text-slate-900" aria-label="My Focus Manager"><span class="text-sm sm:text-base font-bold tracking-tight">My Focus Manager</span></div>
-          </div>
-          <p class="mb-3 text-xs leading-relaxed text-slate-600">Der ausgewählte Cloud-Stand wird vollständig in Focus Manager eingespielt. Dabei kann dein bisheriger lokaler Datenstand ersetzt werden.</p>
-          <button id="cloud-sync-setup-button" type="button" onclick="cloudSyncLoadBackups()" class="mt-auto inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Einrichten</button>
-          <p id="cloud-sync-import-status" class="mt-2 min-h-[30px] text-[11px] text-slate-500" aria-live="polite"></p>
-          <div id="cloud-sync-backup-list" class="hidden mt-2 max-h-48 space-y-2 overflow-y-auto"></div>
-          <div id="cloud-sync-import-confirm" class="hidden mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-            <p class="text-xs font-semibold text-amber-900">Möchtest du diesen Cloud-Stand wirklich einrichten?</p>
-            <p class="mt-1 text-[11px] leading-relaxed text-amber-800">Deine aktuell in Focus Manager gespeicherten Daten werden erst nach erfolgreicher IndexedDB-Transaktion ersetzt.</p>
-            <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div>
-            <div class="mt-2 flex justify-end gap-2">
-              <button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button>
-              <button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-slate-900 px-3 py-2 text-[11px] font-bold text-white">Ja, einrichten</button>
-            </div>
-          </div>
-        </section>
+      <div class="mb-3 rounded-lg bg-slate-100 p-1 grid grid-cols-2 gap-1" role="group" aria-label="Synchronisierungsrichtung">
+        <button id="cloud-sync-mode-upload" type="button" onclick="setCloudSyncMode('upload')" aria-pressed="true" class="rounded-md bg-white px-3 py-2.5 text-sm font-bold text-slate-900 shadow-sm">Hochladen</button>
+        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="rounded-md px-3 py-2.5 text-sm font-bold text-slate-500">Überschreiben</button>
       </div>
+      <section id="cloud-sync-upload-panel" class="rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:p-4">
+        <div class="flex items-center justify-center gap-3 text-slate-500" aria-label="Dateien werden in die Cloud hochgeladen">
+          <svg viewBox="0 0 52 52" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="12" width="29" height="34" rx="3" fill="#fff"/><rect x="12" y="8" width="29" height="34" rx="3" fill="#fff"/><rect x="17" y="4" width="29" height="34" rx="3" fill="#fff"/><path d="M23 14h16M23 19h13M23 24h15" stroke="#94a3b8" stroke-width="1.4"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+          <svg viewBox="0 0 52 52" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
+        </div>
+        <h3 class="mt-2 text-center text-sm font-bold text-slate-800">Meine Daten in die Cloud hochladen</h3>
+        <p class="mt-1 text-center text-xs text-slate-500">Erstellt eine neue Cloud-Sicherung mit deinem aktuellen Focus-Manager-Datenstand.</p>
+        <label class="mx-auto mt-3 flex max-w-md items-center justify-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2.5 text-xs font-medium text-slate-700">
+          <input id="cloud-sync-include-guides" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 accent-indigo-600">
+          <span>Meine Anleitungen und Bilder mit hochladen</span>
+        </label>
+        <p class="mt-1 text-center text-[11px] text-slate-400">Die Sicherungsgröße wird vor dem Erstellen ermittelt.</p>
+        <button id="cloud-sync-upload-button" type="button" onclick="cloudSyncUpload()" class="mt-3 inline-flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-700">Cloud-Sicherung erstellen</button>
+        <p id="cloud-sync-upload-status" class="mt-2 min-h-[30px] text-center text-[11px] text-slate-500" aria-live="polite"></p>
+      </section>
+      <section id="cloud-sync-overwrite-panel" class="hidden rounded-lg border border-amber-200 bg-amber-50/60 p-3 sm:p-4">
+        <div class="flex items-center justify-center gap-3 text-slate-500" aria-label="Cloud-Daten werden in Focus Manager übernommen">
+          <svg viewBox="0 0 52 52" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 39h25a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0 0 21Z"/></svg>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>
+          <span class="text-sm font-bold tracking-tight text-slate-800">Focus Manager</span>
+        </div>
+        <h3 class="mt-2 text-center text-sm font-bold text-slate-800">Cloud-Daten auf diesem Gerät übernehmen</h3>
+        <p class="mt-1 text-center text-xs text-slate-600">Der ausgewählte Cloud-Stand ersetzt deine bisherigen lokalen Daten auf diesem Gerät.</p>
+        <div class="mx-auto mt-3 max-w-md rounded-md border border-slate-200 bg-white px-3 py-2.5">
+          <label class="flex items-center justify-center gap-2 text-xs font-medium text-slate-700"><input id="cloud-sync-overwrite-guides" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 accent-indigo-600"><span>Meine Anleitungen und Bilder mit übernehmen</span></label>
+        </div>
+        <button id="cloud-sync-setup-button" type="button" onclick="cloudSyncLoadBackups()" class="mt-3 inline-flex w-full items-center justify-center rounded-md bg-amber-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-800">Cloud-Sicherung auswählen</button>
+        <p id="cloud-sync-import-status" class="mt-2 min-h-[30px] text-center text-[11px] text-slate-500" aria-live="polite"></p>
+        <div id="cloud-sync-backup-list" class="hidden mt-2 max-h-48 space-y-2 overflow-y-auto"></div>
+        <div id="cloud-sync-import-confirm" class="hidden mt-3 rounded-md border border-amber-300 bg-white p-3">
+          <p class="text-xs font-semibold text-amber-900">Möchtest du diesen Cloud-Stand wirklich überschreiben?</p>
+          <p class="mt-1 text-[11px] leading-relaxed text-amber-800">Deine bisherigen lokalen Daten werden erst nach erfolgreicher Prüfung und IndexedDB-Transaktion ersetzt.</p>
+          <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div>
+          <div class="mt-2 flex justify-end gap-2">
+            <button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button>
+            <button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-rose-700 px-3 py-2 text-[11px] font-bold text-white">Ja, überschreiben</button>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 
