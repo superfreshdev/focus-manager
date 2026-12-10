@@ -2652,6 +2652,40 @@
   #guides-page .guide-card:focus-visible{outline:2px solid color-mix(in srgb,var(--action-solid,#4f46e5) 55%,transparent);outline-offset:2px;}
 </style>
 
+
+<style id="focus-manager-final-adjustments-2026-12-10">
+  /* Anleitungen: dezenter Spinner im Header, ohne sichtbaren Ladetext. */
+  #guides-page .guide-detail-loading-spinner{
+    display:inline-block;flex:0 0 15px;width:15px;height:15px;border:2px solid var(--border-color,#d7dce5);
+    border-top-color:var(--action-solid,#4f46e5);border-radius:50%;animation:fm-guide-spin .72s linear infinite;
+    margin-right:2px;align-self:center;
+  }
+  @keyframes fm-guide-spin{to{transform:rotate(360deg)}}
+
+  /* Exportzeile: Status links, Export-Button dauerhaft am rechten Rand. */
+  #cloud-sync-modal .cloud-sync-create-row{
+    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;
+    justify-content:stretch!important;gap:9px!important;width:100%!important;min-width:0!important;
+  }
+  #cloud-sync-modal .cloud-sync-create-row #cloud-sync-ready-details,
+  #cloud-sync-modal .cloud-sync-create-row #cloud-sync-export-progress{
+    grid-column:1!important;grid-row:1!important;justify-self:start!important;min-width:0!important;margin:0!important;
+  }
+  #cloud-sync-modal .cloud-sync-create-row #cloud-sync-create-button{
+    grid-column:2!important;grid-row:1!important;justify-self:end!important;align-self:center!important;
+    width:auto!important;min-width:124px!important;max-width:none!important;margin:0!important;flex:none!important;
+  }
+  @media(max-width:390px){
+    #cloud-sync-modal .cloud-sync-create-row{grid-template-columns:minmax(0,1fr) auto!important;flex-wrap:nowrap!important}
+    #cloud-sync-modal .cloud-sync-create-row #cloud-sync-export-progress{font-size:9px!important;white-space:normal!important}
+    #cloud-sync-modal .cloud-sync-create-row #cloud-sync-create-button{min-width:116px!important}
+  }
+
+  /* Upload-Skizze: Cloud-Symbol und Pfeil optisch etwas tiefer, Beschriftungen bleiben stehen. */
+  #cloud-sync-modal .cloud-sync-flow-icon.cloud-icon{transform:translateY(7px)!important}
+  #cloud-sync-modal .cloud-sync-flow-arrow{transform:translateY(5px)!important}
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -8997,7 +9031,7 @@
       if(activeGuideId && guideById(activeGuideId)){
         const g=guideById(activeGuideId);
         deferredGuideContent=deferDetailContent?{id:String(g.id),html:g.content||''}:null;
-        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${deferDetailContent?'':renderGuideContent(g.content||'')}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
+        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top">${deferDetailContent?'<span class="guide-detail-loading-spinner" role="status" aria-label="Anleitung wird geladen"></span>':''}<button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${deferDetailContent?'':renderGuideContent(g.content||'')}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
       } else if(!filtered.length){
         mineContent=`<div class="guide-empty"><div class="guide-empty-icon">✧</div><strong>${uiText('Noch keine Anleitungen')}</strong><p>${uiText('Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.')}</p></div>`;
       } else {
@@ -9011,7 +9045,15 @@
         requestAnimationFrame(()=>setTimeout(()=>{
           if(String(activeGuideId)!==pending.id)return;
           const target=mine.querySelector(`[data-guide-content-id="${CSS.escape(pending.id)}"]`);
-          if(target)target.innerHTML=renderGuideContent(pending.html);
+          if(target){
+            target.innerHTML=renderGuideContent(pending.html);
+            // Nach dem Einfügen zwei Paint-Zyklen abwarten: Der Inhalt ist dann
+            // sichtbar, bevor der dezente Header-Spinner verschwindet.
+            requestAnimationFrame(()=>requestAnimationFrame(()=>{
+              const spinner=mine.querySelector('.guide-detail-loading-spinner');
+              if(spinner)spinner.remove();
+            }));
+          }
         },0));
       }
     }
@@ -11929,9 +11971,42 @@
     }
   }
 
+  async function readAuthoritativeHeaderNoteCount() {
+    const db = await openDatabase();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const request = tx.objectStore(STORE_NAME).get(STATE_KEY);
+      request.onsuccess = () => {
+        try {
+          const raw = request.result && request.result.value;
+          if (!raw) { db.close(); resolve(0); return; }
+          const state = JSON.parse(raw);
+          const general = Array.isArray(state.generalNotes) ? state.generalNotes.length : 0;
+          const weeks = state.weeksStore && typeof state.weeksStore === 'object' ? state.weeksStore : {};
+          const dated = Object.values(weeks).reduce((sum, week) => sum + Object.values((week && week.days) || {}).reduce((daySum, day) => daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0);
+          db.close();
+          resolve(general + dated);
+        } catch (error) { db.close(); reject(error); }
+      };
+      request.onerror = () => { db.close(); reject(request.error || new Error('Der Notizstand konnte nicht aus IndexedDB gelesen werden.')); };
+    });
+  }
+
   async function boot() {
     const bootValues = readBootCache();
     if (bootValues) {
+      // Der kleine Start-Cache kann nach einem älteren Stand noch eine frühere
+      // Notizsumme enthalten. Vor dem ersten sichtbaren Rendern gleichen wir
+      // ausschließlich diese Zahl mit dem maßgeblichen IndexedDB-Datensatz ab.
+      try {
+        const authoritativeCount = await readAuthoritativeHeaderNoteCount();
+        const cachedState = JSON.parse(bootValues[STATE_KEY]);
+        cachedState.headerNoteCount = authoritativeCount;
+        bootValues[STATE_KEY] = JSON.stringify(cachedState);
+      } catch (error) {
+        // Bei einem nicht lesbaren IndexedDB-Stand bleibt der bisherige Startpfad erhalten.
+        console.warn('Focus Manager: Der initiale Notiz-Zähler konnte nicht vorab abgeglichen werden.', error);
+      }
       const bootFacade = createBootStorageFacade(bootValues);
       window.fmStorage = bootFacade;
       window.__fmFastBootActive = true;
