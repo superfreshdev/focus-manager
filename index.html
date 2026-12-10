@@ -9985,15 +9985,16 @@
 
     function renderCalendarStatistics(year, monthIndex) {
       if (calendarStatsPeriod === 'year') {
+        // Match the calendar's quarter-first layout: Q4 at the top, then Q3…Q1.
         const quarters = [
-          {label: appLanguage==='en'?'Q1 · Jan – Mar':'Q1 · Jan – Mär', months:[0,1,2]},
-          {label: appLanguage==='en'?'Q2 · Apr – Jun':'Q2 · Apr – Jun', months:[3,4,5]},
-          {label: appLanguage==='en'?'Q3 · Jul – Sep':'Q3 · Jul – Sep', months:[6,7,8]},
-          {label: appLanguage==='en'?'Q4 · Oct – Dec':'Q4 · Okt – Dez', months:[9,10,11]}
+          {label: appLanguage==='en'?'Quarter 4/4':'Quartal 4/4', range: appLanguage==='en'?'Oct – Dec':'Okt – Dez', months:[9,10,11]},
+          {label: appLanguage==='en'?'Quarter 3/4':'Quartal 3/4', range:'Jul – Sep', months:[6,7,8]},
+          {label: appLanguage==='en'?'Quarter 2/4':'Quartal 2/4', range: appLanguage==='en'?'Apr – Jun':'Apr – Jun', months:[3,4,5]},
+          {label: appLanguage==='en'?'Quarter 1/4':'Quartal 1/4', range: appLanguage==='en'?'Jan – Mar':'Jan – Mär', months:[0,1,2]}
         ];
-        return `<div class="space-y-2.5">${quarters.map(q => `<section class="rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
-          <div class="text-[11px] font-bold text-slate-600 mb-2">${q.label} · ${year}</div>
-          <div class="grid grid-cols-3 gap-1.5">${q.months.map(m => renderCalendarStatisticsMonth(year,m,true)).join('')}</div>
+        return `<div class="space-y-4">${quarters.map(q => `<section class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-3"><span class="inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-bold tracking-wide" style="background:var(--accent);color:#fff">${q.label}</span><span class="text-[10px] font-medium text-slate-400">${q.range}</span></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">${q.months.map(m => renderCalendarStatisticsMonth(year,m,true)).join('')}</div>
         </section>`).join('')}</div>`;
       }
       return renderCalendarStatisticsMonth(year, monthIndex, false);
@@ -10009,11 +10010,11 @@
       const max = hasData ? Math.max(...values) : 0;
       const average = hasData ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
       const fmt = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}h`;
-      const chartWidth = 720, baseChartHeight = compact ? 132 : 190, left = 34, right = 12, baseTop = compact ? 10 : 17, bottom = compact ? 25 : 35;
+      // Annual cards are deliberately taller and roomier, like the month panels in Calendar view.
+      const chartWidth = 720, baseChartHeight = compact ? 248 : 190, left = 38, right = 14, baseTop = compact ? 15 : 17, bottom = compact ? 36 : 35;
       const plotWidth = chartWidth - left - right;
       const plotHeight = baseChartHeight - baseTop - bottom;
-      // The selected maximum defines the Y-axis, not a cap for the data.
-      // Add drawing room above the top tick whenever a day exceeds that scale.
+      // The selected maximum defines the Y-axis, never a cap for actual daily values.
       const overflowRoom = max > calendarStatsMaxHours
         ? Math.ceil(((max - calendarStatsMaxHours) / calendarStatsMaxHours) * plotHeight) + 10
         : 0;
@@ -10023,7 +10024,7 @@
       const y = value => top + plotHeight - Math.max(0, value) / calendarStatsMaxHours * plotHeight;
       const ticks = [];
       for (let tick = 0; tick <= calendarStatsMaxHours; tick += 2) ticks.push(tick);
-      const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity=".13" stroke-dasharray="3 5"/><text x="${left-8}" y="${y(tick)+3}" text-anchor="end" font-size="${compact?8:9}" fill="currentColor" opacity=".55">${tick}</text></g>`).join('');
+      const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity=".13" stroke-dasharray="3 5"/><text x="${left-9}" y="${y(tick)+3}" text-anchor="end" font-size="${compact?9:9}" fill="currentColor" opacity=".55">${tick}</text></g>`).join('');
       const path = values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(2)},${y(value).toFixed(2)}`).join(' ');
       const points = values.map((value, index) => {
         const day = index + 1;
@@ -10034,7 +10035,7 @@
         return `<g class="calendar-stat-point" tabindex="0" role="button" onclick="toggleCalendarStatPoint(event,this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCalendarStatPoint(event,this)}" aria-label="${escapeHtml(`${dateLabel} · ${fmt(value)}`)}" transform="translate(${px},${py})">
           <line class="calendar-stat-guide" x1="0" y1="0" x2="0" y2="${(top + plotHeight) - py}" />
           <circle class="calendar-stat-hit" cx="0" cy="0" r="9" fill="transparent" />
-          <circle class="calendar-stat-dot" cx="0" cy="0" r="${value > 0 ? 3 : 2.2}" fill="var(--accent)" stroke="white" stroke-width="1.1" />
+          <circle class="calendar-stat-dot" cx="0" cy="0" r="${value > 0 ? 3.2 : 2.2}" fill="var(--accent)" stroke="white" stroke-width="1.1" />
           <g class="calendar-stat-tooltip" transform="translate(${tooltipX-px},${tooltipY-py})" aria-hidden="true">
             <rect x="0" y="0" width="90" height="42" rx="6" stroke-width=".8" />
             <text class="calendar-stat-date" x="9" y="14" font-size="9">${String(day).padStart(2,'0')}.${String(monthIndex+1).padStart(2,'0')}.</text>
@@ -10043,17 +10044,19 @@
           </g>
         </g>`;
       }).join('');
-      const dateTicks = [...new Set([1,5,10,15,20,25,daysInMonth])].map(day => `<text x="${x(day-1)}" y="${chartHeight-(compact?12:17)}" text-anchor="middle" font-size="${compact?8:9}" fill="currentColor" opacity=".58">${day}</text>`).join('');
-      const statLine = `<div class="${compact?'text-[8px]':'text-[10px]'} text-slate-500 tabular-nums whitespace-nowrap mb-1 flex items-center justify-between gap-1"><span>Min. <b class="text-slate-700 font-semibold">${fmt(min)}</b></span><span>${appLanguage==='en'?'Avg.':'Ø'} <b class="text-slate-700 font-semibold">${fmt(average)}</b></span><span>Max. <b class="text-slate-700 font-semibold">${fmt(max)}</b></span></div>`;
-      const noData = `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="rounded-md bg-white/90 px-2 py-1 text-[${compact?'9px':'11px'}] font-semibold tracking-wide text-slate-400">No Data</span></div>`;
-      return `<section ${compact?`onclick="selectCalendarStatisticsMonth(${year},${monthIndex})" title="${appLanguage==='en'?'Open month':'Monat öffnen'}"`:''} class="${compact?'min-w-0 rounded-md border border-slate-200 bg-white p-1.5 cursor-pointer hover:border-slate-400 transition-colors':'rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm'}">
-        <div class="flex items-center justify-between gap-1 mb-1"><div class="${compact?'text-[9px]':'text-xs'} font-semibold text-slate-800 truncate">${monthName}</div><div class="text-[8px] text-slate-400 whitespace-nowrap">${activeDays}/${daysInMonth}</div></div>
+      const dateTicks = [...new Set([1,5,10,15,20,25,daysInMonth])].map(day => `<text x="${x(day-1)}" y="${chartHeight-(compact?15:17)}" text-anchor="middle" font-size="${compact?9:9}" fill="currentColor" opacity=".58">${day}</text>`).join('');
+      const statLine = compact
+        ? `<div class="flex flex-wrap items-center justify-start gap-1.5 mb-2.5 text-[10px] tabular-nums"><span class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-500">Min <b class="font-semibold text-slate-800">${fmt(min)}</b></span><span class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-500">${appLanguage==='en'?'Avg.':'Ø'} <b class="font-semibold text-slate-800">${fmt(average)}</b></span><span class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-slate-500">Max <b class="font-semibold text-slate-800">${fmt(max)}</b></span></div>`
+        : `<div class="text-[10px] text-slate-500 tabular-nums whitespace-nowrap mb-1 flex items-center justify-between gap-1"><span>Min. <b class="text-slate-700 font-semibold">${fmt(min)}</b></span><span>${appLanguage==='en'?'Avg.':'Ø'} <b class="text-slate-700 font-semibold">${fmt(average)}</b></span><span>Max <b class="text-slate-700 font-semibold">${fmt(max)}</b></span></div>`;
+      const noData = `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="rounded-md bg-white/90 px-2.5 py-1.5 text-[${compact?'10px':'11px'}] font-semibold tracking-wide text-slate-400">No Data</span></div>`;
+      return `<section ${compact?`onclick="selectCalendarStatisticsMonth(${year},${monthIndex})" title="${appLanguage==='en'?'Open month':'Monat öffnen'}"`:''} class="${compact?'min-w-0 min-h-[245px] rounded-lg border border-slate-200 bg-white p-3 sm:p-3.5 cursor-pointer hover:border-slate-400 hover:shadow-sm transition-all':'rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm'}">
+        <div class="flex items-center justify-between gap-2 mb-2"><div class="${compact?'text-sm':'text-xs'} font-semibold text-slate-800 truncate">${monthName}</div><div class="text-[10px] text-slate-400 whitespace-nowrap">${activeDays}/${daysInMonth} ${appLanguage==='en'?'days':'Tage'}</div></div>
         ${statLine}
         <div class="relative w-full overflow-visible">
-          <div class="flex justify-between items-center mb-0.5"><span class="text-[8px] text-slate-500">STD.</span><span class="text-[8px] text-slate-500">${calendarStatsMaxHours}H</span></div>
+          <div class="flex justify-between items-center mb-1"><span class="text-[9px] text-slate-500">STD.</span><span class="text-[9px] text-slate-500">${calendarStatsMaxHours}H</span></div>
           <svg viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${escapeHtml(`${monthName} ${year} – ${appLanguage==='en'?'daily focus hours':'tägliche Fokusstunden'}`)}" class="w-full h-auto calendar-stat-chart" style="display:block">
             ${grid}
-            ${hasData ? `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>${points}` : ''}
+            ${hasData ? `<path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${points}` : ''}
             ${dateTicks}
             <text x="${chartWidth-right}" y="${chartHeight-3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">TAGE</text>
           </svg>
