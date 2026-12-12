@@ -11341,13 +11341,16 @@
         if(guides.length){
           for(const guide of guides){
             const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
-            for(const img of holder.querySelectorAll('img[src^="__GUIDE_ASSET__:"]')){
-              const path=img.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
-              const asset=zip.file(path); if(!asset)throw new Error('Guide image missing: '+path);
+            // Bilder und Videos liegen als eigenständige Assets im jeweiligen Anleitungsordner.
+            for(const media of holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]')){
+              const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
+              const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
               const bytes=await asset.async('uint8array');
               const ext=path.split('.').pop().toLowerCase();
-              const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':'application/octet-stream';
-              img.setAttribute('src',guideBytesToDataUrl(bytes,mime)); guideImageCount++; guideImageBytes+=bytes.byteLength;
+              const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
+              media.setAttribute('src',guideBytesToDataUrl(bytes,mime));
+              if(media.tagName==='VIDEO')media.dataset.size=String(bytes.byteLength);
+              guideImageCount++; guideImageBytes+=bytes.byteLength;
             }
             guide.content=holder.innerHTML;
           }
@@ -11601,19 +11604,24 @@
             const guideFolderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
             const guideFolder=`planning/Anleitungen/${guideFolderName}`;
             const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
-            const imgs=Array.from(holder.querySelectorAll('img'));
-            for(let ii=0;ii<imgs.length;ii++){
-              const img=imgs[ii],src=img.getAttribute('src')||''; let parsed=guideDataUrlToBytes(src);
-              // Blob-URLs können auf dem aktuellen Gerät noch gelesen werden;
-              // data:-URLs werden direkt übernommen. Nicht erreichbare externe
-              // Bilder bleiben als Original-URL erhalten und werden nicht verfälscht.
+            const media=Array.from(holder.querySelectorAll('img, .guide-video-storage > video[data-size]'));
+            let imageIndex=0,videoIndex=0;
+            for(const item of media){
+              const isVideo=item.tagName==='VIDEO';
+              const src=item.getAttribute('src')||''; let parsed=guideDataUrlToBytes(src);
+              // Lokale Blob-URLs werden ebenfalls in die ZIP übernommen.
               if(!parsed && src.startsWith('blob:')){
-                try{const response=await fetch(src);if(response.ok){const blob=await response.blob();const buffer=new Uint8Array(await blob.arrayBuffer());parsed={mime:blob.type||'image/png',bytes:buffer};}}catch(e){}
+                try{const response=await fetch(src);if(response.ok){const blob=await response.blob();const buffer=new Uint8Array(await blob.arrayBuffer());parsed={mime:blob.type||(isVideo?'video/mp4':'image/png'),bytes:buffer};}}catch(e){}
               }
               if(!parsed) continue;
-              const ext=(parsed.mime.split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';
-              const path=`${guideFolder}/bilder/bild-${String(ii+1).padStart(3,'0')}.${ext}`;
-              zip.file(path,parsed.bytes); guideAssets.push(path); img.setAttribute('src',`__GUIDE_ASSET__:${path}`);
+              const mime=parsed.mime|| (isVideo?'video/mp4':'application/octet-stream');
+              const ext=(mime.split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';
+              const folder=isVideo?'videos':'bilder';
+              const number=isVideo?++videoIndex:++imageIndex;
+              const prefix=isVideo?'video':'bild';
+              const path=`${guideFolder}/${folder}/${prefix}-${String(number).padStart(3,'0')}.${ext}`;
+              zip.file(path,parsed.bytes); guideAssets.push(path); item.setAttribute('src',`__GUIDE_ASSET__:${path}`);
+              if(isVideo)item.dataset.size=String(parsed.bytes.byteLength);
             }
             guide.content=holder.innerHTML;
             zip.file(`${guideFolder}/anleitung.json`,JSON.stringify(guide,null,2));
@@ -11644,7 +11652,7 @@
         backupZipName=makeBackupZipName(new Date());
         if(backupPreviewObjectUrl)URL.revokeObjectURL(backupPreviewObjectUrl); backupPreviewObjectUrl=URL.createObjectURL(backupZipBlob); backupPreviewOpenIndex=-1;
         const size=backupFormatSize(backupZipBlob.size);
-        result.innerHTML=`<div class="backup-export-line"><span class="backup-created-label">${appLanguage==='en'?'Created':'Erstellt'}</span><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span class="backup-export-size">${size}</span><div class="backup-export-actions"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div></div><p class="text-[11px] text-slate-500 mt-2">${includeGuides?(appLanguage==='en'?`Guides and ${guideAssets.length} image file${guideAssets.length===1?'':'s'} are included.`:`Anleitungen und ${guideAssets.length} Bilddatei(en) sind enthalten.`):(appLanguage==='en'?'Personal guides were excluded as requested.':'Persönliche Anleitungen wurden wie gewünscht ausgelassen.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p>`;
+        result.innerHTML=`<div class="backup-export-line"><span class="backup-created-label">${appLanguage==='en'?'Created':'Erstellt'}</span><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span class="backup-export-size">${size}</span><div class="backup-export-actions"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div></div><p class="text-[11px] text-slate-500 mt-2">${includeGuides?(appLanguage==='en'?`Guides and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Anleitungen sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Personal guides were excluded as requested.':'Persönliche Anleitungen wurden wie gewünscht ausgelassen.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p>`;
         renderBackupFileList(files);
       } catch(err){result.innerHTML=`<p class="text-xs text-red-600">${escapeHtml(err.message||String(err))}</p>`;}
     }
