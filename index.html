@@ -2784,6 +2784,43 @@
 </style>
 
 
+<style id="cloud-sync-unconfigured-state">
+  #cloud-sync-modal .cloud-sync-unavailable,
+  #cloud-sync-modal .cloud-sync-private-option.cloud-sync-unavailable{
+    opacity:.38!important;filter:grayscale(.55)!important;cursor:not-allowed!important;
+  }
+  #cloud-sync-modal .cloud-sync-private-option.cloud-sync-unavailable{pointer-events:none}
+  #cloud-sync-modal button.cloud-sync-unavailable{pointer-events:none}
+  #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{
+    width:12px!important;height:14px!important;line-height:14px!important;
+    font-size:14px!important;margin-right:8px!important;
+  }
+  #cloud-sync-modal .cloud-sync-size-total{column-gap:8px!important}
+</style>
+
+<style id="cloud-sync-flow-spacing-and-centering-final">
+  /* Upload-Grafik: beide Gruppen um die Pfeil-Mittelachse ausrichten und Icon/Text klarer trennen. */
+  #cloud-sync-modal .cloud-sync-flow{align-items:center!important;padding-top:5px!important;padding-bottom:5px!important}
+  #cloud-sync-modal .cloud-sync-flow-item{min-height:84px!important;justify-content:center!important;align-items:center!important;gap:9px!important}
+  #cloud-sync-modal .cloud-sync-flow-icon{margin:0!important;transform:none!important}
+  #cloud-sync-modal .cloud-sync-flow-icon.cloud-icon{transform:none!important}
+  #cloud-sync-modal .cloud-sync-flow-arrow{align-self:center!important;padding-top:0!important;top:auto!important;transform:none!important}
+  #cloud-sync-modal .cloud-sync-flow-item>div:last-child{margin-top:0!important}
+  @media(max-width:639px){
+    #cloud-sync-modal .cloud-sync-flow{align-items:center!important}
+    #cloud-sync-modal .cloud-sync-flow-item{min-height:76px!important;gap:8px!important}
+  }
+</style>
+
+<style id="cloud-sync-upload-final-three-adjustments">
+  /* 1. Wolken-Icon in der Upload-Grafik etwas nach unten versetzen. */
+  #cloud-sync-modal .cloud-sync-flow-icon.cloud-icon{margin-top:6px!important}
+  /* 2. Die zusätzlichen Statuszeichen rechts neben den Größenangaben entfallen. */
+  #cloud-sync-modal .cloud-sync-size-breakdown em{display:none!important}
+  /* 3. Summenzeichen und Beschriftung stehen mit nur kleinem Abstand nebeneinander. */
+  #cloud-sync-modal .cloud-sync-size-total{grid-template-columns:12px minmax(0,1fr) auto!important;column-gap:3px!important}
+  #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{width:12px!important;margin:0!important}
+</style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -11979,6 +12016,8 @@
       setCloudSyncMode('upload');
       updateCloudSyncDriveStatus();
       cloudSyncResetExport(false);
+      // Reset setzt Export-Buttons zurück; Drive-Verfügbarkeit danach erneut anwenden.
+      updateCloudSyncDriveStatus();
       const importStatus=document.getElementById('cloud-sync-import-status');
       if(importStatus)importStatus.textContent='';
       document.getElementById('cloud-sync-backup-list')?.classList.add('hidden');
@@ -12001,15 +12040,40 @@
     }
     function updateCloudSyncDriveStatus(){
       const line=document.getElementById('cloud-sync-drive-status');
-      if(!line)return;
       let saved=null;try{saved=JSON.parse(fmStorage.getItem(GOOGLE_DRIVE_STATUS_KEY)||'null')}catch(e){}
       const active=!!(saved&&saved.connected);
       const account=(saved?.email||googleDriveIdentity||'').trim();
-      line.innerHTML=active
+      if(line)line.innerHTML=active
         ? `<span class="cloud-drive-state cloud-drive-active">Google Drive aktiv:</span>${account?` <span class="cloud-drive-account">${escapeHtml(account)}</span>`:''}`
         : '<span class="cloud-drive-state">Google Drive: nicht eingerichtet</span>';
-      const upload=document.getElementById('cloud-sync-upload-final-button');
-      if(upload){upload.disabled=!active;upload.title=active?'':'Bitte Google Drive zuerst in den Einstellungen verbinden.';upload.classList.toggle('is-disabled',!active);}
+
+      const setDisabled=(id,disabled)=>{
+        const node=document.getElementById(id);if(!node)return;
+        node.disabled=!!disabled;
+        node.classList.toggle('cloud-sync-unavailable',!!disabled);
+        node.setAttribute('aria-disabled',String(!!disabled));
+        if(disabled)node.title='Bitte Google Drive zuerst in den Einstellungen verbinden.';
+        else node.removeAttribute('title');
+      };
+      // Die Richtungswahl bleibt immer bedienbar; nur Cloud-Aktionen und -Optionen sind gesperrt.
+      setDisabled('cloud-sync-include-guides',!active);
+      setDisabled('cloud-sync-overwrite-guides',!active);
+      setDisabled('cloud-sync-create-button',!active);
+      setDisabled('cloud-sync-setup-button',!active);
+      setDisabled('cloud-sync-upload-final-button',!active);
+      const optionLabels=document.querySelectorAll('#cloud-sync-modal .cloud-sync-private-option');
+      optionLabels.forEach(label=>label.classList.toggle('cloud-sync-unavailable',!active));
+      const sizeIds=['cloud-sync-guides-size','cloud-sync-focus-size','cloud-sync-total-size'];
+      if(!active){
+        ++cloudSyncEstimateRunId;
+        sizeIds.forEach(id=>{const node=document.getElementById(id);if(node){node.textContent='–';node.classList.remove('is-calculating');}});
+        const state=document.getElementById('cloud-sync-guides-state');
+        if(state){state.textContent='–';state.classList.remove('is-included');}
+      }else{
+        const state=document.getElementById('cloud-sync-guides-state');
+        if(state){state.textContent=document.getElementById('cloud-sync-include-guides')?.checked?'✓':'×';}
+        if(document.getElementById('cloud-sync-modal')&&!document.getElementById('cloud-sync-modal').classList.contains('hidden'))cloudSyncUpdateEstimate();
+      }
     }
     function cloudSyncFormatSize(bytes){
       if(!Number.isFinite(bytes)||bytes<=0)return '0 MB';
@@ -12040,6 +12104,11 @@
     }
     async function cloudSyncUpdateEstimate(){
       const runId=++cloudSyncEstimateRunId;
+      if(!isGoogleDriveConnected()){
+        ['cloud-sync-focus-size','cloud-sync-guides-size','cloud-sync-total-size'].forEach(id=>{const node=document.getElementById(id);if(node){node.textContent='–';node.classList.remove('is-calculating');}});
+        const state=document.getElementById('cloud-sync-guides-state');if(state){state.textContent='–';state.classList.remove('is-included');}
+        return;
+      }
       const guides=!!document.getElementById('cloud-sync-include-guides')?.checked;
       const baseNode=document.getElementById('cloud-sync-focus-size');
       const guideNode=document.getElementById('cloud-sync-guides-size');
@@ -12086,6 +12155,7 @@
       if(updateEstimate)cloudSyncUpdateEstimate();
     }
     async function cloudSyncCreateExport(){
+      if(!isGoogleDriveConnected()){updateCloudSyncDriveStatus();return;}
       const create=document.getElementById('cloud-sync-create-button');
       const progress=document.getElementById('cloud-sync-export-progress');
       const ready=document.getElementById('cloud-sync-export-ready');
@@ -12147,6 +12217,7 @@
     }
     function cloudSyncCancelExport(){cloudSyncResetExport(true);}
     async function cloudSyncLoadBackups(){
+      if(!isGoogleDriveConnected()){updateCloudSyncDriveStatus();return;}
       const button=document.getElementById('cloud-sync-setup-button');
       const status=document.getElementById('cloud-sync-import-status');
       const list=document.getElementById('cloud-sync-backup-list');
