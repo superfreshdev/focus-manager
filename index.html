@@ -11314,15 +11314,31 @@
         const zip=await JSZip.loadAsync(file);
         const configFile=zip.file('config.json'); if(!configFile)throw new Error('config.json missing');
         const config=JSON.parse(await configFile.async('string'));
-        if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object')throw new Error('Unsupported backup format');
-        const valid=BACKUP_KEYS.every(k=>config.storage[k]===null||typeof config.storage[k]==='object'||(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)&&typeof config.storage[k]==='string');
-        if(!valid)throw new Error('Invalid storage data');
-        const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);
+        if(config.format!=='focus-manager-backup'||!config.storage||typeof config.storage!=='object'||Array.isArray(config.storage))throw new Error('Unsupported backup format');
+        // Ältere Focus-Manager-Backups enthalten nicht zwingend alle heute bekannten
+        // Storage-Schlüssel. Fehlende Schlüssel bleiben deshalb auf dem aktuellen
+        // lokalen Stand, statt die gesamte Sicherung als ungültig abzulehnen.
         const storage=JSON.parse(JSON.stringify(config.storage));
+        for(const key of BACKUP_KEYS){
+          if(!Object.prototype.hasOwnProperty.call(storage,key)){
+            const current=fmStorage.getItem(key);
+            storage[key]=(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)
+              ?(current||(key===THEME_STORAGE_KEY?'indigo-pro':'de'))
+              :(current===null?null:(()=>{try{return JSON.parse(current);}catch(e){return null;}})());
+            continue;
+          }
+          const value=storage[key];
+          const isStringSetting=key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY;
+          if(!(value===null||typeof value==='object'&&!Array.isArray(value)||isStringSetting&&typeof value==='string'))
+            throw new Error('Ungültiger Datentyp in Sicherung: '+key);
+        }
+        const names=Object.keys(zip.files).filter(n=>!zip.files[n].dir);
         const state=storage[STATE_STORAGE_KEY];
         const guides=Array.isArray(state?.guides)?state.guides:[];
         let guideImageCount=0,guideImageBytes=0;
-        if(config.includesGuides && guides.length){
+        // Auch ältere Exporte ohne includesGuides-Flag können Anleitungen samt
+        // eingebetteten Asset-Verweisen enthalten. Entscheidend sind die Inhalte.
+        if(guides.length){
           for(const guide of guides){
             const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
             for(const img of holder.querySelectorAll('img[src^="__GUIDE_ASSET__:"]')){
@@ -11338,7 +11354,8 @@
         }
         if(state&&state.weeksStore){
           for(let q=1;q<=4;q++){
-            const qFile=zip.file(`planning/${config.year}-Q${q}.json`);
+            const backupYear=Number(config.year)||Number(state.weeksStore&&Object.values(state.weeksStore).find(w=>w&&w.year)?.year)||new Date().getFullYear();
+            const qFile=zip.file(`planning/${backupYear}-Q${q}.json`)||zip.file(`${backupYear}-Q${q}.json`);
             if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){
               Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});
               Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});
@@ -11352,7 +11369,7 @@
         const nearLimit=!!quota && payloadBytes>available*0.85;
         const formatBytes=n=>n<1024*1024?`${(n/1024).toFixed(1)} KB`:`${(n/1024/1024).toFixed(2)} MB`;
         const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');
-        const guideOption=config.includesGuides&&guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Meine Anleitungen und Bilder mit übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Anleitung(en), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Aktiviere die Option nur, wenn du private Anleitungen und Bilder übernehmen möchtest.</span></span></label>`:'';
+        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Meine Anleitungen und Bilder mit übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Anleitung(en), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Aktiviere die Option nur, wenn du private Anleitungen und Bilder übernehmen möchtest.</span></span></label>`:'';
         const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
         const target=preview||document.getElementById('cloud-sync-import-confirm');
         if(preview){preview.innerHTML=`<p class="text-xs font-bold">Erkannte Dateien</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul>${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');}
