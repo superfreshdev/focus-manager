@@ -1060,7 +1060,7 @@
     }
     .task-row-item label > span:not(.line-through) {
       color: #334155 !important;
-      font-size: 12px !important;
+      font-size: 14px !important;
       line-height: 1.35 !important;
     }
 
@@ -2547,8 +2547,80 @@
     #cloud-sync-modal .cloud-sync-mode-tab.is-active{background:var(--action-solid,#4f46e5);color:#fff;box-shadow:0 1px 3px rgba(15,23,42,.12)}
     #cloud-sync-modal #cloud-sync-import-confirm{padding:13px!important}
     #cloud-sync-modal #cloud-sync-backup-list{max-height:12rem}
+    #cloud-sync-modal .cloud-overwrite-flow{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:center;gap:8px;margin:2px 0 16px}
+    #cloud-sync-modal .cloud-overwrite-flow-item{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;min-width:0;color:#334155;font-size:12px;font-weight:700}
+    #cloud-sync-modal .cloud-overwrite-flow-icon{width:54px;height:54px;display:flex;align-items:center;justify-content:center;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;color:#64748b}
+    #cloud-sync-modal .cloud-overwrite-flow-item small{font-size:10px;font-weight:500;color:#94a3b8}
+    #cloud-sync-modal .cloud-overwrite-choice{display:flex;align-items:flex-start;gap:9px;padding:9px 10px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#334155;font-size:11px;line-height:1.4;cursor:pointer}
+    #cloud-sync-modal .cloud-overwrite-choice:has(input:checked){border-color:#a5b4fc;background:#eef2ff}
+    #cloud-sync-modal .cloud-overwrite-choice input{margin-top:2px;accent-color:var(--accent,#4f46e5);flex:none}
+    #cloud-sync-modal .cloud-restore-summary{margin-top:10px;padding:11px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#334155}
+    #cloud-sync-modal .cloud-restore-summary-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;padding:4px 0}
+    #cloud-sync-modal .cloud-restore-summary-row strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+    #cloud-sync-modal .cloud-restore-summary-total{border-top:1px solid #cbd5e1;margin-top:6px;padding-top:8px;font-weight:800}
+    #cloud-sync-modal .cloud-restore-storage{margin-top:10px;padding:9px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;font-size:10px;color:#64748b}
+    #cloud-sync-modal .cloud-restore-storage-bar{height:6px;margin-top:7px;overflow:hidden;border-radius:99px;background:#e2e8f0}
+    #cloud-sync-modal .cloud-restore-storage-bar>span{display:block;height:100%;border-radius:99px;background:#6366f1}
+    #cloud-sync-modal #cloud-sync-backup-list select{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:10px 34px 10px 11px;background:#fff;color:#334155;font-size:12px}
+    @media(max-width:639px){#cloud-sync-modal .cloud-overwrite-flow{margin-bottom:10px}}
     @media(max-width:639px){#cloud-sync-modal>div{max-height:94vh}#cloud-sync-modal .cloud-sync-panel{padding:13px}#cloud-sync-modal .cloud-sync-grid{grid-template-columns:1fr;gap:15px}#cloud-sync-modal .cloud-sync-illustration{min-height:105px}#cloud-sync-modal .cloud-sync-illustration svg{width:76px;height:76px}#cloud-sync-modal .cloud-sync-visual h3{margin-top:10px}}
   </style>
+
+
+<style id="cloud-sync-overwrite-matching-upload-layout">
+  /* Die Überschreiben-Ansicht verwendet dieselbe zweispaltige Grundstruktur wie Hochladen. */
+  #cloud-sync-modal .cloud-sync-overwrite-layout{grid-template-columns:minmax(0,1fr) minmax(0,.92fr);gap:20px;align-items:start}
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-shell{margin-bottom:8px}
+  /* Nur der gemeinsame, leicht graue Flow-Bereich ist hinterlegt; die Icons selbst bleiben rahmenlos. */
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-icon{
+    border:0!important;border-radius:0!important;background:transparent!important;
+    width:54px;height:48px;color:#64748b;
+  }
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-icon svg{width:40px;height:40px}
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-item strong{font-size:11px}
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-item small{font-size:9px}
+  #cloud-sync-modal .cloud-overwrite-choices{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice{
+    padding:10px 11px;border:1px solid #e2e8f0;border-radius:8px;background:#fafafa;
+    font-size:11px;line-height:1.45;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice > span{display:flex!important;flex-direction:column!important;align-items:flex-start!important;min-width:0}
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice strong{display:block!important;font-size:11px;line-height:1.4}
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice small{display:block!important;visibility:visible!important;margin-top:3px;color:#64748b;font-size:10px;line-height:1.45}
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice:has(input:checked){border-color:#cbd5e1;background:#f1f5f9}
+  #cloud-sync-modal .cloud-sync-overwrite-right-column{display:flex;flex-direction:column;gap:8px;padding-top:0}
+  #cloud-sync-modal .cloud-sync-overwrite-load-button{width:100%;margin:0}
+  #cloud-sync-modal #cloud-sync-import-status{min-height:15px;margin:0}
+  #cloud-sync-modal #cloud-sync-backup-list{margin-top:0}
+  #cloud-sync-modal #cloud-sync-import-confirm{margin-top:4px}
+  @media(max-width:639px){
+    #cloud-sync-modal .cloud-sync-overwrite-layout{grid-template-columns:1fr;gap:10px}
+    #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow{max-width:340px;margin:0 auto;width:100%;padding:3px 0 8px}
+    #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-icon{width:48px;height:48px}
+    #cloud-sync-modal .cloud-sync-overwrite-right-column{padding-top:2px}
+  }
+</style>
+
+<style id="cloud-sync-overwrite-final-alignment">
+  /* Überschreiben: Icon-Beschriftung kompakt wie in der Upload-Ansicht. */
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-item{gap:3px!important}
+  #cloud-sync-modal .cloud-sync-overwrite-layout .cloud-sync-flow-icon.cloud-icon svg{transform:translateY(5px)!important}
+  /* Status links, Backup-Aktion stets rechts in derselben Flex-Zeile. */
+  #cloud-sync-modal .cloud-sync-overwrite-load-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-status{flex:1 1 auto;min-width:0;margin:0!important;line-height:1.35}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-primary{flex:0 0 auto;width:auto!important;min-width:145px;margin:0 0 0 auto!important;white-space:nowrap}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-status:empty{display:block}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-status .inline-flex{align-items:center;gap:7px}
+  @media(max-width:639px){
+    #cloud-sync-modal .cloud-sync-overwrite-load-row{gap:8px}
+    #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-primary{min-width:130px;padding:9px 10px}
+  }
+  @media(max-width:390px){
+    #cloud-sync-modal .cloud-sync-overwrite-load-row{align-items:flex-start}
+    #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-status{font-size:9px}
+    #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-primary{min-width:118px;font-size:10px}
+  }
+</style>
 
   <style id="cloud-sync-upload-layout-styles">
     #cloud-sync-modal .cloud-sync-panel{border:0;border-radius:0;padding:8px 2px 2px;box-shadow:none}
@@ -2836,6 +2908,283 @@
   #cloud-sync-modal .cloud-sync-size-total{grid-template-columns:12px minmax(0,1fr) auto!important;column-gap:3px!important}
   #cloud-sync-modal .cloud-sync-size-total .cloud-sync-sum-symbol{width:12px!important;margin:0!important}
 </style>
+
+<style id="final-todo-font-and-cloud-overwrite-layout-fix">
+  /* To-do-Karten: Checkbox-Beschriftungen in beiden Zuständen immer 14px. */
+  .todo-block-card .task-row-item label > span,
+  .todo-block-card .task-row-item label > span:not(.line-through),
+  .todo-block-card .task-row-item label > span.line-through {
+    font-size:14px !important;
+    line-height:1.35 !important;
+  }
+  .todo-block-card .task-row-item label {
+    display:flex !important;
+    align-items:flex-start !important;
+  }
+  .todo-block-card .task-row-item label > input[type="checkbox"] {
+    align-self:flex-start !important;
+    flex:0 0 16px !important;
+    margin-top:1.5px !important;
+  }
+  /* Cloud-Überschreiben: Radiobutton links, Titel und Erklärung rechts darunter. */
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice {
+    display:grid !important;
+    grid-template-columns:16px minmax(0,1fr) !important;
+    align-items:start !important;
+    column-gap:9px !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice > input[type="radio"] {
+    grid-column:1 !important;
+    grid-row:1 !important;
+    margin-top:2px !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice > span {
+    grid-column:2 !important;
+    display:block !important;
+    min-width:0 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice > span > strong {
+    display:block !important;
+    width:100% !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices .cloud-overwrite-choice > span > small {
+    display:block !important;
+    width:100% !important;
+    margin:1px 0 0 !important;
+    line-height:1.25 !important;
+    white-space:normal !important;
+  }
+</style>
+
+
+<style id="cloud-overwrite-description-final-fix">
+  /* Titel und Erklärung sind immer zwei getrennte Zeilen – auch auf schmalen Displays. */
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > span.cloud-overwrite-copy {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    gap: 1px !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > span.cloud-overwrite-copy > strong {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    flex: none !important;
+    white-space: normal !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > span.cloud-overwrite-copy > .cloud-overwrite-description {
+    display: block !important;
+    width: auto !important;
+    max-width: 100% !important;
+    flex: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #64748b !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    white-space: normal !important;
+  }
+</style>
+
+
+<style id="cloud-overwrite-final-typography">
+  /* Die Erklärung bleibt eine eigene Zeile; Typografie entspricht dem dezenten Drive-Status. */
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > span.cloud-overwrite-copy {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    justify-content:flex-start !important;
+    gap:1px !important;
+    min-width:0 !important;
+    flex:1 1 auto !important;
+    line-height:1.25 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice .cloud-overwrite-title {
+    display:block !important;
+    margin:0 !important;
+    padding:0 !important;
+    font-size:11px !important;
+    line-height:1.4 !important;
+    font-weight:700 !important;
+    color:#334155 !important;
+    white-space:normal !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice .cloud-overwrite-description {
+    display:block !important;
+    visibility:visible !important;
+    margin:0 !important;
+    padding:0 !important;
+    font-size:10px !important;
+    line-height:1.25 !important;
+    font-weight:400 !important;
+    color:#64748b !important;
+    white-space:normal !important;
+  }
+</style>
+
+
+<style id="cloud-overwrite-v32-structural-fix">
+  /* Die dritte Überschreib-Option hat eine echte zweizeilige DIV-Struktur. */
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice {
+    display: grid !important;
+    grid-template-columns: 16px minmax(0, 1fr) !important;
+    align-items: start !important;
+    column-gap: 9px !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > input[type="radio"] {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    align-self: start !important;
+    margin: 2px 0 0 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: min-content !important;
+    align-content: start !important;
+    justify-items: start !important;
+    gap: 1px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.25 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-title {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+    white-space: normal !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-description {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    font-weight: 400 !important;
+    color: #64748b !important;
+    white-space: normal !important;
+  }
+</style>
+
+
+<style id="cloud-overwrite-v33-title-contrast">
+  /* Klare Hierarchie: schwarzer, fetter Titel und kleinerer, dezenter Begleittext. */
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-title {
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-description {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    font-weight: 400 !important;
+    color: #64748b !important;
+  }
+</style>
+
+
+<style id="cloud-overwrite-v34-final-typography">
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-title {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-title > strong {
+    display: inline !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-description {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    font-weight: 400 !important;
+    color: #64748b !important;
+  }
+</style>
+
+
+<style id="cloud-overwrite-v35-correct-container-selector">
+  /* Korrigierter Eltern-Selektor: Im HTML heißt die Gruppe .cloud-overwrite-choices. */
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice {
+    display: grid !important;
+    grid-template-columns: 16px minmax(0, 1fr) !important;
+    align-items: start !important;
+    column-gap: 9px !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > input[type="radio"] {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    align-self: start !important;
+    margin: 2px 0 0 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-auto-rows: min-content !important;
+    align-content: start !important;
+    justify-items: start !important;
+    gap: 1px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-title {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-title > strong {
+    display: inline !important;
+    font-size: 11px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+  }
+  #cloud-sync-modal .cloud-overwrite-choices label.cloud-overwrite-choice > .cloud-overwrite-copy > .cloud-overwrite-description {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+    font-weight: 400 !important;
+    color: #64748b !important;
+  }
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -7615,16 +7964,16 @@
                     class="mt-0.5 text-slate-300 group-hover:text-slate-500 cursor-grab active:cursor-grabbing select-none text-xs leading-none shrink-0"
                     title="To-Do ziehen, um es innerhalb oder zwischen Karteikarten zu verschieben"
                   >⋮⋮</span>
-                  <label class="flex items-start gap-2.5 flex-1 cursor-pointer select-none min-w-0">
+                  <label class="flex items-center gap-2.5 flex-1 cursor-pointer select-none min-w-0">
                     <input
                       type="checkbox"
                       ${task.done ? 'checked' : ''}
                       onchange="toggleTaskDone('${block.id}', '${task.id}')"
-                      class="mt-0.5 w-4 h-4 rounded-[3px] border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
+                      class="w-4 h-4 rounded-[3px] border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0"
                     />
-                    <span class="text-xs sm:text-sm break-words leading-snug ${
+                    <span class="text-sm break-words leading-snug ${
                       task.done ? 'line-through text-slate-400' : 'text-slate-800'
-                    }">
+                    }" style="font-size:14px;line-height:1.35">
                       ${escapeHtml(task.label)}
                     </span>
                   </label>
@@ -11410,12 +11759,6 @@
         const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
         const target=preview||document.getElementById('cloud-sync-import-confirm');
         if(preview){preview.innerHTML=`<p class="text-xs font-bold">Erkannte Dateien</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul>${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');}
-        const cloudConfirm=document.getElementById('cloud-sync-import-confirm');
-        if(cloudConfirm){
-          const old=cloudConfirm.querySelector('#cloud-restore-summary'); if(old)old.remove();
-          const summary=document.createElement('div'); summary.id='cloud-restore-summary'; summary.innerHTML=`<p class="mt-2 text-[11px] text-slate-600">${guides.length?`${guides.length} Anleitung(en), ${guideImageCount} Bild(er) · geschätzter Import ${formatBytes(payloadBytes)}`:`Keine Anleitungen enthalten · geschätzter Import ${formatBytes(payloadBytes)}`}</p>${capacity}${guideOption}`;
-          cloudConfirm.insertBefore(summary,cloudConfirm.querySelector('.mt-2.flex'));
-        }
         return true;
       }catch(err){
         pendingImportData=null;
@@ -11427,7 +11770,21 @@
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
       if(typeof fmStorage.replaceKeys!=='function') throw new Error('Der sichere IndexedDB-Import ist in dieser Version nicht verfügbar.');
       const next={...pendingImportData};
-      if(options.includeGuides===false && next[STATE_STORAGE_KEY]) delete next[STATE_STORAGE_KEY].guides;
+      const guideMode=options.guideMode||document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
+      const importedState=next[STATE_STORAGE_KEY]&&typeof next[STATE_STORAGE_KEY]==='object'?next[STATE_STORAGE_KEY]:{};
+      const cloudGuides=Array.isArray(importedState.guides)?importedState.guides:[];
+      if(guideMode==='without'){
+        delete importedState.guides;
+      }else if(guideMode==='extend'){
+        let localState={};
+        try{localState=JSON.parse(fmStorage.getItem(STATE_STORAGE_KEY)||'{}')||{};}catch(e){}
+        const localGuides=Array.isArray(localState.guides)?localState.guides:[];
+        const seen=new Set(localGuides.map(g=>g&&g.id).filter(Boolean));
+        importedState.guides=[...localGuides,...cloudGuides.filter(g=>!g?.id||!seen.has(g.id))];
+      }else if(guideMode==='replace'){
+        importedState.guides=cloudGuides;
+      }
+      if(next[STATE_STORAGE_KEY])next[STATE_STORAGE_KEY]=importedState;
       const entries=[];
       BACKUP_KEYS.forEach(key=>{
         const value=next[key];
@@ -11480,8 +11837,7 @@
     async function confirmCloudSyncImport(){
       const status=document.getElementById('cloud-sync-import-status');
       const button=document.querySelector('#cloud-sync-import-confirm button[onclick="confirmCloudSyncImport()"]');
-      const restoreGuideChoice=document.getElementById('cloud-sync-restore-guides');
-      const includeGuides=!!(document.getElementById('cloud-sync-overwrite-guides')?.checked || restoreGuideChoice?.checked);
+      const guideMode=document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
       if(!pendingImportData){
         if(status) status.textContent=googleDriveText('Keine geprüfte Sicherung vorhanden. Bitte wähle die Sicherung erneut aus.','No validated backup is available. Please select it again.');
         return;
@@ -11490,7 +11846,7 @@
       setCloudRestoreBusy(true);
       try{
         if(status) status.textContent=googleDriveText('Daten werden in IndexedDB geschrieben …','Writing data to IndexedDB …');
-        await applyPendingBackupImport({includeGuides});
+        await applyPendingBackupImport({guideMode});
         await fmStorage.flush();
         pendingImportData=null;
         if(status) status.textContent=googleDriveText('Wiederherstellung erfolgreich. Focus Manager wird mit dem neuen Datenstand gestartet …','Restore successful. Focus Manager is starting with the restored data …');
@@ -11909,7 +12265,7 @@
         const folderId=await getOrCreateGoogleDriveFolder();
         const q=`'${folderId}' in parents and trashed=false and mimeType='application/zip'`;
         const result=await googleDriveApi(`files?q=${encodeURIComponent(q)}&pageSize=50&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,modifiedTime,size)`);
-        const files=(result.files||[]).filter(file=>file.id&&file.name&&file.name.toLowerCase().endsWith('.zip'));
+        const files=(result.files||[]).filter(file=>file.id&&file.name&&file.name.toLowerCase().endsWith('.zip')).sort((a,b)=>new Date(b.modifiedTime||0)-new Date(a.modifiedTime||0));
         if(!files.length){status.textContent=googleDriveText('Es wurde noch keine ZIP-Sicherung in deinem Focus-Manager-Drive-Ordner gefunden.','No ZIP backup was found in your Focus Manager Drive folder.');return;}
         status.textContent='';
         list.innerHTML=files.map(file=>`<div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-2.5"><div class="min-w-0 flex-1"><p class="text-xs font-semibold text-slate-800 break-all">${escapeHtml(file.name)}</p><p class="text-[10px] text-slate-400">${file.modifiedTime?new Date(file.modifiedTime).toLocaleString(appLanguage==='en'?'en-GB':'de-DE'):''}${file.size?' · '+(Number(file.size)/1024).toFixed(1)+' KB':''}</p></div><button type="button" onclick="importGoogleDriveBackup('${encodeURIComponent(file.id)}','${encodeURIComponent(file.name)}')" class="rounded-md bg-slate-900 px-3 py-2 text-[11px] font-bold text-white hover:bg-slate-700">${googleDriveText('Importieren','Import')}</button></div>`).join('');
@@ -11919,6 +12275,8 @@
     }
     async function importGoogleDriveBackup(encodedId,encodedName){
       const fileId=decodeURIComponent(encodedId),fileName=decodeURIComponent(encodedName);
+        const selectedOption=document.querySelector('#cloud-sync-backup-select option:checked');
+        cloudSyncSelectedBackupMeta={name:fileName,label:selectedOption?.textContent||fileName};
       const status=document.getElementById('google-drive-import-status');
       const feedback=document.getElementById('backup-import-feedback');
       const list=document.getElementById('google-drive-backup-list');
@@ -12275,23 +12633,62 @@
       finally{if(button){button.disabled=false;button.classList.remove('opacity-60');}updateCloudSyncDriveStatus();}
     }
     function cloudSyncCancelExport(){cloudSyncResetExport(true);}
+    let cloudSyncSelectedBackupMeta=null;
+    function cloudSyncFormatHumanSize(bytes){
+      const value=Math.max(0,Number(bytes)||0);
+      if(value<1024*1024)return `${Math.max(1,Math.round(value/1024))} KB`;
+      if(value<1024*1024*1024)return `${Math.ceil(value/(1024*1024))} MB`;
+      return `${(value/(1024*1024*1024)).toFixed(2)} GB`;
+    }
+    function cloudSyncFormatStorageGB(bytes){return `${(Math.max(0,Number(bytes)||0)/1024/1024/1024).toFixed(2)} GB`;}
+    function cloudSyncRenderRestoreSummary(){
+      const confirm=document.getElementById('cloud-sync-import-confirm');
+      if(!confirm||!pendingImportData)return;
+      confirm.querySelector('#cloud-restore-summary')?.remove();
+      const state=pendingImportData[STATE_STORAGE_KEY]&&typeof pendingImportData[STATE_STORAGE_KEY]==='object'?pendingImportData[STATE_STORAGE_KEY]:{};
+      const guides=Array.isArray(state.guides)?state.guides:[];
+      const guideBytes=new Blob([JSON.stringify(guides)]).size;
+      const focusSnapshot={...pendingImportData,[STATE_STORAGE_KEY]:{...state}};
+      delete focusSnapshot[STATE_STORAGE_KEY].guides;
+      const focusBytes=new Blob([JSON.stringify(focusSnapshot)]).size;
+      const mode=document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
+      const importBytes=focusBytes+(mode==='without'?0:guideBytes);
+      const rows=[
+        `<div class="cloud-restore-summary-row"><span>• Cloud-Focusdaten</span><strong>${cloudSyncFormatHumanSize(focusBytes)} <span class="text-emerald-600">✓</span></strong></div>`
+      ];
+      if(guides.length)rows.push(`<div class="cloud-restore-summary-row"><span>• Cloud-Focus-Anleitungen</span><strong>${cloudSyncFormatHumanSize(guideBytes)} <span class="text-emerald-600">✓</span></strong></div>`);
+      const modeLabel=mode==='extend'?'Meine Anleitungen beibehalten':mode==='replace'?'Meine Anleitungen überschreiben':'Ohne Anleitungen überschreiben';
+      rows.push(`<div class="cloud-restore-summary-row"><span>• ${modeLabel}</span><strong><span class="text-emerald-600">✓</span></strong></div>`);
+      let storage='';
+      try{
+        const estimate=window.__fmLastStorageEstimate||null;
+        if(estimate&&estimate.quota){const usage=Number(estimate.usage)||0,quota=Number(estimate.quota)||0;storage=`<div class="cloud-restore-storage"><strong class="block text-slate-700">IndexedDB-Speicher dieses Browsers</strong><div class="mt-1 flex justify-between gap-2"><span>Belegt: ${cloudSyncFormatStorageGB(usage)}</span><span>Verfügbar: ${cloudSyncFormatStorageGB(Math.max(0,quota-usage))}</span></div><div class="cloud-restore-storage-bar"><span style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></span></div><p class="mt-2">Die Schätzung ist unverbindlich. Browser können zusätzliche Speichergrenzen anwenden.</p></div>`;}
+        else storage='<p class="mt-2 text-[10px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
+      }catch(e){}
+      const summary=document.createElement('div');summary.id='cloud-restore-summary';summary.className='cloud-restore-summary';
+      summary.innerHTML=`<p class="mb-2 text-xs font-bold text-slate-800">Alte Daten mit Cloud-Backup ersetzen</p>${rows.join('')}<div class="cloud-restore-summary-row cloud-restore-summary-total"><span>Σ Geschätzter Import</span><strong>${cloudSyncFormatHumanSize(importBytes)}</strong></div>${storage}`;
+      const actions=confirm.querySelector('.cloud-restore-actions');confirm.insertBefore(summary,actions||confirm.querySelector('#cloud-restore-progress'));
+    }
+    function cloudSyncUpdateRestoreSummary(){cloudSyncRenderRestoreSummary();}
     async function cloudSyncLoadBackups(){
       if(!isGoogleDriveConnected()){updateCloudSyncDriveStatus();return;}
       const button=document.getElementById('cloud-sync-setup-button');
       const status=document.getElementById('cloud-sync-import-status');
       const list=document.getElementById('cloud-sync-backup-list');
       const confirm=document.getElementById('cloud-sync-import-confirm');
-      confirm.classList.add('hidden');list.classList.add('hidden');list.innerHTML='';
+      confirm.classList.add('hidden');list.classList.add('hidden');list.innerHTML='';cloudSyncSelectedBackupMeta=null;
       if(!isGoogleDriveConnected()){status.textContent='Google Drive ist nicht mehr verbunden. Bitte verbinde dein Konto erneut.';return;}
-      button.disabled=true;button.classList.add('opacity-60');status.innerHTML='<span class="inline-flex items-center gap-2"><span class="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-700"></span>Cloud-Sicherungen werden geladen …</span>';
+      button.disabled=true;button.classList.add('opacity-60');status.innerHTML='<span class="inline-flex items-center gap-2"><span class="h-3 w-3 animate-spin rounded-full border-2 border-indigo-200 border-t-indigo-700"></span>Cloud-Daten werden geladen ...</span>';
       try{
         const folderId=await getOrCreateGoogleDriveFolder();
         const q=`'${folderId}' in parents and trashed=false and mimeType='application/zip'`;
         const result=await googleDriveApi(`files?q=${encodeURIComponent(q)}&pageSize=50&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,modifiedTime,size)`);
         const files=(result.files||[]).filter(file=>file.id&&file.name&&file.name.toLowerCase().endsWith('.zip'));
+        const backupStamp=file=>{const match=(file.name||'').match(/backup-(\d{2})-(\d{2})-(\d{4})_(\d{2})_(\d{2})_(\d{2})\.zip$/i);if(match)return new Date(+match[3],+match[2]-1,+match[1],+match[4],+match[5],+match[6]).getTime();return file.modifiedTime?new Date(file.modifiedTime).getTime():0;};
+        files.sort((a,b)=>backupStamp(b)-backupStamp(a));
         if(!files.length){status.textContent='Es wurde noch keine Sicherung in deinem Focus-Manager-Cloud-Ordner gefunden.';return;}
-        status.textContent='Wähle den Cloud-Stand aus, den du in Focus Manager einrichten möchtest:';
-        list.innerHTML=files.map(file=>`<button type="button" class="w-full rounded-md border border-slate-200 bg-white p-2.5 text-left hover:border-slate-400 hover:bg-slate-50" onclick="cloudSyncSelectBackup('${encodeURIComponent(file.id)}','${encodeURIComponent(file.name)}')"><span class="block break-all text-xs font-semibold text-slate-800">${escapeHtml(file.name)}</span><span class="mt-1 block text-[10px] text-slate-400">${file.modifiedTime?new Date(file.modifiedTime).toLocaleString(appLanguage==='en'?'en-GB':'de-DE'):''}${file.size?' · '+(Number(file.size)/1024).toFixed(1)+' KB':''}</span></button>`).join('');
+        status.textContent='Bitte Backup auswählen:';
+        list.innerHTML=`<select id="cloud-sync-backup-select" aria-label="Backup auswählen" onchange="if(this.value){const option=this.options[this.selectedIndex];cloudSyncSelectBackup(option.dataset.id,option.dataset.name)}"><option value="">Bitte Backup auswählen</option>${files.map((file,index)=>{const stamp=backupStamp(file);const date=stamp?new Date(stamp):null;const dateText=date?date.toLocaleDateString('de-DE')+' · '+date.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' Uhr':'Zeitstempel nicht verfügbar';const size=file.size?cloudSyncFormatHumanSize(file.size):'Größe unbekannt';return `<option value="${index+1}" data-id="${encodeURIComponent(file.id)}" data-name="${encodeURIComponent(file.name)}">${index===0?'★ Neueste · ':''}${dateText} · ${size}</option>`;}).join('')}</select>`;
         list.classList.remove('hidden');
       }catch(err){status.textContent='Cloud-Sicherungen konnten nicht geladen werden: '+(err.message||String(err));}
       finally{button.disabled=false;button.classList.remove('opacity-60');}
@@ -12309,15 +12706,18 @@
         const blob=await response.blob();
         const inspected=await inspectBackupZip({target:{files:[new File([blob],fileName,{type:'application/zip'})]}});
         if(!inspected)throw new Error('Die ZIP-Sicherung konnte nicht geprüft werden.');
-        list.classList.add('hidden');
+        list.classList.remove('hidden');
         const preview=document.getElementById('backup-import-preview');if(preview)preview.classList.add('hidden');
         status.textContent='Cloud-Stand erfolgreich geprüft.';
         confirm.classList.remove('hidden');
-      }catch(err){status.textContent='Einrichten nicht möglich: '+(err.message||String(err));}
+        try{window.__fmLastStorageEstimate=navigator.storage?.estimate?await navigator.storage.estimate():null;}catch(e){window.__fmLastStorageEstimate=null;}
+        cloudSyncRenderRestoreSummary();
+      }catch(err){list.classList.remove('hidden');status.textContent='Einrichten nicht möglich: '+(err.message||String(err));}
     }
     function cloudSyncCancelImport(){
       pendingImportData=null;
       document.getElementById('cloud-sync-import-confirm')?.classList.add('hidden');
+      document.getElementById('cloud-sync-import-confirm')?.querySelector('#cloud-restore-summary')?.remove();
       document.getElementById('cloud-sync-import-status').textContent='Einrichten abgebrochen. Deine lokalen Daten bleiben unverändert.';
     }
 
@@ -12783,9 +13183,38 @@
         <p id="cloud-sync-upload-status" class="cloud-sync-status" aria-live="polite"></p>
       </section>
       <section id="cloud-sync-overwrite-panel" class="cloud-sync-panel hidden">
-        <div class="cloud-sync-grid">
-          <div class="cloud-sync-visual"><div class="cloud-sync-illustration" aria-label="Cloud-Daten werden in Focus Manager übernommen"><svg viewBox="0 0 52 52" width="100" height="100" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M13 38h26a9 9 0 0 0 1-18 14 14 0 0 0-26-3 10.5 10.5 0 0 0-1 21Z"/><path d="M26 17v14m-6-6 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Cloud-Sicherung herunterladen</h3><p>Wähle eine Sicherung aus Google Drive und übernimm sie lokal. Deine vorhandenen lokalen Daten werden erst nach Prüfung und deiner Bestätigung ersetzt.</p></div>
-          <div class="cloud-sync-actions"><label class="cloud-sync-private-option"><input id="cloud-sync-overwrite-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300"><span><strong>Anleitungen und Bilder mit übernehmen</strong><small>Private Inhalte bleiben standardmäßig ausgeschlossen.</small></span></label><button id="cloud-sync-setup-button" type="button" onclick="cloudSyncLoadBackups()" class="cloud-sync-primary">Cloud-Sicherung auswählen</button><p id="cloud-sync-import-status" class="cloud-sync-status" aria-live="polite"></p><div id="cloud-sync-backup-list" class="hidden max-h-48 space-y-2 overflow-y-auto"></div><div id="cloud-sync-import-confirm" class="hidden mt-2 rounded-lg border border-rose-200 bg-white p-3"><p class="text-xs font-semibold text-rose-900">Möchtest du die lokalen Daten wirklich durch diesen Cloud-Stand ersetzen?</p><p class="mt-1 text-[11px] leading-relaxed text-rose-800">Deine bisherigen lokalen Daten werden erst nach erfolgreicher Prüfung und IndexedDB-Transaktion ersetzt.</p><div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div><div class="mt-3 flex justify-end gap-2"><button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button><button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-rose-700 px-3 py-2 text-[11px] font-bold text-white">Ja, lokal ersetzen</button></div></div></div>
+        <div class="cloud-sync-upload-layout cloud-sync-overwrite-layout">
+          <div class="cloud-sync-left-column">
+            <div class="cloud-sync-flow-shell">
+              <div class="cloud-sync-flow" aria-label="Meine Cloud Focus Manager wird in Focus Manager übernommen">
+                <div class="cloud-sync-flow-item">
+                  <div class="cloud-sync-flow-icon cloud-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 34h27a8 8 0 0 0 1-16 13 13 0 0 0-24-3 9.5 9.5 0 0 0-4 19Z"/></svg></div>
+                  <div><strong>Meine Cloud</strong><small>/focus_manager</small></div>
+                </div>
+                <div class="cloud-sync-flow-arrow" aria-hidden="true"><svg viewBox="0 0 40 20" width="38" height="20" fill="none"><path d="M2 10h32m-8-7 8 7-8 7" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+                <div class="cloud-sync-flow-item">
+                  <div class="cloud-sync-flow-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="9" width="34" height="25" rx="3"/><path d="M18 40h12M24 34v6"/></svg></div>
+                  <div><strong>Focus Manager</strong></div>
+                </div>
+              </div>
+            </div>
+            <div class="cloud-sync-inclusions cloud-overwrite-choices" role="radiogroup" aria-label="Anleitungen beim Überschreiben">
+              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="without" checked onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Ohne Anleitungen überschreiben</strong></span></label>
+              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="extend" onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Mit neuen Anleitungen erweitern</strong></span></label>
+              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="replace" onchange="cloudSyncUpdateRestoreSummary()"><div class="cloud-overwrite-copy"><div class="cloud-overwrite-title"><strong style="font-size:11px !important;font-weight:700 !important;color:#334155 !important;line-height:1.4 !important;">Meine Anleitungen überschreiben</strong></div><div class="cloud-overwrite-description" style="font-size:10px !important;font-weight:400 !important;color:#64748b !important;line-height:1.25 !important;">Alte Anleitungen werden mit Cloud-Anleitungen ersetzt.</div></div></label>
+            </div>
+          </div>
+          <div class="cloud-sync-right-column cloud-overwrite-right-column">
+            <div class="cloud-sync-overwrite-load-row">
+              <p id="cloud-sync-import-status" class="cloud-sync-status" aria-live="polite"></p>
+              <button id="cloud-sync-setup-button" type="button" onclick="cloudSyncLoadBackups()" class="cloud-sync-primary cloud-sync-overwrite-load-button">Meine Backups laden</button>
+            </div>
+            <div id="cloud-sync-backup-list" class="hidden"></div>
+            <div id="cloud-sync-import-confirm" class="hidden mt-2 rounded-lg border border-slate-200 bg-white p-3">
+              <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div>
+              <div class="cloud-restore-actions mt-3 flex justify-end gap-2"><button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button><button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-rose-700 px-3 py-2 text-[11px] font-bold text-white">Ja, lokal ersetzen</button></div>
+            </div>
+          </div>
         </div>
       </section>
     </div>
