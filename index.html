@@ -1049,6 +1049,15 @@
       border-bottom: 1px solid #e2e8f0 !important;
     }
     .todo-block-card .card-title-compact { transform: translateY(1px) !important; }
+    .todo-block-header > .flex.items-center.gap-1\.5 { align-items: center !important; }
+    .todo-block-header button[aria-label="Karteikarte bearbeiten"] {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      line-height: 1 !important;
+      align-self: center !important;
+      margin-top: 1px !important;
+    }
     .task-row-item label > span:not(.line-through) {
       color: #334155 !important;
       font-size: 12px !important;
@@ -1243,7 +1252,13 @@
     .task-row-item label input[type="checkbox"] {
       flex: 0 0 16px !important;
       align-self: flex-start !important;
-      margin-top: 0.125rem !important;
+      margin-top: 0px !important;
+    }
+    /* Bei erledigten To-dos wächst die erste Textzeile auf 14px.
+       Checkbox-Offset dynamisch an diese größere Zeilenhöhe anpassen,
+       damit sie bei Ein- und Mehrzeilern zur ERSTEN Zeile mittig bleibt. */
+    .task-row-item label:has(> span.line-through) input[type="checkbox"] {
+      margin-top: 1.5px !important;
     }
     .task-row-item label > span {
       display: block !important;
@@ -4464,14 +4479,14 @@
       return `${cleanHrs}h`;
     }
 
-    function getTaskDurationInMinutes(task) {
+    function getTaskDurationInMinutes(task, allowLabelInference = true) {
       if (!task) return 0;
       let durObj = null;
       if (task.focusDuration && typeof task.focusDuration === 'object') {
         durObj = normalizeTaskFocusDuration(task.focusDuration.amount, task.focusDuration.unit);
       } else if (typeof task.focusMinutes === 'number' && task.focusMinutes > 0) {
         durObj = { amount: String(task.focusMinutes), unit: 'minutes' };
-      } else {
+      } else if (allowLabelInference) {
         durObj = inferTaskDurationFromLabel(task.label);
       }
       if (!durObj) return 0;
@@ -4496,10 +4511,18 @@
       return 0;
     }
 
+    function getInfoCardTotalMinutes(tasks) {
+      const list = Array.isArray(tasks) ? tasks : [];
+      return list.reduce((sum, task) => sum + getTaskDurationInMinutes(task, false), 0);
+    }
+
     function getBlockDisplayDuration(block) {
       if (!block) return '0m';
-      const totalMins = calculateBlockTotalMinutes(block.tasks, block.duration || block.badge);
-      return formatMinutesCompact(totalMins);
+      const isInfo = (block.cardType || 'todo') === 'info';
+      const totalMins = isInfo
+        ? getInfoCardTotalMinutes(block.tasks)
+        : calculateBlockTotalMinutes(block.tasks, block.duration || block.badge);
+      return isInfo && totalMins <= 0 ? '–' : formatMinutesCompact(totalMins);
     }
 
     function normalizeTaskFocusDuration(rawAmount, rawUnit) {
@@ -7537,7 +7560,7 @@
         ? `<ul class="info-bullet-list space-y-0.5 text-slate-800">
             ${block.tasks
               .map((task) => {
-                const taskMins = getTaskDurationInMinutes(task);
+                const taskMins = getTaskDurationInMinutes(task, false);
                 const taskCompactDur = taskMins > 0 ? formatMinutesCompact(taskMins) : '';
                 return `
                 <li
@@ -7961,16 +7984,17 @@
         section: sections.includes(block.section) ? block.section : (sections[0] || 'Tagesablauf'),
         availableSections: sections,
         tasks: (block.tasks || []).map((t) => {
-          const inferred = t.focusDuration
+          const isInfoCard = block.cardType === 'info';
+          const storedDuration = t.focusDuration
             ? normalizeTaskFocusDuration(t.focusDuration.amount, t.focusDuration.unit)
             : (typeof t.focusMinutes === 'number' && t.focusMinutes > 0
                 ? { amount: String(t.focusMinutes), unit: 'minutes' }
-                : inferTaskDurationFromLabel(t.label));
+                : null);
           return {
             id: t.id,
             label: t.label,
             done: Boolean(t.done),
-            focusDuration: inferred
+            focusDuration: storedDuration || (isInfoCard ? null : inferTaskDurationFromLabel(t.label))
           };
         }),
         editingDraftTaskId: null,
@@ -8044,7 +8068,7 @@
           done: false,
           focusDuration: t.focusDuration
             ? normalizeTaskFocusDuration(t.focusDuration.amount, t.focusDuration.unit)
-            : inferTaskDurationFromLabel(t.label)
+            : (card.cardType === 'info' ? null : inferTaskDurationFromLabel(t.label))
         })),
         editingDraftTaskId: null,
         isCustomPaletteOpen: false,
@@ -8120,18 +8144,24 @@
     }
 
     function updateEditorDurationSummary() {
-      const totalMins = calculateBlockTotalMinutes(cardEditorState.tasks, null);
+      const isInfo = cardEditorState.cardType === 'info';
+      const totalMins = isInfo
+        ? getInfoCardTotalMinutes(cardEditorState.tasks)
+        : calculateBlockTotalMinutes(cardEditorState.tasks, null);
       const badgeEl = document.getElementById('card-editor-auto-duration-badge');
       const dayBudgetEl = document.getElementById('card-editor-day-budget-hint');
       if (badgeEl) {
-        badgeEl.textContent = formatMinutesCompact(totalMins);
+        badgeEl.textContent = isInfo
+          ? (totalMins > 0 ? formatMinutesCompact(totalMins) : '–')
+          : formatMinutesCompact(totalMins);
       }
       if (dayBudgetEl) {
         const day = getActiveDayRecord(appState.selectedDayId);
         const otherBlocksMins = (day.blocks || [])
+          .filter((b) => (b.cardType || 'todo') !== 'info')
           .filter((b) => cardEditorState.mode !== 'edit' || b.id !== cardEditorState.editingBlockId)
           .reduce((sum, b) => sum + calculateBlockTotalMinutes(b.tasks, b.duration || b.badge), 0);
-        const dayTotalMins = otherBlocksMins + totalMins;
+        const dayTotalMins = otherBlocksMins + (isInfo ? 0 : totalMins);
         dayBudgetEl.textContent = `${formatMinutesCompact(dayTotalMins)} / 24h Tag`;
       }
     }
@@ -8270,7 +8300,7 @@
         durInput ? durInput.value : '',
         unitSelect ? unitSelect.value : 'minutes'
       );
-      const resolvedDur = explicitDur || inferTaskDurationFromLabel(label);
+      const resolvedDur = explicitDur || (cardEditorState.cardType === 'info' ? null : inferTaskDurationFromLabel(label));
 
       cardEditorState.tasks.push({
         id: 'draft-t-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
@@ -8357,7 +8387,7 @@
           id: 'draft-t-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
           label: pendingTaskText,
           done: false,
-          focusDuration: explicitDur || inferTaskDurationFromLabel(pendingTaskText)
+          focusDuration: explicitDur || (cardEditorState.cardType === 'info' ? null : inferTaskDurationFromLabel(pendingTaskText))
         });
         newTaskInput.value = '';
         if (newDurInput) newDurInput.value = '';
@@ -8365,8 +8395,12 @@
       }
 
       const isInfoCard = cardEditorState.cardType === 'info';
-      const totalMins = isInfoCard ? 0 : calculateBlockTotalMinutes(cardEditorState.tasks, null);
-      const compactDuration = isInfoCard ? '' : formatMinutesCompact(totalMins);
+      const totalMins = isInfoCard
+        ? getInfoCardTotalMinutes(cardEditorState.tasks)
+        : calculateBlockTotalMinutes(cardEditorState.tasks, null);
+      const compactDuration = isInfoCard
+        ? (totalMins > 0 ? formatMinutesCompact(totalMins) : '–')
+        : formatMinutesCompact(totalMins);
 
       if (cardEditorState.targetContext === 'template') {
         const cats = templateUiState.draft.categories || [...DEFAULT_TEMPLATE_CATEGORIES];
