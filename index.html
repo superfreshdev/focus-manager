@@ -5697,12 +5697,18 @@
       if (!isDayTodayOrFuture(day, activeWeek)) return false;
       const hasNoBlocks = !Array.isArray(day.blocks) || day.blocks.length === 0;
       const needsThisTemplate = day.appliedTemplateId !== tpl.id;
-      if (day.planned && needsThisTemplate) {
-        day.appliedTemplateId = tpl.id;
+
+      // Eine Vorlage darf bei der Navigation nur eine wirklich leere Tageskarte
+      // initialisieren. Vorhandene manuelle Karten dürfen nicht allein deshalb
+      // ersetzt werden, weil appliedTemplateId fehlt oder veraltet ist.
+      // Das verhinderte außerdem unnötige persistFullState()-Aufrufe beim Wechseln
+      // zwischen Tagen (mit vollständiger Serialisierung inkl. großer Anleitungen).
+      if (hasNoBlocks) {
+        applyTemplateToDay(day, tpl);
         return true;
       }
-      if (hasNoBlocks || needsThisTemplate) {
-        applyTemplateToDay(day, tpl);
+      if (day.planned && needsThisTemplate) {
+        day.appliedTemplateId = tpl.id;
         return true;
       }
       return false;
@@ -7811,8 +7817,8 @@
         }
       }
 
-      renderNotes();
-      renderReflection();
+      renderNotes(day);
+      renderReflection(day);
     }
 
     function renderSectionGroup(secGroup) {
@@ -9321,10 +9327,15 @@
       return day.todayNotes;
     }
 
+    let cachedHeaderNoteCount = null;
+    function invalidateHeaderNoteCount() {
+      cachedHeaderNoteCount = null;
+    }
+
     function updateHeaderNoteBadge() {
       const badge = document.getElementById('header-note-count');
-      // Der Cache-Zähler wird vor dem Kürzen des Wochenbestands aus ALLEN Wochen
-      // berechnet. Ihn direkt verwenden verhindert den veralteten IndexedDB-Zwischenwert.
+      // Im normalen Betrieb nur einmal über alle gespeicherten Wochen laufen.
+      // Tagesnavigation darf nicht jedes Mal sämtliche historischen Notizen zählen.
       if (window.__fmFastBootActive) {
         // Nur ein Zähler aus einem vollständigen, aktuellen Snapshot darf sofort erscheinen.
         // Alte Cache-Versionen bleiben bis zum IndexedDB-Abgleich verborgen.
@@ -9341,14 +9352,17 @@
         return;
       }
       const totalGeneral = Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0;
-      let totalDated = 0;
-      Object.values(appState.weeksStore || {}).forEach((week) => {
-        Object.values((week && week.days) || {}).forEach((dayRecord) => {
-          if (dayRecord && Array.isArray(dayRecord.todayNotes)) totalDated += dayRecord.todayNotes.length;
+      if (cachedHeaderNoteCount === null) {
+        let totalDated = 0;
+        Object.values(appState.weeksStore || {}).forEach((week) => {
+          Object.values((week && week.days) || {}).forEach((dayRecord) => {
+            if (dayRecord && Array.isArray(dayRecord.todayNotes)) totalDated += dayRecord.todayNotes.length;
+          });
         });
-      });
+        cachedHeaderNoteCount = totalGeneral + totalDated;
+      }
       if (badge) {
-        badge.textContent = String(totalGeneral + totalDated);
+        badge.textContent = String(cachedHeaderNoteCount);
         badge.style.visibility = 'visible';
         badge.removeAttribute('aria-busy');
       }
@@ -9413,6 +9427,7 @@
         text,
         createdAt: `${day.date}${getActiveDayYear(day, week)}`
       });
+      invalidateHeaderNoteCount();
 
       input.value = '';
       closeNoteComposer();
@@ -9461,13 +9476,14 @@
         const day = getActiveDayRecord(appState.selectedDayId);
         day.todayNotes = day.todayNotes.filter((n) => n.id !== noteId);
       }
+      invalidateHeaderNoteCount();
       if (appState.editingNoteId === noteId) appState.editingNoteId = null;
       persistFullState();
       updateHeaderNoteBadge();
       renderNotes();
     }
 
-    function renderNotes() {
+    function renderNotes(dayOverride = null) {
       const tabToday = document.getElementById('tab-notes-today');
       const tabGeneral = document.getElementById('tab-notes-general');
       const isToday = appState.activeNoteTab === 'today';
@@ -9487,7 +9503,7 @@
 
       const isPanelOpen = notesBody && !notesBody.classList.contains('hidden');
       const notes = getCurrentNotesArray();
-      const day = getActiveDayRecord(appState.selectedDayId);
+      const day = dayOverride || getActiveDayRecord(appState.selectedDayId);
       const week = getActiveWeekRecord();
 
       if (!isPanelOpen) {
@@ -10155,6 +10171,7 @@
           text,
           createdAt: `${day.date}${getActiveDayYear(day, week)}`
         });
+        invalidateHeaderNoteCount();
       } else {
         const target = getModalDatedNoteTarget();
         if (!Array.isArray(target.day.todayNotes)) target.day.todayNotes = [];
@@ -10162,6 +10179,7 @@
           id: Date.now(),
           text
         });
+        invalidateHeaderNoteCount();
       }
 
       input.value = '';
@@ -10225,6 +10243,7 @@
           dRec.todayNotes = dRec.todayNotes.filter((n) => String(n.id) !== String(noteId));
         }
       }
+      invalidateHeaderNoteCount();
       appState.editingModalNoteId = null;
       persistFullState();
       updateHeaderNoteBadge();
@@ -10444,8 +10463,8 @@
       renderReflection();
     }
 
-    function renderReflection() {
-      const day = getActiveDayRecord(appState.selectedDayId);
+    function renderReflection(dayOverride = null) {
+      const day = dayOverride || getActiveDayRecord(appState.selectedDayId);
       const entries = day.reflection.entries || [];
       const headerBadge = document.getElementById('reflection-header-badge');
       if (headerBadge) {
@@ -12512,13 +12531,42 @@
       return mb<1?`${(bytes/1024).toFixed(1).replace('.',',')} KB`:`${mb.toFixed(2).replace('.',',')} MB`;
     }
     function cloudSyncEstimateBytes(includeGuides){
-      const box=document.getElementById('backup-include-guides');
-      const previous=!!box?.checked;
-      if(box)box.checked=!!includeGuides;
+      // Niemals getBackupSnapshot()/JSON.stringify() für die Anzeige verwenden:
+      // Das würde den kompletten Zustand samt mehreren hundert MB Base64-Medien
+      // erneut parsen, kopieren und serialisieren – und zwar zweimal beim Öffnen.
       let bytes=0;
-      try{const snapshot=getBackupSnapshot();bytes=new TextEncoder().encode(JSON.stringify(snapshot)).length;}
-      catch(e){bytes=0;}
-      if(box)box.checked=previous;
+      try{
+        const stateForEstimate={
+          currentYear:appState.currentYear,
+          calendarViewYear:appState.calendarViewYear,
+          calendarSortOrder:appState.calendarSortOrder,
+          calendarDisplayMode:appState.calendarDisplayMode,
+          currentMonthIndex:appState.currentMonthIndex,
+          activeWeekId:appState.activeWeekId,
+          selectedDayId:appState.selectedDayId,
+          activeNoteTab:appState.activeNoteTab,
+          generalNotes:appState.generalNotes||[],
+          guides:includeGuides?(Array.isArray(appState.guides)?appState.guides:[]):[],
+          weeksStore:appState.weeksStore||{},
+          headerNoteCount:cachedHeaderNoteCount===null?0:cachedHeaderNoteCount,
+          headerNoteCountVersion:2,
+          savedAt:Date.now()
+        };
+        bytes+=cloudSyncEstimateJsonBytes(stateForEstimate);
+        BACKUP_KEYS.forEach(key=>{
+          if(key===STATE_STORAGE_KEY)return;
+          const raw=fmStorage.getItem(key);
+          if(raw===null)return;
+          if(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY){
+            bytes+=raw.length+2;
+            return;
+          }
+          try{bytes+=cloudSyncEstimateJsonBytes(JSON.parse(raw));}
+          catch(_){bytes+=raw.length;}
+        });
+      }catch(error){
+        console.warn('Focus Manager: Die Größenabschätzung war nicht vollständig möglich.',error);
+      }
       return bytes;
     }
     let cloudSyncEstimateRunId = 0;
