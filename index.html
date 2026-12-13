@@ -6716,8 +6716,12 @@
       renderCalendarQuarterView(appState.calendarViewYear);
       if (document.body.classList.contains('guides-open')) renderGuides();
       updateHeaderNoteBadge();
-      // Den frisch aus IndexedDB ermittelten Gesamtzähler in den nächsten Fast-Start übernehmen.
-      persistFullState();
+      // Nur den kleinen Start-Snapshot aktualisieren. Der vollständige Zustand
+      // liegt bereits unverändert in IndexedDB; ein erneutes JSON.stringify wäre
+      // bei großen eingebetteten Medien unnötig teuer.
+      if (fmStorage && typeof fmStorage.updateBootStateSnapshot === 'function') {
+        fmStorage.updateBootStateSnapshot(appState);
+      }
       translateStaticUi();
     };
 
@@ -6822,6 +6826,9 @@
         // Keine zusätzliche JSON.stringify-Vollkopie der aktiven Woche durchführen.
         snapshot.savedAt = Date.now();
         fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(snapshot));
+        if (fmStorage && typeof fmStorage.updateBootStateSnapshot === 'function') {
+          fmStorage.updateBootStateSnapshot(snapshot);
+        }
       } catch (e) {
         // Speicherfehler ignorieren
       }
@@ -12845,56 +12852,76 @@
   ];
   const STATE_KEY = 'my_focus_manager_final_state_v5';
 
-  function compactStateForBoot(rawValue) {
-    try {
-      const state = JSON.parse(rawValue);
-      if (!state || typeof state !== 'object') return rawValue;
-      const today = new Date();
-      const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-      const thursday = new Date(monday); thursday.setDate(monday.getDate() + 3);
-      const isoYear = thursday.getFullYear();
-      const jan4 = new Date(isoYear, 0, 4);
-      const jan4Monday = new Date(jan4); jan4Monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
-      const weekNo = Math.round((monday - jan4Monday) / 604800000) + 1;
-      const currentWeekId = `${isoYear}-kw${String(weekNo).padStart(2, '0')}`;
-      const sourceWeeks = state.weeksStore && typeof state.weeksStore === 'object' ? state.weeksStore : {};
-      const currentWeek = sourceWeeks[currentWeekId] || sourceWeeks[state.activeWeekId] || null;
-      const generalCount = Array.isArray(state.generalNotes) ? state.generalNotes.length : 0;
-      const datedCount = Object.values(sourceWeeks).reduce((sum, week) => sum + Object.values((week && week.days) || {}).reduce((daySum, day) => daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0);
-      const verifiedCount = state.headerNoteCountVersion === 2 && Number.isFinite(Number(state.headerNoteCount))
-        ? Math.max(0, Number(state.headerNoteCount)) : generalCount + datedCount;
-      return JSON.stringify({
-        ...state,
-        headerNoteCount: verifiedCount,
-        headerNoteCountVersion: 2,
-        guides: [],
-        generalNotes: [],
-        weeksStore: currentWeek ? { [currentWeek.weekId || currentWeekId]: currentWeek } : {},
-        savedAt: Number(state.savedAt) || Date.now()
-      });
-    } catch (_) { return rawValue; }
+  let compactBootStateValue = null;
+  let lastKnownPersistedSavedAt = 0;
+  function readSerializedStateSavedAt(raw) {
+    if (typeof raw !== 'string') return 0;
+    const marker = '"savedAt":';
+    const index = raw.lastIndexOf(marker);
+    if (index < 0) return 0;
+    const start = index + marker.length;
+    const end = raw.indexOf(',', start);
+    return Number(raw.slice(start, end < 0 ? start + 24 : end)) || 0;
   }
-
+  function compactStateObjectForBoot(state) {
+    if (!state || typeof state !== 'object') return null;
+    const today = new Date();
+    const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+    const thursday = new Date(monday); thursday.setDate(monday.getDate() + 3);
+    const isoYear = thursday.getFullYear();
+    const jan4 = new Date(isoYear, 0, 4);
+    const jan4Monday = new Date(jan4); jan4Monday.setDate(jan4.getDate() - ((jan4.getDay() + 6) % 7));
+    const weekNo = Math.round((monday - jan4Monday) / 604800000) + 1;
+    const currentWeekId = `${isoYear}-kw${String(weekNo).padStart(2, '0')}`;
+    const sourceWeeks = state.weeksStore && typeof state.weeksStore === 'object' ? state.weeksStore : {};
+    const currentWeek = sourceWeeks[currentWeekId] || sourceWeeks[state.activeWeekId] || null;
+    const generalCount = Array.isArray(state.generalNotes) ? state.generalNotes.length : 0;
+    const datedCount = Object.values(sourceWeeks).reduce((sum, week) =>
+      sum + Object.values((week && week.days) || {}).reduce((daySum, day) =>
+        daySum + (Array.isArray(day && day.todayNotes) ? day.todayNotes.length : 0), 0), 0);
+    const verifiedCount = state.headerNoteCountVersion === 2 && Number.isFinite(Number(state.headerNoteCount))
+      ? Math.max(0, Number(state.headerNoteCount)) : generalCount + datedCount;
+    return {
+      currentYear: state.currentYear, calendarViewYear: state.calendarViewYear,
+      calendarSortOrder: state.calendarSortOrder, calendarDisplayMode: state.calendarDisplayMode,
+      currentMonthIndex: state.currentMonthIndex, activeWeekId: state.activeWeekId,
+      selectedDayId: state.selectedDayId, activeNoteTab: state.activeNoteTab,
+      cleanResetPending: state.cleanResetPending, headerNoteCount: verifiedCount,
+      headerNoteCountVersion: 2, guides: [], generalNotes: [],
+      weeksStore: currentWeek ? { [currentWeek.weekId || currentWeekId]: currentWeek } : {},
+      savedAt: Number(state.savedAt) || lastKnownPersistedSavedAt || Date.now()
+    };
+  }
   function writeBootCache(values) {
     try {
       const compact = {};
       BOOT_CACHE_KEYS.forEach(key => {
-        if (values.has(key)) {
-          compact[key] = key === STATE_KEY ? compactStateForBoot(values.get(key)) : values.get(key);
-        }
+        if (!values.has(key)) return;
+        if (key === STATE_KEY) {
+          if (compactBootStateValue) compact[key] = compactBootStateValue;
+        } else compact[key] = values.get(key);
       });
-      window.localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify({ version: 1, values: compact }));
+      if (!compact[STATE_KEY]) return;
+      window.localStorage.setItem(BOOT_CACHE_KEY, JSON.stringify({ version: 2, values: compact }));
     } catch (error) {
-      // Cache ist nur eine Startbeschleunigung. IndexedDB bleibt immer die Quelle der Wahrheit.
       console.info('Focus Manager: Der kleine Start-Cache konnte nicht aktualisiert werden.', error);
     }
+  }
+  function updateCompactBootState(state, values) {
+    const compactState = compactStateObjectForBoot(state);
+    if (!compactState) return;
+    compactBootStateValue = JSON.stringify(compactState);
+    if (values) writeBootCache(values);
   }
 
   function readBootCache() {
     try {
       const parsed = JSON.parse(window.localStorage.getItem(BOOT_CACHE_KEY) || 'null');
-      if (parsed && parsed.version === 1 && parsed.values && parsed.values[STATE_KEY]) return parsed.values;
+      if (parsed && parsed.version === 2 && parsed.values && parsed.values[STATE_KEY]) {
+        compactBootStateValue = parsed.values[STATE_KEY];
+        return parsed.values;
+      }
     } catch (_) { /* Ohne Cache wird der normale IndexedDB-Start verwendet. */ }
     return null;
   }
@@ -12904,8 +12931,9 @@
     const dirtyKeys = new Set();
     const facade = {
       getItem(key) { key = String(key); return values.has(key) ? values.get(key) : null; },
-      setItem(key, value) { key = String(key); value = String(value); values.set(key, value); dirtyKeys.add(key); writeBootCache(values); },
-      removeItem(key) { key = String(key); values.delete(key); dirtyKeys.add(key); writeBootCache(values); },
+      setItem(key, value) { key = String(key); value = String(value); values.set(key, value); dirtyKeys.add(key); if(key!==STATE_KEY)writeBootCache(values); },
+      removeItem(key) { key = String(key); values.delete(key); dirtyKeys.add(key); if(key!==STATE_KEY)writeBootCache(values); },
+      updateBootStateSnapshot(state) { updateCompactBootState(state, values); },
       key(index) { return Array.from(values.keys())[Number(index)] ?? null; },
       get length() { return values.size; },
       async flush() {},
@@ -12950,7 +12978,7 @@
       getItem(key) { key = String(key); return cache.has(key) ? cache.get(key) : null; },
       setItem(key, value) {
         key = String(key); value = String(value); cache.set(key, value);
-        writeBootCache(cache);
+        if(key!==STATE_KEY)writeBootCache(cache);
         enqueueWrite(store => store.put({ key, value }));
       },
       removeItem(key) {
@@ -12964,6 +12992,7 @@
         if (lastWriteError) { const error = lastWriteError; lastWriteError = null; throw error; }
       },
       primeBootCache() { writeBootCache(cache); },
+      updateBootStateSnapshot(state) { updateCompactBootState(state, cache); },
       async replaceKeys(keys, entries) {
         await facade.flush();
         const normalizedKeys=keys.map(String);
@@ -12975,7 +13004,7 @@
         await transactionDone(tx);
         normalizedKeys.forEach(key=>cache.delete(key));
         normalizedEntries.forEach(entry=>cache.set(entry.key,entry.value));
-        writeBootCache(cache);
+        if(!normalizedKeys.includes(STATE_KEY))writeBootCache(cache);
       },
       async clearLegacyLocalData() {
         const keys=[];
@@ -13036,13 +13065,25 @@
 
     const bootRaw = bootValues.get(STATE_KEY);
     if (bootRaw) {
-      let bootState = null, dbState = null;
+      let bootState = null;
       try { bootState = JSON.parse(bootRaw); } catch (_) {}
-      try { const raw=byKey.get(STATE_KEY); dbState=raw?JSON.parse(raw):null; } catch (_) {}
       if (bootState && typeof bootState === 'object') {
         const bootSavedAt = Number(bootState.savedAt) || 0;
-        const dbSavedAt = Number(dbState && dbState.savedAt) || 0;
-        if (!dbState || (bootSavedAt && bootSavedAt >= dbSavedAt)) {
+        const dbRaw = byKey.get(STATE_KEY);
+        let dbSavedAt = 0;
+        if (typeof dbRaw === 'string') {
+          const marker = '"savedAt":';
+          const markerIndex = dbRaw.lastIndexOf(marker);
+          if (markerIndex >= 0) {
+            const valueStart = markerIndex + marker.length;
+            const valueEnd = dbRaw.indexOf(',', valueStart);
+            dbSavedAt = Number(dbRaw.slice(valueStart, valueEnd < 0 ? valueStart + 24 : valueEnd)) || 0;
+          }
+        }
+        // Equal timestamps mean IndexedDB already contains this persisted state.
+        if (!dbRaw || (bootSavedAt && bootSavedAt > dbSavedAt)) {
+          let dbState = null;
+          try { dbState = dbRaw ? JSON.parse(dbRaw) : null; } catch (_) {}
           const merged = dbState && typeof dbState === 'object' ? dbState : {};
           merged.weeksStore = merged.weeksStore && typeof merged.weeksStore === 'object' ? merged.weeksStore : {};
           const weekEntries = bootState.weeksStore && typeof bootState.weeksStore === 'object' ? bootState.weeksStore : {};
@@ -13071,6 +13112,7 @@
 
   async function finishIndexedDbHydration(bootFacade) {
     const {db, byKey} = await loadIndexedDbEntries();
+    lastKnownPersistedSavedAt = readSerializedStateSavedAt(byKey.get(STATE_KEY));
     const changedKeys = bootFacade ? Array.from(mergeBootValuesIntoDatabase(byKey, bootFacade)) : [];
     const allEntries = Array.from(byKey, ([key,value]) => ({key,value}));
     if (changedKeys.length) {
