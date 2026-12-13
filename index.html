@@ -4688,6 +4688,7 @@
   <script id="fm-app-source" type="text/plain">
 
     const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
+    const GUIDES_STORAGE_KEY = 'my_focus_manager_guides_v1';
     const CALENDAR_PREFS_STORAGE_KEY = 'my_focus_manager_calendar_prefs_v1';
     let calendarMetricsRevision = 0;
     const calendarMetricsCache = new Map();
@@ -6820,7 +6821,6 @@
           selectedDayId: appState.selectedDayId,
           activeNoteTab: appState.activeNoteTab,
           generalNotes: appState.generalNotes,
-          guides: appState.guides || [],
           weeksStore: appState.weeksStore,
           headerNoteCount: (Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0) +
             Object.values(appState.weeksStore || {}).reduce((sum, week) => sum +
@@ -6850,7 +6850,20 @@
           appState.weeksStore = parsed.weeksStore;
           normalizePersistedWeeksStore(appState.weeksStore);
         }
-        if (Array.isArray(parsed.guides)) appState.guides = parsed.guides;
+        // Große Anleitungen (häufig inklusive Base64-Bildern) liegen separat,
+        // damit Tagesänderungen nicht jedes Mal sämtliche Medien serialisieren.
+        const separateGuidesRaw = fmStorage.getItem(GUIDES_STORAGE_KEY);
+        if (separateGuidesRaw) {
+          try { const separateGuides = JSON.parse(separateGuidesRaw); if (Array.isArray(separateGuides)) appState.guides = separateGuides; } catch (_) {}
+        } else if (Array.isArray(parsed.guides)) {
+          appState.guides = parsed.guides;
+          try {
+            fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(appState.guides));
+            // Einmalige Migration: große Medien sofort aus dem Hauptzustand entfernen.
+            delete parsed.guides;
+            fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(parsed));
+          } catch (migrationError) { console.warn('Focus Manager: Anleitungen konnten noch nicht ausgelagert werden.', migrationError); }
+        }
         if (Number.isFinite(Number(parsed.headerNoteCount))) appState.bootHeaderNoteCount = Math.max(0, Number(parsed.headerNoteCount));
         appState.bootHeaderNoteCountVersion = Number(parsed.headerNoteCountVersion) || 0;
         // A confirmed factory reset must also discard the in-memory starter week
@@ -9925,14 +9938,18 @@
     }
     document.addEventListener('click',event=>{const button=event.target.closest('[data-guide-gallery-add]');if(button){document.getElementById(`${button.dataset.guideGalleryAdd}-input`)?.click();}});
     document.addEventListener('change',event=>{const input=event.target.closest('[data-guide-gallery-input]');if(input){addGuideGalleryImages(input.dataset.guideGalleryInput,input.files);input.value='';}});
+    function persistGuidesState(){
+      try { fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(Array.isArray(appState.guides) ? appState.guides : [])); }
+      catch(error) { console.error('Focus Manager: Anleitungen konnten nicht gespeichert werden.', error); }
+    }
     function saveGuide(id){
       const title=document.getElementById('guide-title').value.trim(); const content=serializeGuideEditorContent();
       if(!title){alert(uiText('Bitte gib deiner Anleitung einen Titel.'));document.getElementById('guide-title').focus();return;}
       const record={id:id||('guide-'+Date.now()),title,summary:stripGuideHtml(content),category:document.getElementById('guide-category').value.trim(),icon:document.getElementById('guide-icon').value.trim()||'✦',color:document.getElementById('guide-color').value,content,updatedAt:new Date().toISOString()};
       const index=(appState.guides||[]).findIndex(g=>String(g.id)===String(record.id)); if(index>=0)appState.guides[index]=record;else{if(!Array.isArray(appState.guides))appState.guides=[];appState.guides.unshift(record);}
-      persistFullState();closeGuideEditor();renderGuides();updateGuidesCounts();
+      persistGuidesState();persistFullState();closeGuideEditor();renderGuides();updateGuidesCounts();
     }
-    function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistFullState();renderGuides();}
+    function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistGuidesState();persistFullState();renderGuides();}
     function handleGuideContentClick(event){const img=event.target.closest('.guide-gallery-block img');if(!img)return;const gallery=img.closest('.guide-gallery-block');const guide=guideById(activeGuideId);if(!guide)return;const imgs=Array.from(gallery.querySelectorAll('img'));openGuideLightbox(guide.id,imgs.indexOf(img),gallery);}
     function openGuideLightbox(guideId,index,gallery){const imgs=Array.from(gallery.querySelectorAll('img'));const modal=document.createElement('div');modal.className='guide-lightbox';modal.id='guide-lightbox';modal.innerHTML=`<button class="guide-lightbox-close" onclick="closeGuideLightbox()">×</button><button class="guide-lightbox-prev" onclick="moveGuideLightbox(-1)">‹</button><img id="guide-lightbox-image" src="${imgs[index].src}" alt=""><button class="guide-lightbox-next" onclick="moveGuideLightbox(1)">›</button><div class="guide-lightbox-strip">${imgs.map((im,i)=>`<button onclick="setGuideLightbox(${i})" class="${i===index?'active':''}"><img src="${im.src}" alt=""></button>`).join('')}</div>`;document.body.appendChild(modal);guideLightbox={guideId,index,images:imgs.map(im=>im.src)};}
     function setGuideLightbox(index){if(!guideLightbox.images?.length)return;guideLightbox.index=(index+guideLightbox.images.length)%guideLightbox.images.length;document.getElementById('guide-lightbox-image').src=guideLightbox.images[guideLightbox.index];document.querySelectorAll('.guide-lightbox-strip button').forEach((b,i)=>b.classList.toggle('active',i===guideLightbox.index));}
@@ -11678,6 +11695,7 @@
       try {
         // Nur Daten dieses Focus-Managers entfernen – keine anderen Website-Daten.
         Object.keys(fmStorage).filter((key) => key.startsWith('my_focus_manager_')).forEach((key) => fmStorage.removeItem(key));
+        fmStorage.removeItem(GUIDES_STORAGE_KEY);
         fmStorage.setItem(CLEAN_RESET_STORAGE_KEY, '1');
         fmStorage.setItem(THEME_STORAGE_KEY, 'indigo-pro');
         fmStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
@@ -11819,8 +11837,13 @@
         const value=next[key];
         if(value!==null && typeof value!=='undefined') entries.push({key,value:(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value)});
       });
+      const replaceKeys=[...BACKUP_KEYS];
+      if(guideMode==='replace'||guideMode==='extend'){
+        entries.push({key:GUIDES_STORAGE_KEY,value:JSON.stringify(importedState.guides||[])});
+        replaceKeys.push(GUIDES_STORAGE_KEY);
+      }
       try{
-        await fmStorage.replaceKeys(BACKUP_KEYS,entries);
+        await fmStorage.replaceKeys(replaceKeys,entries);
         await fmStorage.flush();
       }catch(error){
         if(error && (error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED')){
@@ -13005,7 +13028,9 @@
   }
 
   function createStorageFacade(db, initialEntries) {
-    const cache = new Map(initialEntries.map(entry => [String(entry.key), String(entry.value)]));
+    const cache = initialEntries instanceof Map
+      ? initialEntries
+      : new Map(initialEntries.map(entry => [String(entry.key), String(entry.value)]));
     let writeChain = Promise.resolve();
     let lastWriteError = null;
 
@@ -13075,12 +13100,20 @@
   async function loadIndexedDbEntries() {
     const db = await openDatabase();
     const txRead = db.transaction(STORE_NAME, 'readonly');
-    const storedEntries = await new Promise((resolve, reject) => {
-      const request = txRead.objectStore(STORE_NAME).getAll();
-      request.onsuccess = () => resolve(request.result || []);
+    // Cursor statt getAll(): vermeidet ein zusätzliches Array mit sämtlichen
+    // (potenziell sehr großen) Storage-Strings während des Starts.
+    const byKey = await new Promise((resolve, reject) => {
+      const result = new Map();
+      const request = txRead.objectStore(STORE_NAME).openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) { resolve(result); return; }
+        const entry = cursor.value;
+        result.set(String(entry.key), String(entry.value));
+        cursor.continue();
+      };
       request.onerror = () => reject(request.error || new Error('IndexedDB-Daten konnten nicht gelesen werden.'));
     });
-    const byKey = new Map(storedEntries.map(entry => [String(entry.key), String(entry.value)]));
     const legacyKeys = [];
     try {
       for (let i=0;i<window.localStorage.length;i++) {
@@ -13088,7 +13121,7 @@
         if(key&&key.startsWith(APP_PREFIX)&&key!==BOOT_CACHE_KEY) legacyKeys.push(key);
       }
     } catch(error) {
-      if(!storedEntries.length) throw new Error('Der bisherige lokale Speicher ist nicht lesbar und IndexedDB enthält noch keine Focus-Manager-Daten. Bitte Browser-Speicherzugriff erlauben und erneut laden.');
+      if(!byKey.size) throw new Error('Der bisherige lokale Speicher ist nicht lesbar und IndexedDB enthält noch keine Focus-Manager-Daten. Bitte Browser-Speicherzugriff erlauben und erneut laden.');
     }
     const migrationEntries=legacyKeys.filter(key=>!byKey.has(key)).map(key=>({key,value:window.localStorage.getItem(key)})).filter(entry=>entry.value!==null);
     if(migrationEntries.length){
@@ -13162,7 +13195,6 @@
     const {db, byKey} = await loadIndexedDbEntries();
     lastKnownPersistedSavedAt = readSerializedStateSavedAt(byKey.get(STATE_KEY));
     const changedKeys = bootFacade ? Array.from(mergeBootValuesIntoDatabase(byKey, bootFacade)) : [];
-    const allEntries = Array.from(byKey, ([key,value]) => ({key,value}));
     if (changedKeys.length) {
       const tx=db.transaction(STORE_NAME,'readwrite');
       const store=tx.objectStore(STORE_NAME);
@@ -13172,7 +13204,7 @@
       });
       await transactionDone(tx);
     }
-    window.fmStorage = createStorageFacade(db, allEntries);
+    window.fmStorage = createStorageFacade(db, byKey);
     window.__fmFastBootActive = false;
     if (window.fmStorage && typeof window.fmStorage.primeBootCache === 'function') window.fmStorage.primeBootCache();
     try { if(navigator.storage?.persist) await navigator.storage.persist(); } catch(error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.',error); }
@@ -13199,7 +13231,7 @@
 
     // Einmaliger Warmstart für Bestandsinstallationen ohne Start-Cache.
     const {db, byKey} = await loadIndexedDbEntries();
-    window.fmStorage = createStorageFacade(db, Array.from(byKey, ([key,value])=>({key,value})));
+    window.fmStorage = createStorageFacade(db, byKey);
     window.__fmFastBootActive = false;
     try { if(navigator.storage?.persist) await navigator.storage.persist(); } catch(error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.',error); }
     injectAndInitializeApp();
