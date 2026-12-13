@@ -11701,7 +11701,7 @@
         // Ältere Focus-Manager-Backups enthalten nicht zwingend alle heute bekannten
         // Storage-Schlüssel. Fehlende Schlüssel bleiben deshalb auf dem aktuellen
         // lokalen Stand, statt die gesamte Sicherung als ungültig abzulehnen.
-        const storage=JSON.parse(JSON.stringify(config.storage));
+        const storage=config.storage;
         for(const key of BACKUP_KEYS){
           if(!Object.prototype.hasOwnProperty.call(storage,key)){
             const current=fmStorage.getItem(key);
@@ -11728,12 +11728,15 @@
             for(const media of holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]')){
               const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
               const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
-              const bytes=await asset.async('uint8array');
+              const assetBlob=await asset.async('blob');
               const ext=path.split('.').pop().toLowerCase();
               const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
-              media.setAttribute('src',guideBytesToDataUrl(bytes,mime));
-              if(media.tagName==='VIDEO')media.dataset.size=String(bytes.byteLength);
-              guideImageCount++; guideImageBytes+=bytes.byteLength;
+              media.setAttribute('src',await guideBlobToDataUrl(assetBlob,mime));
+              if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
+              guideImageCount++; guideImageBytes+=assetBlob.size;
+              // Bereits verarbeitete ZIP-Mediendatei freigeben, damit nicht alle
+              // komprimierten Assets bis zum Ende der Prüfung im RAM verbleiben.
+              zip.remove(path);
             }
             guide.content=holder.innerHTML;
           }
@@ -11749,7 +11752,7 @@
           }
         }
         pendingImportData=storage;
-        const payloadBytes=new Blob(BACKUP_KEYS.map(k=>storage[k]===null||typeof storage[k]==='undefined'?'':(typeof storage[k]==='string'?storage[k]:JSON.stringify(storage[k])))).size;
+        const payloadBytes=BACKUP_KEYS.reduce((sum,key)=>sum+cloudSyncEstimateJsonBytes(storage[key]),0);
         let estimate=null; try{if(navigator.storage?.estimate)estimate=await navigator.storage.estimate();}catch(e){}
         const usage=Number(estimate?.usage||0),quota=Number(estimate?.quota||0),available=Math.max(0,quota-usage);
         const nearLimit=!!quota && payloadBytes>available*0.85;
@@ -11776,9 +11779,9 @@
       if(guideMode==='without'){
         delete importedState.guides;
       }else if(guideMode==='extend'){
-        let localState={};
-        try{localState=JSON.parse(fmStorage.getItem(STATE_STORAGE_KEY)||'{}')||{};}catch(e){}
-        const localGuides=Array.isArray(localState.guides)?localState.guides:[];
+        // appState ist bereits der aktive lokale Stand. Nicht erneut die komplette
+        // JSON-Storage-Zeichenkette parsen: Sie kann hunderte MB Mediendaten enthalten.
+        const localGuides=Array.isArray(appState.guides)?appState.guides:[];
         const seen=new Set(localGuides.map(g=>g&&g.id).filter(Boolean));
         importedState.guides=[...localGuides,...cloudGuides.filter(g=>!g?.id||!seen.has(g.id))];
       }else if(guideMode==='replace'){
@@ -11965,10 +11968,14 @@
       for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
       return {mime:match[1],bytes};
     }
-    function guideBytesToDataUrl(bytes,mime) {
-      let binary=''; const chunk=0x8000;
-      for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
-      return `data:${mime};base64,${btoa(binary)}`;
+    async function guideBlobToDataUrl(blob,mime) {
+      const source=blob.type===mime?blob:blob.slice(0,blob.size,mime);
+      return await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(reader.error||new Error('Mediendatei konnte nicht gelesen werden.'));
+        reader.readAsDataURL(source);
+      });
     }
     async function createBackupZip() {
       const result = document.getElementById('backup-export-result');
@@ -12641,16 +12648,39 @@
       return `${(value/(1024*1024*1024)).toFixed(2)} GB`;
     }
     function cloudSyncFormatStorageGB(bytes){return `${(Math.max(0,Number(bytes)||0)/1024/1024/1024).toFixed(2)} GB`;}
+    function cloudSyncEstimateJsonBytes(root){
+      // Näherungswert ohne JSON.stringify: Besonders große Base64-Medienstrings
+      // werden nur über ihre Länge gezählt und nicht nochmals kopiert oder gescannt.
+      let bytes=2;
+      const stack=[root];
+      while(stack.length){
+        const value=stack.pop();
+        if(value===null){bytes+=4;continue;}
+        const type=typeof value;
+        if(type==='string'){bytes+=value.length+2;}
+        else if(type==='number'||type==='boolean'){bytes+=String(value).length;}
+        else if(Array.isArray(value)){
+          bytes+=2+Math.max(0,value.length-1);
+          for(let i=value.length-1;i>=0;i--)stack.push(value[i]);
+        }else if(type==='object'){
+          const keys=Object.keys(value);bytes+=2+Math.max(0,keys.length-1);
+          for(let i=keys.length-1;i>=0;i--){
+            const key=keys[i];bytes+=key.length+3;stack.push(value[key]);
+          }
+        }
+      }
+      return bytes;
+    }
     function cloudSyncRenderRestoreSummary(){
       const confirm=document.getElementById('cloud-sync-import-confirm');
       if(!confirm||!pendingImportData)return;
       confirm.querySelector('#cloud-restore-summary')?.remove();
       const state=pendingImportData[STATE_STORAGE_KEY]&&typeof pendingImportData[STATE_STORAGE_KEY]==='object'?pendingImportData[STATE_STORAGE_KEY]:{};
       const guides=Array.isArray(state.guides)?state.guides:[];
-      const guideBytes=new Blob([JSON.stringify(guides)]).size;
+      const guideBytes=cloudSyncEstimateJsonBytes(guides);
       const focusSnapshot={...pendingImportData,[STATE_STORAGE_KEY]:{...state}};
       delete focusSnapshot[STATE_STORAGE_KEY].guides;
-      const focusBytes=new Blob([JSON.stringify(focusSnapshot)]).size;
+      const focusBytes=cloudSyncEstimateJsonBytes(focusSnapshot);
       const mode=document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
       const importBytes=focusBytes+(mode==='without'?0:guideBytes);
       const rows=[
