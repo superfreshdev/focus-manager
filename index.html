@@ -13351,11 +13351,9 @@
     }
 
     function toggleCalendarArchiveDrawer() {
+      // Das Archiv ist eine reine Jahres-Auswahl: Öffnen zeigt 2025,
+      // schließt die Auswahl wieder, verschwindet der Jahrespunkt.
       appState.isCalendarArchiveOpen = !appState.isCalendarArchiveOpen;
-      if (appState.isCalendarArchiveOpen && appState.calendarViewYear !== 2025) {
-        selectCalendarYear(2025);
-        return;
-      }
       syncCalendarYearButtons();
     }
 
@@ -13497,16 +13495,18 @@
         </g>`;
       }).join('');
       const dateTicks = [...new Set([1,5,10,15,20,25,daysInMonth])].map(day => `<text x="${x(day-1) - (!compact && day === daysInMonth ? 20 : 0)}" y="${compact ? chartHeight-2 : chartHeight-6}" text-anchor="middle" font-size="${compact?21:12}" font-weight="${compact?600:400}" fill="${compact?'currentColor':'#94a3b8'}" opacity="${compact?'.88':'.95'}">${day}</text>`).join('');
+      // Gleiche Badge-Struktur in Jahres- und Einzelmonatsansicht;
+      // im fokussierten Einzelmonat etwas großzügiger dimensioniert.
       const statLine = compact
         ? `<div class="grid grid-cols-3 gap-1.5 mb-1.5 text-[10px] tabular-nums">
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-white/80 px-1.5 py-1 text-center text-slate-600">Min.: <b class="font-bold text-slate-500">${fmt(min)}</b></span>
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-white/80 px-1.5 py-1 text-center text-slate-600">${appLanguage==='en'?'Avg.':'Ø'}: <b class="font-bold text-slate-500">${fmt(average)}</b></span>
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-white/80 px-1.5 py-1 text-center text-slate-600">Max.: <b class="font-bold text-slate-500">${fmt(max)}</b></span>
           </div>`
-        : `<div class="grid grid-cols-3 gap-2 mb-2 text-[11px] tabular-nums">
-            <span class="flex flex-col items-start justify-center rounded-md border border-slate-200 bg-slate-100 px-3 py-1.5 text-slate-500"><span class="font-medium uppercase tracking-wide">Min</span><b class="mt-0.5 text-base font-bold text-slate-800">${fmtMonth(min)}</b></span>
-            <span class="flex flex-col items-start justify-center rounded-md border border-slate-200 bg-slate-100 px-3 py-1.5 text-slate-500"><span class="font-medium uppercase tracking-wide">${appLanguage==='en'?'Average':'Durchschnitt'}</span><b class="mt-0.5 text-base font-bold text-slate-800">${fmtMonth(average)}</b></span>
-            <span class="flex flex-col items-start justify-center rounded-md border border-slate-200 bg-slate-100 px-3 py-1.5 text-slate-500"><span class="font-medium uppercase tracking-wide">Max</span><b class="mt-0.5 text-base font-bold text-slate-800">${fmtMonth(max)}</b></span>
+        : `<div class="grid grid-cols-3 gap-2 mb-2 text-xs sm:text-sm tabular-nums">
+            <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2.5 sm:px-3 py-2 text-center text-slate-600">Min.: <b class="font-bold text-slate-800">${fmtMonth(min)}</b></span>
+            <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2.5 sm:px-3 py-2 text-center text-slate-600">${appLanguage==='en'?'Avg.':'Ø'}: <b class="font-bold text-slate-800">${fmtMonth(average)}</b></span>
+            <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2.5 sm:px-3 py-2 text-center text-slate-600">Max.: <b class="font-bold text-slate-800">${fmtMonth(max)}</b></span>
           </div>`;
       const noData = `<div class="${compact?'flex flex-1 min-h-0':'flex'} items-center justify-center w-full ${compact?'':'h-[300px]'}"><span class="text-[20px] font-medium tracking-wide text-slate-400/75">No Data</span></div>`;
       const chart = hasData ? `<div class="relative w-full overflow-visible ${compact?'calendar-stat-chart-wrap':''}">
@@ -13592,7 +13592,7 @@
         archiveCaret.textContent = appState.isCalendarArchiveOpen ? '▴' : '▾';
       }
       if (archivePill) {
-        archivePill.classList.toggle('hidden', !appState.isCalendarArchiveOpen && !isArchiveSelected);
+        archivePill.classList.toggle('hidden', !appState.isCalendarArchiveOpen);
       }
       if (btn2025) {
         btn2025.className = isArchiveSelected
