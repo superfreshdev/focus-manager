@@ -2755,7 +2755,7 @@
     /* Eigenständige Fortschrittsmaske für Cloud-Upload und Wiederherstellung. */
     #cloud-sync-task-overlay{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(2px)}
     #cloud-sync-task-overlay.hidden{display:none}
-    #cloud-sync-task-card{width:min(100%,430px);border:1px solid #dbe3ee;border-radius:12px;background:#fff;padding:24px 20px;box-shadow:0 24px 70px rgba(15,23,42,.28);text-align:center}
+    #cloud-sync-task-card{position:relative;width:min(100%,430px);border:1px solid #dbe3ee;border-radius:12px;background:#fff;padding:24px 20px;box-shadow:0 24px 70px rgba(15,23,42,.28);text-align:center}
     #cloud-sync-task-spinner{width:42px;height:42px;margin:0 auto 15px;border:4px solid #e0e7ff;border-top-color:#4f46e5;border-radius:50%;animation:fmCloudSpin .85s linear infinite}
     #cloud-sync-task-overlay.is-success #cloud-sync-task-spinner{display:none}
     #cloud-sync-task-overlay.is-error #cloud-sync-task-spinner{display:none}
@@ -14675,7 +14675,10 @@
     // Low-memory restore path for "replace": only one guide is expanded and
     // serialized at a time. Full guide records are staged in IndexedDB under
     // temporary keys, then promoted in one transaction after every record is ready.
-    async function materializePendingBackupGuidesToTemp(guides){
+    let cloudRestoreAbortController=null;
+    let cloudRestoreCommitStarted=false;
+    function cloudRestoreThrowIfAborted(signal){if(signal?.aborted){const error=new Error('Wiederherstellung wurde abgebrochen.');error.name='AbortError';throw error;}}
+    async function materializePendingBackupGuidesToTemp(guides,signal){
       if(!Array.isArray(guides)||!guides.length)return {metadata:[],tempPairs:[]};
       if(!pendingBackupZip)throw new Error('Die ZIP-Mediendaten sind nicht mehr verfügbar. Bitte wähle das Backup erneut aus.');
       if(typeof fmStorage.promoteTempGuideRecords!=='function')throw new Error('Die speicherschonende Wiederherstellung ist in diesem Browser nicht verfügbar.');
@@ -14687,12 +14690,14 @@
       }
       let guideIndex=0;
       for(const sourceGuide of guides){
+        cloudRestoreThrowIfAborted(signal);
         const guide={...sourceGuide};
         const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
         // Den großen ursprünglichen HTML-String sofort freigeben, sobald der DOM-Puffer steht.
         sourceGuide.content='';guide.content='';
         const mediaNodes=Array.from(holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]'));
         for(const media of mediaNodes){
+          cloudRestoreThrowIfAborted(signal);
           const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
           const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
           let assetBlob=await asset.async('blob',meta=>{
@@ -14709,6 +14714,7 @@
               8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
               `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
           });
+          cloudRestoreThrowIfAborted(signal);
           media.setAttribute('src',dataUrl);
           if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
           assetBlob=null;
@@ -14723,8 +14729,10 @@
         const tempKey=`my_focus_manager_restore_tmp_${Date.now()}_${guideIndex}_${Math.random().toString(36).slice(2,8)}`;
         // Serialize/write one record, then release its large HTML/Base64 payload
         // before expanding the next guide. Never build one giant guides JSON string.
+        cloudRestoreThrowIfAborted(signal);
         fmStorage.setItem(tempKey,JSON.stringify(normalized));
         await fmStorage.flush();
+        cloudRestoreThrowIfAborted(signal);
         tempPairs.push({tempKey,finalKey:guideStorageKey(normalized.id)});
         normalized.content=''; guide.content=''; sourceGuide.content='';
         guideIndex++;
@@ -14776,18 +14784,21 @@
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
       if(typeof fmStorage.replaceKeys!=='function') throw new Error('Der sichere IndexedDB-Import ist in dieser Version nicht verfügbar.');
       const next={...pendingImportData};
+      const restoreSignal=options.signal||null;
+      cloudRestoreThrowIfAborted(restoreSignal);
       const guideMode=options.guideMode||document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
       const importedState=next[STATE_STORAGE_KEY]&&typeof next[STATE_STORAGE_KEY]==='object'?next[STATE_STORAGE_KEY]:{};
       const cloudGuides=Array.isArray(importedState.guides)?importedState.guides:[];
       if(guideMode==='replace'){
         cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Anleitungen werden speicherschonend vorbereitet',5,'Eine Anleitung nach der anderen');
         let staged={metadata:[],tempPairs:[]};
-        try{staged=await materializePendingBackupGuidesToTemp(cloudGuides);}
+        try{staged=await materializePendingBackupGuidesToTemp(cloudGuides,restoreSignal);}
         catch(stageError){
           staged.tempPairs.forEach(pair=>fmStorage.removeItem(pair.tempKey));
           try{await fmStorage.flush();}catch(_){}
           throw stageError;
         }
+        cloudRestoreThrowIfAborted(restoreSignal);
         delete importedState.guides;
         if(next[STATE_STORAGE_KEY])next[STATE_STORAGE_KEY]=importedState;
         const entries=[];
@@ -14803,9 +14814,13 @@
         const replaceKeys=[...BACKUP_KEYS,...oldIndex.filter(g=>g&&g.id!=null).map(g=>guideStorageKey(g.id)),GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY];
         entries.push({key:GUIDES_INDEX_KEY,value:JSON.stringify(staged.metadata)});
         try{
+          cloudRestoreCommitStarted=true;
+          cloudSyncSetTaskCancelAvailable(false);
           await fmStorage.promoteTempGuideRecords(replaceKeys,staged.tempPairs,entries);
           await fmStorage.flush();
+          cloudRestoreCommitStarted=false;
         }catch(promoteError){
+          cloudRestoreCommitStarted=false;
           staged.tempPairs.forEach(pair=>fmStorage.removeItem(pair.tempKey));
           try{await fmStorage.flush();}catch(_){}
           throw promoteError;
@@ -14920,18 +14935,20 @@
         return;
       }
       if(button){button.disabled=true;button.classList.add('opacity-60');}
+      cloudRestoreAbortController=new AbortController();cloudRestoreCommitStarted=false;
       setCloudRestoreBusy(true);
       cloudSyncShowTaskOverlay('Wiederherstellung läuft','Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',0,'Vorbereitung');
       try{
         cloudSyncShowImportProgress(status,'Dokumente und Focus-Daten werden vorbereitet',null,'Große Bilddaten werden für IndexedDB zusammengestellt');
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
-        await applyPendingBackupImport({guideMode});
+        await applyPendingBackupImport({guideMode,signal:cloudRestoreAbortController.signal});
         cloudSyncShowImportProgress(status,'Daten werden dauerhaft in IndexedDB gespeichert',null,'Bitte das Fenster geöffnet lassen');
         await fmStorage.flush();
-        pendingImportData=null;pendingBackupZip=null;
+        pendingImportData=null;pendingBackupZip=null;cloudRestoreAbortController=null;
         if(status)status.textContent='';
         cloudSyncCompleteTaskOverlay('Überschreibung erfolgreich','Deine Cloud-Daten wurden erfolgreich übernommen. Tippe auf „Schließen“, um zum heutigen Tag zurückzukehren.','success',true);
       }catch(error){
+        cloudRestoreAbortController=null;cloudRestoreCommitStarted=false;
         if(status)status.textContent=googleDriveText('Wiederherstellung fehlgeschlagen: ','Restore failed: ')+(error.message||error);
         if(button){button.disabled=false;button.classList.remove('opacity-60');}
         cloudSyncCompleteTaskOverlay('Wiederherstellung fehlgeschlagen',error.message||String(error),'error',false);
@@ -15873,6 +15890,13 @@
       finally{button.disabled=false;button.classList.remove('opacity-60');}
     }
     let cloudSyncTaskOverlayState={active:false,success:false,error:false,returnToToday:false};
+    function cloudSyncSetTaskCancelAvailable(available){const button=document.getElementById('cloud-sync-task-cancel');if(button){button.disabled=!available;button.classList.toggle('opacity-30',!available);button.title=available?'Wiederherstellung abbrechen':'Daten werden gerade sicher übernommen';}}
+    async function cloudSyncCancelTask(){
+      if(!cloudRestoreAbortController||cloudRestoreCommitStarted)return;
+      cloudRestoreAbortController.abort();
+      const button=document.getElementById('cloud-sync-task-cancel');if(button)button.disabled=true;
+      const status=document.getElementById('cloud-sync-import-status');if(status)status.textContent='Abbruch wird vorbereitet …';
+    }
     function cloudSyncShowTaskOverlay(title,message,percent=null,detail=''){
       const overlay=document.getElementById('cloud-sync-task-overlay');if(!overlay)return;
       cloudSyncTaskOverlayState={active:true,success:false,error:false,returnToToday:false};
@@ -15883,6 +15907,7 @@
       document.getElementById('cloud-sync-task-detail').textContent=detail||'';
       document.querySelector('#cloud-sync-task-progress>span').style.width=Number.isFinite(Number(percent))?Math.max(0,Math.min(100,Number(percent)))+'%':'34%';
       const close=document.getElementById('cloud-sync-task-close');close.disabled=true;close.textContent='Schließen';
+      cloudSyncSetTaskCancelAvailable(!!cloudRestoreAbortController&&!cloudRestoreCommitStarted);
     }
     function cloudSyncUpdateTaskOverlay(title,percent=null,detail=''){
       const overlay=document.getElementById('cloud-sync-task-overlay');if(!overlay||overlay.classList.contains('hidden'))return;
@@ -15900,6 +15925,7 @@
       document.getElementById('cloud-sync-task-detail').textContent='';
       document.querySelector('#cloud-sync-task-progress>span').style.width=kind==='success'?'100%':'0%';
       const close=document.getElementById('cloud-sync-task-close');close.disabled=false;close.textContent=kind==='success'?'Schließen':'Zurück';
+      cloudSyncSetTaskCancelAvailable(false);
     }
     function cloudSyncFinishTaskOverlay(){
       const overlay=document.getElementById('cloud-sync-task-overlay');if(overlay)overlay.classList.add('hidden');
@@ -16588,6 +16614,7 @@
     <div id="cloud-sync-task-overlay" class="hidden" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="cloud-sync-task-title">
       <div id="cloud-sync-task-card">
         <div id="cloud-sync-task-spinner" aria-hidden="true"></div><div id="cloud-sync-task-icon" aria-hidden="true">✓</div>
+        <button id="cloud-sync-task-cancel" type="button" onclick="cloudSyncCancelTask()" aria-label="Wiederherstellung abbrechen" title="Wiederherstellung abbrechen" style="position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:999px;background:rgba(255,255,255,.82);color:#64748b;font-size:20px;line-height:1;cursor:pointer">×</button>
         <h3 id="cloud-sync-task-title" class="text-base font-bold text-slate-900">Vorgang läuft</h3>
         <p id="cloud-sync-task-message" class="mt-2 text-xs leading-relaxed text-slate-600">Bitte warte, bis der Vorgang abgeschlossen ist.</p>
         <div id="cloud-sync-task-progress"><span></span></div>
