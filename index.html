@@ -2752,6 +2752,24 @@
       border-bottom: none;
     }
 
+    /* Eigenständige Fortschrittsmaske für Cloud-Upload und Wiederherstellung. */
+    #cloud-sync-task-overlay{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(2px)}
+    #cloud-sync-task-overlay.hidden{display:none}
+    #cloud-sync-task-card{width:min(100%,430px);border:1px solid #dbe3ee;border-radius:12px;background:#fff;padding:24px 20px;box-shadow:0 24px 70px rgba(15,23,42,.28);text-align:center}
+    #cloud-sync-task-spinner{width:42px;height:42px;margin:0 auto 15px;border:4px solid #e0e7ff;border-top-color:#4f46e5;border-radius:50%;animation:fmCloudSpin .85s linear infinite}
+    #cloud-sync-task-overlay.is-success #cloud-sync-task-spinner{display:none}
+    #cloud-sync-task-overlay.is-error #cloud-sync-task-spinner{display:none}
+    #cloud-sync-task-icon{display:none;width:46px;height:46px;margin:0 auto 14px;border-radius:50%;align-items:center;justify-content:center;font-size:27px;font-weight:800}
+    #cloud-sync-task-overlay.is-success #cloud-sync-task-icon{display:flex;background:#dcfce7;color:#15803d}
+    #cloud-sync-task-overlay.is-error #cloud-sync-task-icon{display:flex;background:#fee2e2;color:#b91c1c}
+    #cloud-sync-task-progress{height:9px;overflow:hidden;border-radius:99px;background:#e2e8f0;margin-top:17px}
+    #cloud-sync-task-progress>span{display:block;width:0;height:100%;border-radius:99px;background:#4f46e5;transition:width .18s ease}
+    #cloud-sync-task-overlay.is-indeterminate #cloud-sync-task-progress>span{width:34%!important;animation:fmCloudProgress 1.15s ease-in-out infinite alternate}
+    #cloud-sync-task-close{min-width:120px;margin-top:19px;padding:10px 20px;border:0;border-radius:6px;background:#334155;color:#fff;font-size:12px;font-weight:700}
+    #cloud-sync-task-close:disabled{display:none}
+    @keyframes fmCloudSpin{to{transform:rotate(360deg)}}
+    @keyframes fmCloudProgress{from{transform:translateX(-20%)}to{transform:translateX(220%)}}
+    @media(prefers-reduced-motion:reduce){#cloud-sync-task-spinner,#cloud-sync-task-overlay.is-indeterminate #cloud-sync-task-progress>span{animation:none}}
     /* Cloud-Synchronisationsfenster: kompakte, ausgewogene Karten auf Desktop und Mobilgeräten. */
     #cloud-sync-modal section { min-height: 0; }
     #cloud-sync-modal section > p[aria-live="polite"] { min-height: 18px !important; }
@@ -14671,11 +14689,13 @@
       for(const sourceGuide of guides){
         const guide={...sourceGuide};
         const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
+        // Den großen ursprünglichen HTML-String sofort freigeben, sobald der DOM-Puffer steht.
+        sourceGuide.content='';guide.content='';
         const mediaNodes=Array.from(holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]'));
         for(const media of mediaNodes){
           const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
           const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
-          const assetBlob=await asset.async('blob',meta=>{
+          let assetBlob=await asset.async('blob',meta=>{
             cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
               'Anleitungsmedien werden einzeln entpackt',
               8+((completedMedia+(Math.max(0,Math.min(100,Number(meta?.percent)||0))/100))/Math.max(1,totalMedia))*55,
@@ -14691,10 +14711,13 @@
           });
           media.setAttribute('src',dataUrl);
           if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
+          assetBlob=null;
           completedMedia++;
           zip.remove(path);
+          await new Promise(resolve=>setTimeout(resolve,0));
         }
         guide.content=holder.innerHTML;
+        holder.innerHTML='';
         const normalized={...guide,id:String(guide.id)};
         metadata.push(guideMetadataFromRecord(normalized));
         const tempKey=`my_focus_manager_restore_tmp_${Date.now()}_${guideIndex}_${Math.random().toString(36).slice(2,8)}`;
@@ -14898,18 +14921,20 @@
       }
       if(button){button.disabled=true;button.classList.add('opacity-60');}
       setCloudRestoreBusy(true);
+      cloudSyncShowTaskOverlay('Wiederherstellung läuft','Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',0,'Vorbereitung');
       try{
         cloudSyncShowImportProgress(status,'Dokumente und Focus-Daten werden vorbereitet',null,'Große Bilddaten werden für IndexedDB zusammengestellt');
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         await applyPendingBackupImport({guideMode});
         cloudSyncShowImportProgress(status,'Daten werden dauerhaft in IndexedDB gespeichert',null,'Bitte das Fenster geöffnet lassen');
         await fmStorage.flush();
-        pendingImportData=null;
-        if(status) status.textContent=googleDriveText('Wiederherstellung erfolgreich. Focus Manager wird mit dem neuen Datenstand gestartet …','Restore successful. Focus Manager is starting with the restored data …');
-        setTimeout(()=>location.reload(),350);
+        pendingImportData=null;pendingBackupZip=null;
+        if(status)status.textContent='';
+        cloudSyncCompleteTaskOverlay('Überschreibung erfolgreich','Deine Cloud-Daten wurden erfolgreich übernommen. Tippe auf „Schließen“, um zum heutigen Tag zurückzukehren.','success',true);
       }catch(error){
-        if(status) status.textContent=googleDriveText('Wiederherstellung fehlgeschlagen: ','Restore failed: ')+(error.message||error);
+        if(status)status.textContent=googleDriveText('Wiederherstellung fehlgeschlagen: ','Restore failed: ')+(error.message||error);
         if(button){button.disabled=false;button.classList.remove('opacity-60');}
+        cloudSyncCompleteTaskOverlay('Wiederherstellung fehlgeschlagen',error.message||String(error),'error',false);
         setCloudRestoreBusy(false);
       }
     }
@@ -15740,20 +15765,28 @@
       if(!backupZipBlob||!backupZipName){say('Bitte zuerst einen Export erstellen.');return;}
       if(!isGoogleDriveConnected()){say('Google Drive ist inaktiv. Bitte verbinde dein Konto zuerst in den Einstellungen.');updateCloudSyncDriveStatus();return;}
       if(button){button.disabled=true;button.classList.add('opacity-60');}
-      say('Google-Zugriff wird geprüft …');
+      cloudSyncShowTaskOverlay('Backup wird hochgeladen','Google-Zugriff wird geprüft und dein Backup wird in Google Drive gespeichert.',0,'Verbindung wird vorbereitet');
       try{
         const token=await ensureGoogleDriveToken();
         const folderId=await getOrCreateGoogleDriveFolder();
         const metadata={name:backupZipName,mimeType:'application/zip',parents:[folderId]};
         const boundary='focus_manager_sync_'+Date.now();
         const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/zip\r\n\r\n',backupZipBlob,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
-        const response=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink',{method:'POST',headers:{Authorization:'Bearer '+token},body});
-        if(!response.ok){let detail='HTTP '+response.status;try{const e=await response.json();detail=e.error?.message||detail;}catch(e){}throw new Error(detail);}
+        await new Promise((resolve,reject)=>{
+          const xhr=new XMLHttpRequest();xhr.open('POST','https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,webViewLink');
+          xhr.setRequestHeader('Authorization','Bearer '+token);
+          xhr.upload.onprogress=event=>{if(event.lengthComputable){const pct=event.total?Math.round(event.loaded/event.total*100):0;cloudSyncUpdateTaskOverlay('Backup wird zu Google Drive übertragen',pct,`${cloudSyncFormatHumanSize(event.loaded)} von ${cloudSyncFormatHumanSize(event.total)}`);}};
+          xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300){try{resolve(JSON.parse(xhr.responseText||'{}'));}catch(e){resolve({});}}else{let detail='HTTP '+xhr.status;try{detail=JSON.parse(xhr.responseText).error?.message||detail;}catch(e){}reject(new Error(detail));}};
+          xhr.onerror=()=>reject(new Error('Netzwerkfehler beim Hochladen.'));
+          xhr.onabort=()=>reject(new Error('Hochladen abgebrochen.'));
+          xhr.send(body);
+        });
         say('Dein Backup wurde erfolgreich in „/focus_manager“ hochgeladen.',true);
-        const created=document.getElementById('cloud-sync-export-ready');
-        if(created){const note=document.getElementById('cloud-sync-upload-success');if(note)note.textContent='Erfolgreich in Google Drive gespeichert.';}
-      }catch(error){say('Hochladen fehlgeschlagen: '+(error.message||String(error)));}
-      finally{if(button){button.disabled=false;button.classList.remove('opacity-60');}updateCloudSyncDriveStatus();}
+        cloudSyncCompleteTaskOverlay('Upload erfolgreich','Dein Backup wurde erfolgreich im Focus Manager Cloud-Ordner hochgeladen. Tippe auf „Schließen“, um zum heutigen Tag zurückzukehren.','success',true);
+      }catch(error){
+        say('Hochladen fehlgeschlagen: '+(error.message||String(error)));
+        cloudSyncCompleteTaskOverlay('Upload fehlgeschlagen',error.message||String(error),'error',false);
+      }finally{if(button){button.disabled=false;button.classList.remove('opacity-60');}updateCloudSyncDriveStatus();}
     }
     function cloudSyncCancelExport(){cloudSyncResetExport(true);}
     let cloudSyncSelectedBackupMeta=null;
@@ -15839,9 +15872,47 @@
       }catch(err){status.textContent='Cloud-Sicherungen konnten nicht geladen werden: '+(err.message||String(err));}
       finally{button.disabled=false;button.classList.remove('opacity-60');}
     }
+    let cloudSyncTaskOverlayState={active:false,success:false,error:false,returnToToday:false};
+    function cloudSyncShowTaskOverlay(title,message,percent=null,detail=''){
+      const overlay=document.getElementById('cloud-sync-task-overlay');if(!overlay)return;
+      cloudSyncTaskOverlayState={active:true,success:false,error:false,returnToToday:false};
+      overlay.classList.remove('hidden','is-success','is-error');
+      overlay.classList.toggle('is-indeterminate',!(percent!==null&&percent!==undefined&&Number.isFinite(Number(percent))));
+      document.getElementById('cloud-sync-task-title').textContent=title||'Vorgang läuft';
+      document.getElementById('cloud-sync-task-message').textContent=message||'Bitte warte, bis der Vorgang abgeschlossen ist.';
+      document.getElementById('cloud-sync-task-detail').textContent=detail||'';
+      document.querySelector('#cloud-sync-task-progress>span').style.width=Number.isFinite(Number(percent))?Math.max(0,Math.min(100,Number(percent)))+'%':'34%';
+      const close=document.getElementById('cloud-sync-task-close');close.disabled=true;close.textContent='Schließen';
+    }
+    function cloudSyncUpdateTaskOverlay(title,percent=null,detail=''){
+      const overlay=document.getElementById('cloud-sync-task-overlay');if(!overlay||overlay.classList.contains('hidden'))return;
+      if(title)document.getElementById('cloud-sync-task-message').textContent=title;
+      overlay.classList.toggle('is-indeterminate',!(percent!==null&&percent!==undefined&&Number.isFinite(Number(percent))));
+      if(percent!==null&&percent!==undefined&&Number.isFinite(Number(percent)))document.querySelector('#cloud-sync-task-progress>span').style.width=Math.max(0,Math.min(100,Number(percent)))+'%';
+      if(detail)document.getElementById('cloud-sync-task-detail').textContent=detail;
+    }
+    function cloudSyncCompleteTaskOverlay(title,message,kind='success',returnToToday=true){
+      const overlay=document.getElementById('cloud-sync-task-overlay');if(!overlay)return;
+      cloudSyncTaskOverlayState={active:true,success:kind==='success',error:kind==='error',returnToToday};
+      overlay.classList.remove('is-indeterminate');overlay.classList.toggle('is-success',kind==='success');overlay.classList.toggle('is-error',kind==='error');
+      document.getElementById('cloud-sync-task-title').textContent=title;
+      document.getElementById('cloud-sync-task-message').textContent=message;
+      document.getElementById('cloud-sync-task-detail').textContent='';
+      document.querySelector('#cloud-sync-task-progress>span').style.width=kind==='success'?'100%':'0%';
+      const close=document.getElementById('cloud-sync-task-close');close.disabled=false;close.textContent=kind==='success'?'Schließen':'Zurück';
+    }
+    function cloudSyncFinishTaskOverlay(){
+      const overlay=document.getElementById('cloud-sync-task-overlay');if(overlay)overlay.classList.add('hidden');
+      const state=cloudSyncTaskOverlayState;cloudSyncTaskOverlayState={active:false,success:false,error:false,returnToToday:false};
+      if(state.returnToToday){closeCloudSyncModal();location.reload();}
+      else if(state.error){setCloudRestoreBusy(false);}
+    }
+
     function cloudSyncShowImportProgress(status,phase,percent,detail=''){
+      const overlay=document.getElementById('cloud-sync-task-overlay');
+      if(overlay&&!overlay.classList.contains('hidden')){cloudSyncUpdateTaskOverlay(phase,percent,detail);return;}
       if(!status)return;
-      const determinate=Number.isFinite(Number(percent));
+      const determinate=percent!==null&&percent!==undefined&&Number.isFinite(Number(percent));
       const value=determinate?Math.max(0,Math.min(100,Number(percent))):0;
       status.innerHTML=`<div class="cloud-import-progress">
         <div class="flex items-center justify-between gap-3"><strong>${escapeHtml(phase)}</strong>${determinate?`<strong class="tabular-nums">${Math.round(value)}%</strong>`:'<span class="cloud-import-indeterminate">…</span>'}</div>
@@ -16513,6 +16584,16 @@
           </div>
         </div>
       </section>
+    </div>
+    <div id="cloud-sync-task-overlay" class="hidden" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="cloud-sync-task-title">
+      <div id="cloud-sync-task-card">
+        <div id="cloud-sync-task-spinner" aria-hidden="true"></div><div id="cloud-sync-task-icon" aria-hidden="true">✓</div>
+        <h3 id="cloud-sync-task-title" class="text-base font-bold text-slate-900">Vorgang läuft</h3>
+        <p id="cloud-sync-task-message" class="mt-2 text-xs leading-relaxed text-slate-600">Bitte warte, bis der Vorgang abgeschlossen ist.</p>
+        <div id="cloud-sync-task-progress"><span></span></div>
+        <p id="cloud-sync-task-detail" class="mt-2 text-[11px] text-slate-500"></p>
+        <button id="cloud-sync-task-close" type="button" onclick="cloudSyncFinishTaskOverlay()" disabled>Schließen</button>
+      </div>
     </div>
   </div>
 
