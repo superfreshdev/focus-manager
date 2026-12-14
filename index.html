@@ -6713,17 +6713,15 @@
                 <span id="cal-archive-caret" class="text-[10px] opacity-75">▾</span>
               </button>
 
-              <div id="cal-archive-year-pill" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-[4px] px-2 py-0.5">
-                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-800">Archiv:</span>
-                <button
-                  id="cal-year-btn-2025"
-                  type="button"
-                  onclick="selectCalendarYear(2025)"
-                  class="px-2 py-0.5 rounded-[3px] text-xs font-bold transition cursor-pointer"
-                >
-                  2025
-                </button>
-              </div>
+              <button
+                id="cal-year-btn-2025"
+                type="button"
+                onclick="selectCalendarYear(2025)"
+                class="hidden px-3 py-1 rounded-[4px] text-xs font-bold transition cursor-pointer"
+                aria-label="Kalenderjahr 2025 auswählen"
+              >
+                2025
+              </button>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
@@ -10317,6 +10315,9 @@
 
     function switchToCalendarView() {
       if (appState.activeMainView === 'calendar' || isSwiping) return;
+      // Das Archiv ist eine temporäre Aufklapp-Auswahl und startet bei jedem
+      // Öffnen der Kalenderansicht grundsätzlich geschlossen.
+      appState.isCalendarArchiveOpen = false;
       isSwiping = true;
 
       const stage = document.getElementById('swipe-stage');
@@ -13572,7 +13573,6 @@
       const btn2026 = document.getElementById('cal-year-btn-2026');
       const btn2027 = document.getElementById('cal-year-btn-2027');
       const btnArchive = document.getElementById('cal-year-btn-archive');
-      const archivePill = document.getElementById('cal-archive-year-pill');
       const archiveCaret = document.getElementById('cal-archive-caret');
       const btn2025 = document.getElementById('cal-year-btn-2025');
 
@@ -13584,20 +13584,18 @@
 
       const isArchiveSelected = viewYear === 2025;
       if (btnArchive) {
-        btnArchive.className = (appState.isCalendarArchiveOpen || isArchiveSelected)
+        btnArchive.className = appState.isCalendarArchiveOpen
           ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400 shadow-2xs transition cursor-pointer inline-flex items-center gap-1'
           : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer inline-flex items-center gap-1';
       }
       if (archiveCaret) {
         archiveCaret.textContent = appState.isCalendarArchiveOpen ? '▴' : '▾';
       }
-      if (archivePill) {
-        archivePill.classList.toggle('hidden', !appState.isCalendarArchiveOpen);
-      }
       if (btn2025) {
-        btn2025.className = isArchiveSelected
-          ? 'px-2 py-0.5 rounded-[3px] text-xs font-bold bg-amber-600 text-white border border-amber-700 transition cursor-pointer'
-          : 'px-2 py-0.5 rounded-[3px] text-xs font-bold bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 transition cursor-pointer';
+        btn2025.classList.toggle('hidden', !appState.isCalendarArchiveOpen);
+        btn2025.className = (appState.isCalendarArchiveOpen ? '' : 'hidden ') + (isArchiveSelected
+          ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400 shadow-2xs transition cursor-pointer'
+          : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer');
       }
     }
 
