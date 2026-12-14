@@ -7257,7 +7257,9 @@
   <script id="fm-app-source" type="text/plain">
 
     const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
-    const GUIDES_STORAGE_KEY = 'my_focus_manager_guides_v1';
+    const GUIDES_STORAGE_KEY = 'my_focus_manager_guides_v1'; // Legacy-Gesamtdatensatz
+    const GUIDES_INDEX_KEY = 'my_focus_manager_guides_index_v1';
+    const GUIDE_RECORD_PREFIX = 'my_focus_manager_guide_record_v1_';
     const CALENDAR_PREFS_STORAGE_KEY = 'my_focus_manager_calendar_prefs_v1';
     let calendarMetricsRevision = 0;
     const calendarMetricsCache = new Map();
@@ -9412,38 +9414,106 @@
 
     let guidesLoaded = false;
     let pendingLegacyGuides = null;
-
     let guidesLoadPromise = null;
+    const guideContentCache = new Map();
+    const guideContentPromises = new Map();
+    const pendingGuideImagePayloads = new Map();
+
+    function guideStorageKey(id) { return GUIDE_RECORD_PREFIX + encodeURIComponent(String(id)); }
+    function guideMetadataFromRecord(guide) {
+      const content = String(guide?.content || '');
+      let videoBytes = Number(guide?.videoBytes)||0;
+      if (content.includes('guide-video-block')) {
+        videoBytes = 0;
+        const sizePattern = /data-size=["'](\d+)["']/g;
+        let sizeMatch;
+        while ((sizeMatch = sizePattern.exec(content))) videoBytes += Number(sizeMatch[1]) || 0;
+      }
+      return {
+        id: String(guide?.id ?? ('guide-' + Date.now())),
+        title: String(guide?.title || 'Ohne Titel'),
+        summary: String(guide?.summary || ''),
+        category: String(guide?.category || ''),
+        icon: String(guide?.icon || '✦'),
+        color: String(guide?.color || ''),
+        updatedAt: String(guide?.updatedAt || ''),
+        contentBytes: content ? content.length : (Number(guide?.contentBytes)||0),
+        videoBytes
+      };
+    }
+    function persistGuidesIndex() {
+      const metadata = (Array.isArray(appState.guides) ? appState.guides : []).map(guide => {
+        const cached = guideContentCache.get(String(guide.id));
+        return cached ? guideMetadataFromRecord({...guide, ...cached}) : guideMetadataFromRecord(guide);
+      });
+      appState.guides = metadata;
+      fmStorage.setItem(GUIDES_INDEX_KEY, JSON.stringify(metadata));
+    }
     async function ensureGuidesLoaded() {
       if (guidesLoaded) return true;
       if (window.__fmFastBootActive) return false;
       if (guidesLoadPromise) return guidesLoadPromise;
       guidesLoadPromise = (async () => {
-        let guides = null;
-        let raw = null;
-        if (typeof fmStorage.getItemAsync === 'function') {
-          raw = await fmStorage.getItemAsync(GUIDES_STORAGE_KEY);
-        } else {
-          raw = fmStorage.getItem(GUIDES_STORAGE_KEY);
-        }
-        if (raw) {
+        let metadata = null;
+        let indexRaw = null;
+        if (typeof fmStorage.getItemAsync === 'function') indexRaw = await fmStorage.getItemAsync(GUIDES_INDEX_KEY);
+        else indexRaw = fmStorage.getItem(GUIDES_INDEX_KEY);
+        if (indexRaw) {
           try {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) guides = parsed;
-          } catch (error) {
-            console.warn('Focus Manager: Anleitungen konnten nicht geladen werden.', error);
+            const parsed = JSON.parse(indexRaw);
+            if (Array.isArray(parsed)) metadata = parsed;
+          } catch (error) { console.warn('Focus Manager: Anleitungsindex ist beschädigt.', error); }
+        }
+        if (!metadata) {
+          // Einmalige Migration des alten gemeinsamen JSON-Blocks. Danach liegen
+          // Übersicht und Inhalte getrennt, sodass die Liste keine Bilddaten lädt.
+          let legacyGuides = null;
+          let legacyRaw = null;
+          if (typeof fmStorage.getItemAsync === 'function') legacyRaw = await fmStorage.getItemAsync(GUIDES_STORAGE_KEY);
+          else legacyRaw = fmStorage.getItem(GUIDES_STORAGE_KEY);
+          if (legacyRaw) {
+            try { const parsed = JSON.parse(legacyRaw); if (Array.isArray(parsed)) legacyGuides = parsed; }
+            catch (error) { console.warn('Focus Manager: Alte Anleitungen konnten nicht migriert werden.', error); }
           }
-        }
-        if (!guides && Array.isArray(pendingLegacyGuides)) {
-          guides = pendingLegacyGuides;
+          if (!legacyGuides && Array.isArray(pendingLegacyGuides)) legacyGuides = pendingLegacyGuides;
           pendingLegacyGuides = null;
-          try { fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(guides)); } catch (_) {}
+          legacyGuides = Array.isArray(legacyGuides) ? legacyGuides : [];
+          metadata = [];
+          for (const guide of legacyGuides) {
+            if (!guide || guide.id == null) continue;
+            const full = {...guide, id:String(guide.id)};
+            metadata.push(guideMetadataFromRecord(full));
+            fmStorage.setItem(guideStorageKey(full.id), JSON.stringify(full));
+          }
+          fmStorage.setItem(GUIDES_INDEX_KEY, JSON.stringify(metadata));
+          fmStorage.removeItem(GUIDES_STORAGE_KEY);
+          if (typeof fmStorage.flush === 'function') await fmStorage.flush();
         }
-        appState.guides = Array.isArray(guides) ? guides : [];
+        appState.guides = Array.isArray(metadata) ? metadata : [];
         guidesLoaded = true;
         return true;
       })().finally(() => { guidesLoadPromise = null; });
       return guidesLoadPromise;
+    }
+    async function ensureGuideContentLoaded(id) {
+      const key = String(id);
+      if (guideContentCache.has(key)) return guideContentCache.get(key);
+      if (guideContentPromises.has(key)) return guideContentPromises.get(key);
+      const promise = (async () => {
+        const raw = typeof fmStorage.getItemAsync === 'function'
+          ? await fmStorage.getItemAsync(guideStorageKey(key))
+          : fmStorage.getItem(guideStorageKey(key));
+        if (!raw) return guideById(key) || null;
+        const record = JSON.parse(raw);
+        if (record && typeof record === 'object') {
+          record.id = String(record.id ?? key);
+          guideContentCache.set(key, record);
+          return record;
+        }
+        return guideById(key) || null;
+      })().finally(() => guideContentPromises.delete(key));
+      guideContentPromises.set(key, promise);
+      return promise;
     }
 
     function loadPersistedState() {
@@ -12220,6 +12290,7 @@
     let activeGuideId = null;
     let guideFilter = 'all';
     let guideLightbox = { guideId: null, index: 0 };
+    let guideDetailLoadToken = 0;
 
     function getGuideCount() { return Array.isArray(appState.guides) ? appState.guides.length : 0; }
     function updateGuidesCounts() {
@@ -12241,6 +12312,16 @@
     function guideCategories(){return [...new Set((appState.guides||[]).map(g=>(g.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));}
     function renderGuides(deferDetailContent=false){
       const mine=document.getElementById('guides-panel-mine'), manage=document.getElementById('guides-panel-manage'); if(!mine||!manage)return;
+      if (!guidesLoaded) {
+        // Der kleine Index wird beim IndexedDB-Hydrieren bereits in den
+        // Speicher-Cache übernommen. Dann die Übersicht synchron aufbauen,
+        // ohne erst einen asynchronen Lesevorgang oder Spinner abzuwarten.
+        const cachedIndex = fmStorage.getItem(GUIDES_INDEX_KEY);
+        if(cachedIndex){
+          try { const parsed=JSON.parse(cachedIndex); if(Array.isArray(parsed)){appState.guides=parsed;guidesLoaded=true;} }
+          catch(error){console.warn('Focus Manager: Anleitungsindex ist beschädigt.',error);}
+        }
+      }
       if (!guidesLoaded) {
         mine.innerHTML = '<p class="text-xs text-slate-500 py-3">Anleitungen werden geladen …</p>';
         updateGuidesCounts();
@@ -12264,39 +12345,55 @@
       let deferredGuideContent=null;
       if(activeGuideId && guideById(activeGuideId)){
         const g=guideById(activeGuideId);
-        deferredGuideContent=deferDetailContent?{id:String(g.id),html:g.content||''}:null;
-        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top">${deferDetailContent?'<span class="guide-detail-loading-spinner" role="status" aria-label="Anleitung wird geladen"></span>':''}<button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${deferDetailContent?'':renderGuideContent(g.content||'')}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
+        const loaded=guideContentCache.get(String(g.id));
+        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top">${loaded?'':'<span class="guide-detail-loading-spinner" role="status" aria-label="Anleitung wird geladen"></span>'}<button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${loaded?renderGuideContent(loaded.content||'',g.id):''}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
+        if(!loaded) deferredGuideContent={id:String(g.id),token:++guideDetailLoadToken};
       } else if(!filtered.length){
         mineContent=`<div class="guide-empty"><div class="guide-empty-icon">✧</div><strong>${uiText('Noch keine Anleitungen')}</strong><p>${uiText('Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.')}</p></div>`;
       } else {
         mineContent=`<div class="guide-card-list">${filtered.map(g=>`<button type="button" class="guide-card" onclick="openGuideDetail('${g.id}')"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-card-arrow">›</span></button>`).join('')}</div>`;
       }
       mine.innerHTML=filterMarkup+mineContent;
+      if(activeGuideId && guideContentCache.has(String(activeGuideId))){
+        const loadedTarget=mine.querySelector(`[data-guide-content-id="${CSS.escape(String(activeGuideId))}"]`);
+        if(loadedTarget)hydrateGuideImages(loadedTarget,activeGuideId);
+      }
       manage.innerHTML=`<div class="guide-manage-head"><div><h3>${uiText('Anleitungen verwalten')}</h3><p>${uiText('Erstelle, bearbeite oder lösche deine persönlichen Anleitungen.')}</p></div><button type="button" class="guide-primary" onclick="newGuide()">＋ ${uiText('Neu anlegen')}</button></div>`+
         (guides.length?`<div class="guide-manage-list">${guides.map(g=>`<div class="guide-card guide-manage-card"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-manage-actions"><button type="button" class="guide-icon-button edit" title="${uiText('Bearbeiten')}" aria-label="${uiText('Bearbeiten')}" onclick="editGuide('${g.id}')">✎</button><button type="button" class="guide-icon-button danger" title="${uiText('Löschen')}" aria-label="${uiText('Löschen')}" onclick="deleteGuide('${g.id}')">×</button></span></div>`).join('')}</div>`:`<div class="guide-empty compact">${uiText('Noch keine Anleitungen angelegt.')}</div>`);
       if(deferredGuideContent){
         const pending=deferredGuideContent;
-        requestAnimationFrame(()=>setTimeout(()=>{
-          if(String(activeGuideId)!==pending.id)return;
+        // Header und Navigation stehen bereits im DOM. Erst jetzt wird genau
+        // dieser eine Anleitungsdatensatz aus IndexedDB angefordert.
+        ensureGuideContentLoaded(pending.id).then(record=>{
+          if(!record || String(activeGuideId)!==pending.id || pending.token!==guideDetailLoadToken)return;
           const target=mine.querySelector(`[data-guide-content-id="${CSS.escape(pending.id)}"]`);
-          if(target){
-            target.innerHTML=renderGuideContent(pending.html);
-            // Nach dem Einfügen zwei Paint-Zyklen abwarten: Der Inhalt ist dann
-            // sichtbar, bevor der dezente Header-Spinner verschwindet.
-            requestAnimationFrame(()=>requestAnimationFrame(()=>{
-              const spinner=mine.querySelector('.guide-detail-loading-spinner');
-              if(spinner)spinner.remove();
-            }));
-          }
-        },0));
+          if(target){target.innerHTML=renderGuideContent(record.content||'',pending.id);hydrateGuideImages(target,pending.id);}
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{
+            const spinner=mine.querySelector('.guide-detail-loading-spinner');
+            if(spinner)spinner.remove();
+          }));
+        }).catch(error=>{
+          console.error('Focus Manager: Anleitung konnte nicht geladen werden.',error);
+          const target=mine.querySelector(`[data-guide-content-id="${CSS.escape(pending.id)}"]`);
+          if(target)target.innerHTML=`<p class="text-xs text-rose-600">${uiText('Anleitung konnte nicht geladen werden.')}</p>`;
+          mine.querySelector('.guide-detail-loading-spinner')?.remove();
+        });
       }
     }
-    function openGuideDetail(id){activeGuideId=id;renderGuides(true);}
+    function openGuideDetail(id){activeGuideId=String(id);renderGuides(true);}
 
     function sanitizeGuideHtml(html){const d=document.createElement('div');d.innerHTML=html||'';d.querySelectorAll('script,style,iframe,object,embed,form').forEach(n=>n.remove());d.querySelectorAll('*').forEach(el=>{Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name))el.removeAttribute(a.name);if(['href','src','xlink:href'].includes(a.name.toLowerCase()) && /^\s*javascript:/i.test(a.value))el.removeAttribute(a.name);});});return d.innerHTML;}
-    function renderGuideContent(html){
+    function renderGuideContent(html, guideId=null){
+      const imagePayloads=[];
+      // Große Data-URLs nicht zusammen mit dem gesamten HTML durch den Parser
+      // schicken. Zuerst leichte Platzhalter rendern, Bildquellen danach gestaffelt setzen.
+      const lightHtml=String(html||'').replace(/(<img\b[^>]*?)\s+src=(["'])(data:image\/[^"']*)\2/gi,(match,prefix,quote,dataUrl)=>{
+        const index=imagePayloads.push(dataUrl)-1;
+        return `${prefix} data-guide-image-index="${index}"`;
+      });
+      if(guideId!=null)pendingGuideImagePayloads.set(String(guideId),imagePayloads);
       const d=document.createElement('div');
-      d.innerHTML=html||'';
+      d.innerHTML=lightHtml;
       d.querySelectorAll('script,style,iframe,object,embed,form').forEach(n=>n.remove());
       d.querySelectorAll('*').forEach(el=>Array.from(el.attributes).forEach(a=>{
         if(/^on/i.test(a.name))el.removeAttribute(a.name);
@@ -12321,11 +12418,33 @@
       });
       return d.innerHTML;
     }
+    function hydrateGuideImages(root,guideId){
+      const payloads=pendingGuideImagePayloads.get(String(guideId))||[];
+      if(!root||!payloads.length)return;
+      pendingGuideImagePayloads.delete(String(guideId));
+      const images=Array.from(root.querySelectorAll('img[data-guide-image-index]'));
+      let cursor=0;
+      const applyBatch=()=>{
+        const end=Math.min(cursor+6,images.length);
+        for(;cursor<end;cursor++){
+          const img=images[cursor];
+          const index=Number(img.dataset.guideImageIndex);
+          const src=payloads[index];
+          if(src){img.loading='lazy';img.decoding='async';img.fetchPriority='low';img.src=src;}
+          img.removeAttribute('data-guide-image-index');
+        }
+        if(cursor<images.length)requestAnimationFrame(applyBatch);
+      };
+      requestAnimationFrame(applyBatch);
+    }
     function stripGuideHtml(html){const d=document.createElement('div');d.innerHTML=sanitizeGuideHtml(html||'');return (d.innerText||d.textContent||'').replace(/\s+/g,' ').trim();}
     function newGuide(){openGuideEditor(null);}
-    function editGuide(id){openGuideEditor(id);}
-    function openGuideEditor(id){
-      const g=id?guideById(id):null; activeGuideId=null;
+    async function editGuide(id){
+      try { const guide=await ensureGuideContentLoaded(id); if(guide)openGuideEditor(id,guide); }
+      catch(error){console.error('Focus Manager: Anleitung konnte nicht zum Bearbeiten geladen werden.',error);alert(uiText('Anleitung konnte nicht geladen werden.'));}
+    }
+    function openGuideEditor(id, loadedGuide=null){
+      const g=id?(loadedGuide||guideContentCache.get(String(id))||guideById(id)):null; activeGuideId=null;
       const old=document.getElementById('guide-editor-modal'); if(old)old.remove();
       const modal=document.createElement('div'); modal.id='guide-editor-modal'; modal.className='guide-editor-backdrop'; modal.dataset.guideId=g?.id||'';
       modal.innerHTML=`<section class="guide-editor" role="dialog" aria-modal="true" aria-label="${g?uiText('Anleitung bearbeiten'):uiText('Neue Anleitung anlegen')}"><header><div><h3>${g?uiText('Anleitung bearbeiten'):uiText('Neue Anleitung')}</h3><p>${uiText('Gestalte deine Anleitung mit Text, Listen und Galerieboxen.')}</p></div><button type="button" class="guide-icon-button" onclick="closeGuideEditor()" aria-label="${uiText('Schließen')}">×</button></header><label class="guide-field-label">${uiText('Titel / Kurzbeschreibung')}<textarea id="guide-title" rows="2" maxlength="1000" placeholder="${uiText('z. B. Meine Morgenroutine')}">${guideEscape(g?.title||'')}</textarea></label><div class="guide-editor-meta"><label class="guide-field-label"><span>${uiText('Kategorie')} <span class="guide-optional-hint">(${uiText('Optional')})</span></span><input id="guide-category" list="guide-category-options" placeholder="${uiText('z. B. Essen, Morgenroutine')}" value="${guideEscape(g?.category||'')}"><datalist id="guide-category-options">${guideCategories().map(c=>`<option value="${guideEscape(c)}"></option>`).join('')}</datalist></label><label class="guide-field-label">${uiText('Icon / Emoji')}<input id="guide-icon" maxlength="8" value="${guideEscape(g?.icon||'✦')}" placeholder="✦"></label><label class="guide-field-label">${uiText('Farbe')}<input id="guide-color" type="color" value="${guideEscape(g?.color||'#6366f1')}"></label></div><div class="guide-toolbar" onmousedown="preserveGuideSelection(event)"><button type="button" onclick="guideFormat('bold')" title="Fett"><b>F</b></button><button type="button" onclick="guideFormat('italic')" title="Kursiv"><i>K</i></button><button type="button" onclick="guideFormat('underline')" title="Unterstrichen"><u>U</u></button><span></span><label class="guide-color-control" title="${uiText('Schriftfarbe')}" aria-label="${uiText('Schriftfarbe')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16l5-12 5 12M9 12h6"/></svg><span class="guide-color-swatch" id="guide-text-color-swatch" style="background:${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}"></span><input id="guide-text-color" type="color" value="${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}" aria-label="${uiText('Schriftfarbe')}" onchange="applyGuideColor('foreColor',this.value)"></label><label class="guide-color-control" title="${uiText('Textmarker')}" aria-label="${uiText('Textmarker')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3 12 12-6 6L3 9zM3 21h18"/><path d="m14 8 3 3"/></svg><span class="guide-color-swatch" id="guide-highlight-color-swatch" style="background:${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}"></span><input id="guide-highlight-color" type="color" value="${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}" aria-label="${uiText('Textmarker')}" onchange="applyGuideColor('hiliteColor',this.value)"></label><span></span><button type="button" onclick="guideFormat('insertOrderedList')">${uiText('Nummerierte Liste')}</button><button type="button" onclick="guideFormat('insertUnorderedList')">• ${uiText('Aufzählung')}</button><button type="button" onclick="insertGuideGallery()">▧ ${uiText('Galeriebox hinzufügen')}</button><button type="button" onclick="insertGuideVideo()">▶ ${uiText('Videobox hinzufügen')}</button><button type="button" id="guide-table-toggle" onclick="toggleGuideTablePanel()">▦ ${uiText('Tabelle hinzufügen')}</button><div class="guide-table-inline" id="guide-table-inline" hidden><label>${uiText('Spalten')} <input id="guide-table-cols" type="number" min="1" max="12" value="3"></label><label>${uiText('Zeilen')} <input id="guide-table-rows" type="number" min="1" max="30" value="3"></label><button type="button" class="guide-primary" onclick="confirmGuideTable()">${uiText('OK')}</button><button type="button" class="guide-table-cancel" onclick="closeGuideTablePanel()" aria-label="${uiText('Schließen')}" title="${uiText('Schließen')}">×</button></div></div><div id="guide-editor-content" class="guide-editable" contenteditable="true" data-placeholder="${uiText('Schreibe hier deine Anleitung …')}">${sanitizeGuideHtml(g?.content||'')}</div><footer><button type="button" class="guide-secondary" onclick="closeGuideEditor()">${uiText('Abbrechen')}</button><button type="button" class="guide-primary" onclick="saveGuide('${g?.id||''}')">${uiText('Speichern')}</button></footer></section>`;
@@ -12428,8 +12547,7 @@
       let total=0;
       (appState.guides||[]).forEach(guide=>{
         if(editingId && String(guide.id)===String(editingId))return;
-        const holder=document.createElement('div');holder.innerHTML=guide.content||'';
-        total+=Array.from(holder.querySelectorAll('.guide-video-block video[data-size]')).reduce((sum,v)=>sum+(Number(v.dataset.size)||0),0);
+        total+=Number(guide.videoBytes)||0;
       });
       if(root)total+=Array.from(root.querySelectorAll('.guide-video-block video[data-size]')).reduce((sum,v)=>sum+(Number(v.dataset.size)||0),0);
       return total;
@@ -12561,17 +12679,20 @@
       try {
         guidesLoaded = true;
         pendingLegacyGuides = null;
-        fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(Array.isArray(appState.guides) ? appState.guides : []));
+        persistGuidesIndex();
       } catch(error) { console.error('Focus Manager: Anleitungen konnten nicht gespeichert werden.', error); }
     }
     function saveGuide(id){
       const title=document.getElementById('guide-title').value.trim(); const content=serializeGuideEditorContent();
       if(!title){alert(uiText('Bitte gib deiner Anleitung einen Titel.'));document.getElementById('guide-title').focus();return;}
       const record={id:id||('guide-'+Date.now()),title,summary:stripGuideHtml(content),category:document.getElementById('guide-category').value.trim(),icon:document.getElementById('guide-icon').value.trim()||'✦',color:document.getElementById('guide-color').value,content,updatedAt:new Date().toISOString()};
-      const index=(appState.guides||[]).findIndex(g=>String(g.id)===String(record.id)); if(index>=0)appState.guides[index]=record;else{if(!Array.isArray(appState.guides))appState.guides=[];appState.guides.unshift(record);}
+      const key=String(record.id); guideContentCache.set(key,record);
+      const metadata=guideMetadataFromRecord(record);
+      const index=(appState.guides||[]).findIndex(g=>String(g.id)===key); if(index>=0)appState.guides[index]=metadata;else{if(!Array.isArray(appState.guides))appState.guides=[];appState.guides.unshift(metadata);}
+      fmStorage.setItem(guideStorageKey(key),JSON.stringify(record));
       persistGuidesState();persistFullState();closeGuideEditor();renderGuides();updateGuidesCounts();
     }
-    function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistGuidesState();persistFullState();renderGuides();}
+    function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));guideContentCache.delete(String(id));fmStorage.removeItem(guideStorageKey(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistGuidesState();persistFullState();renderGuides();}
     function handleGuideContentClick(event){const img=event.target.closest('.guide-gallery-block img');if(!img)return;const gallery=img.closest('.guide-gallery-block');const guide=guideById(activeGuideId);if(!guide)return;const imgs=Array.from(gallery.querySelectorAll('img'));openGuideLightbox(guide.id,imgs.indexOf(img),gallery);}
     function openGuideLightbox(guideId,index,gallery){const imgs=Array.from(gallery.querySelectorAll('img'));const modal=document.createElement('div');modal.className='guide-lightbox';modal.id='guide-lightbox';modal.innerHTML=`<button class="guide-lightbox-close" onclick="closeGuideLightbox()">×</button><button class="guide-lightbox-prev" onclick="moveGuideLightbox(-1)">‹</button><img id="guide-lightbox-image" src="${imgs[index].src}" alt=""><button class="guide-lightbox-next" onclick="moveGuideLightbox(1)">›</button><div class="guide-lightbox-strip">${imgs.map((im,i)=>`<button onclick="setGuideLightbox(${i})" class="${i===index?'active':''}"><img src="${im.src}" alt=""></button>`).join('')}</div>`;document.body.appendChild(modal);guideLightbox={guideId,index,images:imgs.map(im=>im.src)};}
     function setGuideLightbox(index){if(!guideLightbox.images?.length)return;guideLightbox.index=(index+guideLightbox.images.length)%guideLightbox.images.length;document.getElementById('guide-lightbox-image').src=guideLightbox.images[guideLightbox.index];document.querySelectorAll('.guide-lightbox-strip button').forEach((b,i)=>b.classList.toggle('active',i===guideLightbox.index));}
@@ -14316,8 +14437,13 @@
     async function confirmLocalDataReset() {
       try {
         // Nur Daten dieses Focus-Managers entfernen – keine anderen Website-Daten.
+        try {
+          const rawIndex=typeof fmStorage.getItemAsync==='function'?await fmStorage.getItemAsync(GUIDES_INDEX_KEY):fmStorage.getItem(GUIDES_INDEX_KEY);
+          const guideIndex=rawIndex?JSON.parse(rawIndex):[];
+          if(Array.isArray(guideIndex))guideIndex.forEach(g=>{if(g?.id!=null)fmStorage.removeItem(guideStorageKey(g.id));});
+        } catch(_) {}
         Object.keys(fmStorage).filter((key) => key.startsWith('my_focus_manager_')).forEach((key) => fmStorage.removeItem(key));
-        fmStorage.removeItem(GUIDES_STORAGE_KEY);
+        fmStorage.removeItem(GUIDES_STORAGE_KEY);fmStorage.removeItem(GUIDES_INDEX_KEY);
         fmStorage.setItem(CLEAN_RESET_STORAGE_KEY, '1');
         fmStorage.setItem(THEME_STORAGE_KEY, 'indigo-pro');
         fmStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
@@ -14348,7 +14474,7 @@
     function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
     function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
     function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});if(!exp)syncGoogleDriveImportAvailability();}
-    async function getBackupSnapshot(){if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte einen kurzen Moment und erstelle das Backup erneut.');const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const storedGuides=data[STATE_STORAGE_KEY]?.guides;data[STATE_STORAGE_KEY].guides=JSON.parse(JSON.stringify(liveGuides.length?liveGuides:(Array.isArray(storedGuides)?storedGuides:[])));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
+    async function getBackupSnapshot(){if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte einen kurzen Moment und erstelle das Backup erneut.');const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const fullGuides=await Promise.all(liveGuides.map(g=>ensureGuideContentLoaded(g.id)));data[STATE_STORAGE_KEY].guides=fullGuides.filter(Boolean).map(g=>({...g}));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
     function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
     async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{await fmStorage.flush();const year=new Date().getFullYear(),snapshot=await getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=makeBackupZipName(new Date());const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
     function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
@@ -14460,7 +14586,8 @@
         if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte kurz und starte den Import erneut.');
         // appState ist bereits der aktive lokale Stand. Nicht erneut die komplette
         // JSON-Storage-Zeichenkette parsen: Sie kann hunderte MB Mediendaten enthalten.
-        const localGuides=Array.isArray(appState.guides)?appState.guides:[];
+        const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
+        const localGuides=(await Promise.all(localMetadata.map(g=>ensureGuideContentLoaded(g.id)))).filter(Boolean);
         const seen=new Set(localGuides.map(g=>g&&g.id).filter(Boolean));
         importedState.guides=[...localGuides,...cloudGuides.filter(g=>!g?.id||!seen.has(g.id))];
       }else if(guideMode==='replace'){
@@ -14481,12 +14608,28 @@
       });
       const replaceKeys=[...BACKUP_KEYS];
       if(guideMode==='replace'||guideMode==='extend'){
-        entries.push({key:GUIDES_STORAGE_KEY,value:JSON.stringify(importedGuides||[])});
-        replaceKeys.push(GUIDES_STORAGE_KEY);
+        // Vorhandenen Index lesen, damit bei "Überschreiben" keine alten
+        // Einzeldateien übrig bleiben. Der Index selbst enthält keine Bilddaten.
+        let oldIndex=[];
+        try {
+          const oldRaw=typeof fmStorage.getItemAsync==='function'?await fmStorage.getItemAsync(GUIDES_INDEX_KEY):fmStorage.getItem(GUIDES_INDEX_KEY);
+          const parsed=oldRaw?JSON.parse(oldRaw):[]; if(Array.isArray(parsed))oldIndex=parsed;
+        } catch(_) {}
+        oldIndex.forEach(g=>replaceKeys.push(guideStorageKey(g.id)));
+        replaceKeys.push(GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY);
+        const normalized=(importedGuides||[]).filter(g=>g&&g.id!=null).map(g=>({...g,id:String(g.id)}));
+        const metadata=normalized.map(guideMetadataFromRecord);
+        entries.push({key:GUIDES_INDEX_KEY,value:JSON.stringify(metadata)});
+        normalized.forEach(g=>entries.push({key:guideStorageKey(g.id),value:JSON.stringify(g)}));
       }
       try{
         await fmStorage.replaceKeys(replaceKeys,entries);
         await fmStorage.flush();
+        if(guideMode==='replace'||guideMode==='extend'){
+          guideContentCache.clear();guideContentPromises.clear();
+          appState.guides=(importedGuides||[]).filter(g=>g&&g.id!=null).map(guideMetadataFromRecord);
+          guidesLoaded=true;pendingLegacyGuides=null;
+        }
       }catch(error){
         if(error && (error.name==='QuotaExceededError'||error.name==='NS_ERROR_DOM_QUOTA_REACHED')){
           throw new Error(googleDriveText('Nicht genügend IndexedDB-Speicher für diesen Cloud-Stand. Wähle „ohne Anleitungen“, um die Bilder auszulassen. Deine bisherigen Daten bleiben erhalten.','Not enough IndexedDB storage for this backup. Choose “without guides” to omit the images. Your existing data remains unchanged.'));
@@ -15223,6 +15366,7 @@
           savedAt:Date.now()
         };
         bytes+=cloudSyncEstimateJsonBytes(stateForEstimate);
+        if(includeGuides)bytes+=(Array.isArray(appState.guides)?appState.guides:[]).reduce((sum,g)=>sum+(Number(g?.contentBytes)||0),0);
         BACKUP_KEYS.forEach(key=>{
           if(key===STATE_STORAGE_KEY)return;
           const raw=fmStorage.getItem(key);
@@ -15696,6 +15840,7 @@
       removeItem(key) { key = String(key); values.delete(key); dirtyKeys.add(key); if(key!==STATE_KEY)writeBootCache(values); },
       updateBootStateSnapshot(state) { updateCompactBootState(state, values); },
       key(index) { return Array.from(values.keys())[Number(index)] ?? null; },
+      listKeys(prefix='') { return Array.from(values.keys()).filter(key=>String(key).startsWith(String(prefix))); },
       get length() { return values.size; },
       async flush() {},
       async replaceKeys(keys, entries) {
@@ -15752,11 +15897,13 @@
         });
         if (!record) { knownKeys.delete(key); return null; }
         const value = String(record.value);
-        cache.set(key, value);
+        if(!key.startsWith('my_focus_manager_guide_record_v1_'))cache.set(key, value);
         return value;
       },
       setItem(key, value) {
-        key = String(key); value = String(value); cache.set(key, value); knownKeys.add(key);
+        key = String(key); value = String(value);
+        if(key.startsWith('my_focus_manager_guide_record_v1_')){cache.delete(key);knownKeys.add(key);}
+        else{cache.set(key, value);knownKeys.add(key);}
         if(key!==STATE_KEY)writeBootCache(cache);
         enqueueWrite(store => store.put({ key, value }));
       },
@@ -15765,6 +15912,7 @@
         enqueueWrite(store => store.delete(key));
       },
       key(index) { return Array.from(cache.keys())[Number(index)] ?? null; },
+      listKeys(prefix='') { return Array.from(knownKeys).filter(key=>String(key).startsWith(String(prefix))); },
       get length() { return cache.size; },
       async flush() {
         await writeChain;
@@ -15782,7 +15930,10 @@
         normalizedEntries.forEach(entry=>store.put(entry));
         await transactionDone(tx);
         normalizedKeys.forEach(key=>{cache.delete(key);knownKeys.delete(key);});
-        normalizedEntries.forEach(entry=>{cache.set(entry.key,entry.value);knownKeys.add(entry.key);});
+        normalizedEntries.forEach(entry=>{
+          if(entry.key.startsWith('my_focus_manager_guide_record_v1_')){cache.delete(entry.key);knownKeys.add(entry.key);}
+          else{cache.set(entry.key,entry.value);knownKeys.add(entry.key);}
+        });
         if(normalizedKeys.includes(STATE_KEY)) {
           try {
             const restoredState = JSON.parse(cache.get(STATE_KEY) || 'null');
@@ -15833,7 +15984,7 @@
         if (!cursor) { resolve({result, existing}); return; }
         const key = String(cursor.key);
         existing.add(key);
-        if (!deferredKeys.has(key)) {
+        if (!deferredKeys.has(key) && !key.startsWith('my_focus_manager_guide_record_v1_')) {
           const entry = cursor.value;
           result.set(key, String(entry.value));
         }
