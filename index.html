@@ -5736,6 +5736,24 @@
   @media(prefers-reduced-motion:reduce){#cloud-sync-modal .cloud-import-progress-track>span{animation:none!important;transition:none!important}}
 </style>
 
+
+<style id="focus-manager-requested-adjustments-2026-12-14">
+  #cloud-sync-modal .cloud-sync-export-progress-copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;width:100%;font-size:10px;line-height:1.35;color:#475569}
+  #cloud-sync-modal #cloud-sync-export-progress-label{font-weight:650}
+  #cloud-sync-modal #cloud-sync-export-progress-percent{font-variant-numeric:tabular-nums;font-size:11px;color:#334155}
+  #cloud-sync-modal #cloud-sync-export-progress-eta{grid-column:1/-1;color:#64748b;font-size:9px}
+  #cloud-sync-modal .cloud-sync-export-progress-track{height:5px;width:100%;margin-top:5px;overflow:hidden;border-radius:99px;background:#e2e8f0}
+  #cloud-sync-modal .cloud-sync-export-progress-track>span{display:block;width:0;height:100%;border-radius:99px;background:var(--action-solid,#4f46e5);transition:width .18s ease}
+  #cloud-sync-modal .cloud-sync-primary:not(:disabled),
+  #cloud-sync-modal .cloud-sync-mode-tab:not(:disabled),
+  #cloud-sync-modal .cloud-restore-actions button:not(:disabled),
+  #cloud-sync-modal #cloud-sync-create-button:not(:disabled){cursor:pointer}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row{gap:12px!important}
+  #cloud-sync-modal #cloud-sync-backup-list{margin-top:12px!important}
+  #guides-page button:not(:disabled),#btn-header-guides{cursor:pointer}
+  @media(max-width:390px){#cloud-sync-modal .cloud-sync-export-progress-copy{font-size:9px}}
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -5812,14 +5830,14 @@
             </svg>
           </button>
 
-          <!-- Meine Anleitungen -->
+          <!-- Meine Dokumente -->
           <button
             id="btn-header-guides"
             type="button"
             aria-pressed="false"
             onclick="openGuidesView()"
-            title="Meine Anleitungen öffnen"
-            aria-label="Meine Anleitungen öffnen"
+            title="Meine Dokumente öffnen"
+            aria-label="Meine Dokumente öffnen"
             class="top-tile header-nav-control p-2 text-gray-300 hover:text-white cursor-pointer"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
@@ -6198,8 +6216,8 @@
             <button id="backup-tab-import" type="button" onclick="switchBackupMode('import')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="import">Importieren</button>
           </div>
           <section id="backup-export-panel" class="space-y-3">
-            <div class="rounded-lg border border-slate-200 p-3"><p class="text-xs font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p><p class="mt-1 text-[11px] text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p><label class="mt-3 flex items-start gap-2 text-[11px] text-slate-700"><input id="backup-include-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Anleitungen exportieren</strong><span class="block text-slate-500">Optional: persönliche Anleitungen, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.</span></span></label>
-              <button type="button" onclick="createBackupZip()" class="mt-3 rounded-md bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700" data-i18n="createExport">Export erstellen</button>
+            <div class="rounded-lg border border-slate-200 p-3"><p class="text-xs font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p><p class="mt-1 text-[11px] text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p><label class="mt-3 flex items-start gap-2 text-[11px] text-slate-700"><input id="backup-include-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Dokumente exportieren</strong><span class="block text-slate-500">Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.</span></span></label>
+              <button type="button" onclick="createBackupZip()" class="mt-3 rounded-md bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 cursor-pointer" data-i18n="createExport">Export erstellen</button>
             </div>
             <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
           </section>
@@ -6766,7 +6784,7 @@
       </div>
 
     </div>
-    <section id="guides-page" class="hidden settings-page w-full" aria-label="Meine Anleitungen">
+    <section id="guides-page" class="hidden settings-page w-full" aria-label="Meine Dokumente">
       <div class="settings-page-shell w-full flex flex-col">
         <div class="settings-page-heading flex items-center justify-between gap-3 pb-3.5 border-b border-slate-200 shrink-0">
           <div class="flex items-center gap-1.5 min-w-0">
@@ -6777,20 +6795,20 @@
               </svg>
             </span>
             <div class="min-w-0 flex flex-col">
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Meine Anleitungen</h2>
-              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practices, Inspirationen, Manifeste …</span>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Meine Dokumente</h2>
+              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practice, Inspiration, Manifeste, …</span>
             </div>
           </div>
-          <button type="button" onclick="closeGuidesView()" aria-label="Meine Anleitungen schließen und zum Tagesplan zurückkehren" title="Meine Anleitungen schließen" class="settings-close-x settings-back-top inline-flex items-center justify-center w-9 h-9 min-w-[36px] rounded-md border text-white transition cursor-pointer" style="flex:0 0 36px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button type="button" onclick="closeGuidesView()" aria-label="Meine Dokumente schließen und zum Tagesplan zurückkehren" title="Meine Dokumente schließen" class="settings-close-x settings-back-top inline-flex items-center justify-center w-9 h-9 min-w-[36px] rounded-md border text-white transition cursor-pointer" style="flex:0 0 36px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
 
-        <div class="mt-3.5 flex items-center justify-end shrink-0" role="tablist" aria-label="Anleitungsbereich wählen">
+        <div class="mt-3.5 flex items-center justify-end shrink-0" role="tablist" aria-label="Dokumentenbereich wählen">
           <div class="guides-segmented-switch inline-flex items-stretch overflow-hidden rounded-[4px] border border-slate-300 bg-slate-100 p-0.5">
             <button id="btn-guides-mine" type="button" role="tab" aria-selected="true" onclick="switchGuidesSection('mine')" class="guides-tab is-active inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer">
-              <span>Meine Anleitungen</span><span id="guides-mine-count" class="switch-count">0</span>
+              <span>Meine Dokumente</span><span id="guides-mine-count" class="switch-count">0</span>
             </button>
             <button id="btn-guides-manage" type="button" role="tab" aria-selected="false" onclick="switchGuidesSection('manage')" class="guides-tab inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold cursor-pointer">
-              <span>Anleitungen verwalten</span><span id="guides-manage-count" class="switch-count">0</span>
+              <span>Dokumente verwalten</span><span id="guides-manage-count" class="switch-count">0</span>
             </button>
           </div>
         </div>
@@ -12346,10 +12364,10 @@
       if(activeGuideId && guideById(activeGuideId)){
         const g=guideById(activeGuideId);
         const loaded=guideContentCache.get(String(g.id));
-        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top">${loaded?'':'<span class="guide-detail-loading-spinner" role="status" aria-label="Anleitung wird geladen"></span>'}<button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Anleitung bearbeiten')}" aria-label="${uiText('Anleitung bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${loaded?renderGuideContent(loaded.content||'',g.id):''}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
+        mineContent=`<article class="guide-detail"><header class="guide-detail-header"><div class="guide-detail-identity"><span class="guide-detail-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><div class="guide-detail-title-group"><h3>${guideEscape(g.title)}</h3><div class="guide-detail-category">${g.category?guideEscape(g.category):uiText('Keine Kategorie')}</div></div></div><div class="guide-detail-top">${loaded?'':'<span class="guide-detail-loading-spinner" role="status" aria-label="Anleitung wird geladen"></span>'}<button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button><button type="button" class="guide-icon-button edit" title="${uiText('Dokument bearbeiten')}" aria-label="${uiText('Dokument bearbeiten')}" onclick="editGuide('${g.id}')">✎</button></div></header><div class="guide-rich-content" data-guide-content-id="${guideEscape(g.id)}" onclick="handleGuideContentClick(event)">${loaded?renderGuideContent(loaded.content||'',g.id):''}</div><div class="guide-detail-bottom"><button type="button" class="guide-secondary" onclick="activeGuideId=null;renderGuides()"><span aria-hidden="true">←</span>${uiText('Zurück')}</button></div></article>`;
         if(!loaded) deferredGuideContent={id:String(g.id),token:++guideDetailLoadToken};
       } else if(!filtered.length){
-        mineContent=`<div class="guide-empty"><div class="guide-empty-icon">✧</div><strong>${uiText('Noch keine Anleitungen')}</strong><p>${uiText('Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.')}</p></div>`;
+        mineContent=`<div class="guide-empty"><div class="guide-empty-icon">✧</div><strong>${uiText('Noch keine Dokumente')}</strong><p>${uiText('Deine gespeicherten Dokumente erscheinen hier. Neue Dokumente legst du unter „Dokumente verwalten“ an.')}</p></div>`;
       } else {
         mineContent=`<div class="guide-card-list">${filtered.map(g=>`<button type="button" class="guide-card" onclick="openGuideDetail('${g.id}')"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-card-arrow">›</span></button>`).join('')}</div>`;
       }
@@ -12358,8 +12376,8 @@
         const loadedTarget=mine.querySelector(`[data-guide-content-id="${CSS.escape(String(activeGuideId))}"]`);
         if(loadedTarget)hydrateGuideImages(loadedTarget,activeGuideId);
       }
-      manage.innerHTML=`<div class="guide-manage-head"><div><h3>${uiText('Anleitungen verwalten')}</h3><p>${uiText('Erstelle, bearbeite oder lösche deine persönlichen Anleitungen.')}</p></div><button type="button" class="guide-primary" onclick="newGuide()">＋ ${uiText('Neu anlegen')}</button></div>`+
-        (guides.length?`<div class="guide-manage-list">${guides.map(g=>`<div class="guide-card guide-manage-card"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-manage-actions"><button type="button" class="guide-icon-button edit" title="${uiText('Bearbeiten')}" aria-label="${uiText('Bearbeiten')}" onclick="editGuide('${g.id}')">✎</button><button type="button" class="guide-icon-button danger" title="${uiText('Löschen')}" aria-label="${uiText('Löschen')}" onclick="deleteGuide('${g.id}')">×</button></span></div>`).join('')}</div>`:`<div class="guide-empty compact">${uiText('Noch keine Anleitungen angelegt.')}</div>`);
+      manage.innerHTML=`<div class="guide-manage-head"><div><h3>${uiText('Dokumente verwalten')}</h3><p>${uiText('Erstelle, bearbeite und lösche deine persönlichen Dokumente.')}</p></div><button type="button" class="guide-primary" onclick="newGuide()">＋ ${uiText('Neu anlegen')}</button></div>`+
+        (guides.length?`<div class="guide-manage-list">${guides.map(g=>`<div class="guide-card guide-manage-card"><span class="guide-card-symbol" style="${g.color?`background:${guideEscape(g.color)}20;color:${guideEscape(g.color)}`:''}">${g.icon?guideEscape(g.icon):'✦'}</span><span class="guide-card-copy"><strong>${guideEscape(g.title)}</strong><small>${guideEscape(g.category||uiText('Keine Kategorie'))}</small></span><span class="guide-manage-actions"><button type="button" class="guide-icon-button edit" title="${uiText('Bearbeiten')}" aria-label="${uiText('Bearbeiten')}" onclick="editGuide('${g.id}')">✎</button><button type="button" class="guide-icon-button danger" title="${uiText('Löschen')}" aria-label="${uiText('Löschen')}" onclick="deleteGuide('${g.id}')">×</button></span></div>`).join('')}</div>`:`<div class="guide-empty compact">${uiText('Noch keine Dokumente angelegt.')}</div>`);
       if(deferredGuideContent){
         const pending=deferredGuideContent;
         // Header und Navigation stehen bereits im DOM. Erst jetzt wird genau
@@ -12447,7 +12465,7 @@
       const g=id?(loadedGuide||guideContentCache.get(String(id))||guideById(id)):null; activeGuideId=null;
       const old=document.getElementById('guide-editor-modal'); if(old)old.remove();
       const modal=document.createElement('div'); modal.id='guide-editor-modal'; modal.className='guide-editor-backdrop'; modal.dataset.guideId=g?.id||'';
-      modal.innerHTML=`<section class="guide-editor" role="dialog" aria-modal="true" aria-label="${g?uiText('Anleitung bearbeiten'):uiText('Neue Anleitung anlegen')}"><header><div><h3>${g?uiText('Anleitung bearbeiten'):uiText('Neue Anleitung')}</h3><p>${uiText('Gestalte deine Anleitung mit Text, Listen und Galerieboxen.')}</p></div><button type="button" class="guide-icon-button" onclick="closeGuideEditor()" aria-label="${uiText('Schließen')}">×</button></header><label class="guide-field-label">${uiText('Titel / Kurzbeschreibung')}<textarea id="guide-title" rows="2" maxlength="1000" placeholder="${uiText('z. B. Meine Morgenroutine')}">${guideEscape(g?.title||'')}</textarea></label><div class="guide-editor-meta"><label class="guide-field-label"><span>${uiText('Kategorie')} <span class="guide-optional-hint">(${uiText('Optional')})</span></span><input id="guide-category" list="guide-category-options" placeholder="${uiText('z. B. Essen, Morgenroutine')}" value="${guideEscape(g?.category||'')}"><datalist id="guide-category-options">${guideCategories().map(c=>`<option value="${guideEscape(c)}"></option>`).join('')}</datalist></label><label class="guide-field-label">${uiText('Icon / Emoji')}<input id="guide-icon" maxlength="8" value="${guideEscape(g?.icon||'✦')}" placeholder="✦"></label><label class="guide-field-label">${uiText('Farbe')}<input id="guide-color" type="color" value="${guideEscape(g?.color||'#6366f1')}"></label></div><div class="guide-toolbar" onmousedown="preserveGuideSelection(event)"><button type="button" onclick="guideFormat('bold')" title="Fett"><b>F</b></button><button type="button" onclick="guideFormat('italic')" title="Kursiv"><i>K</i></button><button type="button" onclick="guideFormat('underline')" title="Unterstrichen"><u>U</u></button><span></span><label class="guide-color-control" title="${uiText('Schriftfarbe')}" aria-label="${uiText('Schriftfarbe')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16l5-12 5 12M9 12h6"/></svg><span class="guide-color-swatch" id="guide-text-color-swatch" style="background:${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}"></span><input id="guide-text-color" type="color" value="${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}" aria-label="${uiText('Schriftfarbe')}" onchange="applyGuideColor('foreColor',this.value)"></label><label class="guide-color-control" title="${uiText('Textmarker')}" aria-label="${uiText('Textmarker')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3 12 12-6 6L3 9zM3 21h18"/><path d="m14 8 3 3"/></svg><span class="guide-color-swatch" id="guide-highlight-color-swatch" style="background:${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}"></span><input id="guide-highlight-color" type="color" value="${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}" aria-label="${uiText('Textmarker')}" onchange="applyGuideColor('hiliteColor',this.value)"></label><span></span><button type="button" onclick="guideFormat('insertOrderedList')">${uiText('Nummerierte Liste')}</button><button type="button" onclick="guideFormat('insertUnorderedList')">• ${uiText('Aufzählung')}</button><button type="button" onclick="insertGuideGallery()">▧ ${uiText('Galeriebox hinzufügen')}</button><button type="button" onclick="insertGuideVideo()">▶ ${uiText('Videobox hinzufügen')}</button><button type="button" id="guide-table-toggle" onclick="toggleGuideTablePanel()">▦ ${uiText('Tabelle hinzufügen')}</button><div class="guide-table-inline" id="guide-table-inline" hidden><label>${uiText('Spalten')} <input id="guide-table-cols" type="number" min="1" max="12" value="3"></label><label>${uiText('Zeilen')} <input id="guide-table-rows" type="number" min="1" max="30" value="3"></label><button type="button" class="guide-primary" onclick="confirmGuideTable()">${uiText('OK')}</button><button type="button" class="guide-table-cancel" onclick="closeGuideTablePanel()" aria-label="${uiText('Schließen')}" title="${uiText('Schließen')}">×</button></div></div><div id="guide-editor-content" class="guide-editable" contenteditable="true" data-placeholder="${uiText('Schreibe hier deine Anleitung …')}">${sanitizeGuideHtml(g?.content||'')}</div><footer><button type="button" class="guide-secondary" onclick="closeGuideEditor()">${uiText('Abbrechen')}</button><button type="button" class="guide-primary" onclick="saveGuide('${g?.id||''}')">${uiText('Speichern')}</button></footer></section>`;
+      modal.innerHTML=`<section class="guide-editor" role="dialog" aria-modal="true" aria-label="${g?uiText('Dokument bearbeiten'):uiText('Neues Dokument anlegen')}"><header><div><h3>${g?uiText('Dokument bearbeiten'):uiText('Neues Dokument')}</h3><p>${uiText('Gestalte dein Dokument mit Text, Listen und Galerieboxen.')}</p></div><button type="button" class="guide-icon-button" onclick="closeGuideEditor()" aria-label="${uiText('Schließen')}">×</button></header><label class="guide-field-label">${uiText('Titel / Kurzbeschreibung')}<textarea id="guide-title" rows="2" maxlength="1000" placeholder="${uiText('z. B. Meine Morgenroutine')}">${guideEscape(g?.title||'')}</textarea></label><div class="guide-editor-meta"><label class="guide-field-label"><span>${uiText('Kategorie')} <span class="guide-optional-hint">(${uiText('Optional')})</span></span><input id="guide-category" list="guide-category-options" placeholder="${uiText('z. B. Essen, Morgenroutine')}" value="${guideEscape(g?.category||'')}"><datalist id="guide-category-options">${guideCategories().map(c=>`<option value="${guideEscape(c)}"></option>`).join('')}</datalist></label><label class="guide-field-label">${uiText('Icon / Emoji')}<input id="guide-icon" maxlength="8" value="${guideEscape(g?.icon||'✦')}" placeholder="✦"></label><label class="guide-field-label">${uiText('Farbe')}<input id="guide-color" type="color" value="${guideEscape(g?.color||'#6366f1')}"></label></div><div class="guide-toolbar" onmousedown="preserveGuideSelection(event)"><button type="button" onclick="guideFormat('bold')" title="Fett"><b>F</b></button><button type="button" onclick="guideFormat('italic')" title="Kursiv"><i>K</i></button><button type="button" onclick="guideFormat('underline')" title="Unterstrichen"><u>U</u></button><span></span><label class="guide-color-control" title="${uiText('Schriftfarbe')}" aria-label="${uiText('Schriftfarbe')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16l5-12 5 12M9 12h6"/></svg><span class="guide-color-swatch" id="guide-text-color-swatch" style="background:${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}"></span><input id="guide-text-color" type="color" value="${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}" aria-label="${uiText('Schriftfarbe')}" onchange="applyGuideColor('foreColor',this.value)"></label><label class="guide-color-control" title="${uiText('Textmarker')}" aria-label="${uiText('Textmarker')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3 12 12-6 6L3 9zM3 21h18"/><path d="m14 8 3 3"/></svg><span class="guide-color-swatch" id="guide-highlight-color-swatch" style="background:${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}"></span><input id="guide-highlight-color" type="color" value="${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}" aria-label="${uiText('Textmarker')}" onchange="applyGuideColor('hiliteColor',this.value)"></label><span></span><button type="button" onclick="guideFormat('insertOrderedList')">${uiText('Nummerierte Liste')}</button><button type="button" onclick="guideFormat('insertUnorderedList')">• ${uiText('Aufzählung')}</button><button type="button" onclick="insertGuideGallery()">▧ ${uiText('Galeriebox hinzufügen')}</button><button type="button" onclick="insertGuideVideo()">▶ ${uiText('Videobox hinzufügen')}</button><button type="button" id="guide-table-toggle" onclick="toggleGuideTablePanel()">▦ ${uiText('Tabelle hinzufügen')}</button><div class="guide-table-inline" id="guide-table-inline" hidden><label>${uiText('Spalten')} <input id="guide-table-cols" type="number" min="1" max="12" value="3"></label><label>${uiText('Zeilen')} <input id="guide-table-rows" type="number" min="1" max="30" value="3"></label><button type="button" class="guide-primary" onclick="confirmGuideTable()">${uiText('OK')}</button><button type="button" class="guide-table-cancel" onclick="closeGuideTablePanel()" aria-label="${uiText('Schließen')}" title="${uiText('Schließen')}">×</button></div></div><div id="guide-editor-content" class="guide-editable" contenteditable="true" data-placeholder="${uiText('Schreibe hier dein Dokument …')}">${sanitizeGuideHtml(g?.content||'')}</div><footer><button type="button" class="guide-secondary" onclick="closeGuideEditor()">${uiText('Abbrechen')}</button><button type="button" class="guide-primary" onclick="saveGuide('${g?.id||''}')">${uiText('Speichern')}</button></footer></section>`;
       document.body.appendChild(modal); const guideEditor=document.getElementById('guide-editor-content');bindGuideEditorEditing(guideEditor); document.querySelectorAll('#guide-editor-content .guide-video-block').forEach(block=>buildGuideVideoUI(block,true)); updateGuideVideoUsage(); setTimeout(()=>document.getElementById('guide-title')?.focus(),30);
     }
     let guideSavedRange=null;
@@ -12684,7 +12702,7 @@
     }
     function saveGuide(id){
       const title=document.getElementById('guide-title').value.trim(); const content=serializeGuideEditorContent();
-      if(!title){alert(uiText('Bitte gib deiner Anleitung einen Titel.'));document.getElementById('guide-title').focus();return;}
+      if(!title){alert(uiText('Bitte gib deinem Dokument einen Titel.'));document.getElementById('guide-title').focus();return;}
       const record={id:id||('guide-'+Date.now()),title,summary:stripGuideHtml(content),category:document.getElementById('guide-category').value.trim(),icon:document.getElementById('guide-icon').value.trim()||'✦',color:document.getElementById('guide-color').value,content,updatedAt:new Date().toISOString()};
       const key=String(record.id); guideContentCache.set(key,record);
       const metadata=guideMetadataFromRecord(record);
@@ -14282,6 +14300,10 @@
       return `backup-${stamp}.zip`;
     }
     let pendingImportData = null;
+    // Keep the parsed ZIP handle until the user chooses whether guide media should be restored.
+    // This avoids decompressing hundreds of MB of images/videos for the default "without guides" path.
+    let pendingBackupZip = null;
+    let pendingBackupGuideMediaBytes = 0;
     let settingsSubView = 'main';
     const UI_TRANSLATIONS = { en: {
       'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','My Quotes and Themes':'My Quotes and Themes','Template auswählen':'Select Template',
@@ -14300,7 +14322,7 @@
       'Kein Template verwenden':'Do not use a template','Wochentage zuweisen':'Assign Weekdays','Änderungen werden direkt gespeichert':'Changes are saved automatically',
       'Ausrichtung':'Alignment','Linksbündig':'Left Aligned','Mittig':'Centered','Rechtsbündig':'Right Aligned',
       'Neues Zitat eingeben...':'Enter a new quote...','+ Hinzufügen':'+ Add','Hinzufügen':'Add','Akzent-Skin wählen':'Choose Accent Skin',
-      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Meine Notizen':'My Notes','Notizübersicht':'Notes Overview','Allgemeine':'General','Meine Anleitungen':'My Guides','Nachschlagewerke, Abläufe, Best Practices, Inspirationen, Manifeste …':'Reference guides, workflows, best practices, inspiration, manifestos …','Anleitungen verwalten':'Manage Guides','Zurück zum Template':'Back to Template','Zurück zum Tagesplan':'Back to Day Plan','Zum Tagesplan':'Go to Day Plan','Meine Anleitungen öffnen':'Open My Guides','Anleitungsbereich wählen':'Choose guide section',
+      'Clean Looks':'Clean Looks','Creative Looks':'Creative Looks','Notizen':'Notes','Notiz':'Note','Meine Notizen':'My Notes','Notizübersicht':'Notes Overview','Allgemeine':'General','Meine Anleitungen':'My Documents','Meine Dokumente':'My Documents','Nachschlagewerke, Abläufe, Best Practice, Inspiration, Manifeste, …':'Reference works, workflows, best practice, inspiration, manifestos …','Anleitungen verwalten':'Manage Documents','Dokumente verwalten':'Manage Documents','Zurück zum Template':'Back to Template','Zurück zum Tagesplan':'Back to Day Plan','Zum Tagesplan':'Go to Day Plan','Meine Anleitungen öffnen':'Open My Documents','Meine Dokumente öffnen':'Open My Documents','Anleitungsbereich wählen':'Choose document section','Dokumentenbereich wählen':'Choose document section',
       'Wechsle zwischen allgemeinen Notizen und Tagesnotizen':'Switch between general notes and daily notes','Wechsle zwischen allgemeinen Notizen und speziellen Daten':'Switch between general notes and specific dates','Tagesnotizen':'Daily Notes',
       'Allgemeine Notizen':'General Notes','Notiz machen':'Add Note','+ Notiz machen':'+ Add Note','Notiz schreiben (mehrere Zeilen möglich)...':'Write a note (multiple lines possible)...',
       '+ Notiz speichern':'+ Save Note','Notiz speichern':'Save Note','Notiz gespeichert.':'Note saved.','0 Notizen':'0 Notes',
@@ -14349,20 +14371,20 @@
        'Farbe wählen':'Choose color','Allgemein':'General','Zettelpunkt allgemein':'Notes · General',
        'Fokus-Fenster minimieren':'Minimize focus window','Stunde : Minute : Sekunde':'Hours : Min : Seconds',
        'Alle anzeigen':'All','Noch keine Kategorien vorhanden':'No categories available yet','Keine Kategorie':'No category','Optional':'Optional',
-       'Anleitungen verwalten':'Manage Guides','Erstelle, bearbeite oder lösche deine persönlichen Anleitungen.':'Create, edit and delete your personal guides.',
-       'Neu anlegen':'Create New','Noch keine Anleitungen':'No guides yet','Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.':'Your saved guides will appear here. Create new guides under “Manage Guides”.',
-       'Noch keine Anleitungen angelegt.':'No guides have been created yet.','Zurück':'Back','Anleitung bearbeiten':'Edit Guide',
-       'Neue Anleitung anlegen':'Create New Guide','Neue Anleitung':'New Guide','Gestalte deine Anleitung mit Text, Listen und Galerieboxen.':'Create your guide with text, lists and image galleries.',
+       'Anleitungen verwalten':'Manage Documents','Dokumente verwalten':'Manage Documents','Erstelle, bearbeite oder lösche deine persönlichen Anleitungen.':'Create, edit and delete your personal guides.','Erstelle, bearbeite und lösche deine persönlichen Dokumente.':'Create, edit and delete your personal documents.',
+       'Neu anlegen':'Create New','Noch keine Anleitungen':'No guides yet','Noch keine Dokumente':'No documents yet','Deine gespeicherten Anleitungen erscheinen hier. Neue Anleitungen legst du unter „Anleitungen verwalten“ an.':'Your saved guides will appear here. Create new guides under “Manage Guides”.','Deine gespeicherten Dokumente erscheinen hier. Neue Dokumente legst du unter „Dokumente verwalten“ an.':'Your saved documents will appear here. Create new documents under “Manage Documents”.',
+       'Noch keine Anleitungen angelegt.':'No guides have been created yet.','Noch keine Dokumente angelegt.':'No documents have been created yet.','Zurück':'Back','Anleitung bearbeiten':'Edit Guide','Dokument bearbeiten':'Edit Document',
+       'Neue Anleitung anlegen':'Create New Guide','Neue Anleitung':'New Guide','Neues Dokument anlegen':'Create New Document','Neues Dokument':'New Document','Gestalte deine Anleitung mit Text, Listen und Galerieboxen.':'Create your guide with text, lists and image galleries.','Gestalte dein Dokument mit Text, Listen und Galerieboxen.':'Create your document with text, lists and image galleries.',
        'Schließen':'Close','Titel / Kurzbeschreibung':'Title / Short Description','z. B. Meine Morgenroutine':'e.g. My Morning Routine',
        'z. B. Essen, Morgenroutine':'e.g. Food, Morning Routine','Icon / Emoji':'Icon / Emoji','Farbe':'Color',
        'Nummerierte Liste':'Numbered List','Aufzählung':'Bulleted List','Galeriebox hinzufügen':'Add Image Gallery','Tabelle hinzufügen':'Add Table','Schriftfarbe':'Font Color','Textmarker':'Text Highlight','Spalten':'Columns','Zeilen':'Rows','OK':'OK',
-       'Schreibe hier deine Anleitung …':'Write your guide here…','Anleitungen exportieren':'Export Guides',
-       'Optional: persönliche Anleitungen, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.':'Optional: include personal guides, categories, image galleries and image files. Disabled by default.',
+       'Schreibe hier deine Anleitung …':'Write your guide here…','Schreibe hier dein Dokument …':'Write your document here…','Anleitungen exportieren':'Export Guides','Dokumente exportieren':'Export Documents',
+       'Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.':'Optional: include personal guides, categories, image galleries and image files. Disabled by default.',
        'ZIP herunterladen':'Download ZIP','In Google Drive speichern':'Save to Google Drive',
-       'Anleitungen und Bilddatei(en) sind enthalten.':'Guides and image files are included.','Persönliche Anleitungen wurden wie gewünscht ausgelassen.':'Personal guides were excluded as requested.',
+       'Anleitungen und Bilddatei(en) sind enthalten.':'Guides and image files are included.','Persönliche Dokumente wurden wie gewünscht ausgelassen.':'Personal guides were excluded as requested.',
        'Bearbeiten':'Edit','Löschen':'Delete','Nummerierte Liste':'Numbered List','Aufzählung':'Bulleted List',
-       'Bitte gib deiner Anleitung einen Titel.':'Please enter a title for your guide.',
-       'Schreibe hier deine Anleitung …':'Write your guide here…','Galeriebox':'Image Gallery',
+       'Bitte gib deiner Anleitung einen Titel.':'Please enter a title for your guide.','Bitte gib deinem Dokument einen Titel.':'Please enter a title for your document.',
+       'Schreibe hier deine Anleitung …':'Write your guide here…','Schreibe hier dein Dokument …':'Write your document here…','Galeriebox':'Image Gallery',
        'Bilder hinzufügen':'Add Images','Füge bis zu 12 Bilder hinzu':'Add up to 12 images',
        'Wie viele Spalten? (1–12)':'How many columns? (1–12)','Wie viele Zeilen? (1–30)':'How many rows? (1–30)',
        'Spalte':'Column','Linienfarbe':'Line Color','Kopffarbe':'Header Color','Bilder':'images','Tabelle':'Table','Linienfarbe':'Line Color','Kopffarbe':'Header Color'
@@ -14398,7 +14420,7 @@
         document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.getAttribute('data-i18n');const map={chooseFile:'Choose ZIP file',noFileSelected:'No file selected',localZipTitle:'Local ZIP backup',googleDriveImportTitle:'Google Drive import',googleDriveImportHint:'Import a backup directly from your connected Google Drive.',googleDriveImportAction:'Sync Google Drive',backupTitle:'Backup',backupSubtitle:'Export or import your Focus Manager data.',back:'Back',export:'Export',import:'Import',exportDesc:'Create a ZIP backup of your current data.',exportHint:'The export includes your configuration and all four quarters of the current calendar year.',createExport:'Create Export',chooseZip:'Choose ZIP Backup',importHint:'Import a ZIP backup stored on your device. It will be checked first; existing data is replaced only after your confirmation.'};if(map[key] && el.textContent!==map[key])el.textContent=map[key];});
       }
       const guideExportLabel=document.querySelector('#backup-include-guides')?.closest('label');
-      if(guideExportLabel){const strong=guideExportLabel.querySelector('strong');const hint=guideExportLabel.querySelector('.block');if(strong)strong.textContent=appLanguage==='en'?'Export Guides':'Anleitungen exportieren';if(hint)hint.textContent=appLanguage==='en'?'Optional: include personal guides, categories, image galleries and image files. Disabled by default.':'Optional: persönliche Anleitungen, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.';}
+      if(guideExportLabel){const strong=guideExportLabel.querySelector('strong');const hint=guideExportLabel.querySelector('.block');if(strong)strong.textContent=appLanguage==='en'?'Export Documents':'Dokumente exportieren';if(hint)hint.textContent=appLanguage==='en'?'Optional: include personal guides, categories, image galleries and image files. Disabled by default.':'Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.';}
       document.documentElement.lang=appLanguage;
       const select=document.getElementById('settings-language-select');if(select)select.value=appLanguage;
       const dateFilterLabel=document.querySelector('label[for="modal-date-filter"]');if(dateFilterLabel)dateFilterLabel.textContent=appLanguage==='en'?'Date:':'Datum:';
@@ -14484,12 +14506,13 @@
       const preview=document.getElementById('backup-import-preview');
       const feedback=document.getElementById('backup-import-feedback');
       if(preview)preview.classList.add('hidden'); if(feedback)feedback.classList.add('hidden');
-      pendingImportData=null; if(!file)return false;
+      pendingImportData=null; pendingBackupZip=null; pendingBackupGuideMediaBytes=0; if(!file)return false;
       try{
         if(typeof JSZip==='undefined')throw new Error('JSZip unavailable');
         report({phase:'ZIP wird geöffnet und geprüft',percent:null,detail:'Dateistruktur wird gelesen'});
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         const zip=await JSZip.loadAsync(file);
+        pendingBackupZip=zip;
         report({phase:'ZIP-Struktur geprüft',percent:58,detail:'Anleitungsdaten werden vorbereitet'});
         const configFile=zip.file('config.json'); if(!configFile)throw new Error('config.json missing');
         const config=JSON.parse(await configFile.async('string'));
@@ -14515,34 +14538,23 @@
         const state=storage[STATE_STORAGE_KEY];
         const guides=Array.isArray(state?.guides)?state.guides:[];
         let guideImageCount=0,guideImageBytes=0;
-        // Auch ältere Exporte ohne includesGuides-Flag können Anleitungen samt
-        // eingebetteten Asset-Verweisen enthalten. Entscheidend sind die Inhalte.
+        // Only inspect media references here. Do NOT decompress them yet:
+        // the user may choose "without guides", and eager base64 conversion can
+        // exhaust renderer memory on older Android devices.
         if(guides.length){
-          const guideWork=guides.map(guide=>{
+          for(const guide of guides){
             const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
-            return {guide,holder,media:Array.from(holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]'))};
-          });
-          const totalMedia=guideWork.reduce((sum,item)=>sum+item.media.length,0);
-          let completedMedia=0;
-          for(const item of guideWork){
-            for(const media of item.media){
-              const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
-              const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
-              const assetBlob=await asset.async('blob',meta=>{
-                if(totalMedia)report({phase:'Anleitungsbilder werden entpackt',percent:58+((completedMedia+Math.max(0,Math.min(100,Number(meta?.percent)||0))/100)/totalMedia)*32,detail:`Datei ${completedMedia+1} von ${totalMedia}`});
-              });
-              const ext=path.split('.').pop().toLowerCase();
-              const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
-              media.setAttribute('src',await guideBlobToDataUrl(assetBlob,mime,fraction=>{
-                if(totalMedia)report({phase:'Anleitungsbilder werden vorbereitet',percent:58+((completedMedia+fraction)/totalMedia)*32,detail:`Datei ${completedMedia+1} von ${totalMedia}`});
-              }));
-              if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
-              guideImageCount++; guideImageBytes+=assetBlob.size; completedMedia++;
-              zip.remove(path);
+            const media=Array.from(holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]'));
+            for(const node of media){
+              const path=node.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
+              const asset=zip.file(path);
+              if(!asset)throw new Error('Guide media missing: '+path);
+              guideImageCount++;
+              guideImageBytes+=Number(asset?._data?.uncompressedSize)||0;
             }
-            item.guide.content=item.holder.innerHTML;
           }
         }
+        pendingBackupGuideMediaBytes=guideImageBytes;
         if(state&&state.weeksStore){
           for(let q=1;q<=4;q++){
             const backupYear=Number(config.year)||Number(state.weeksStore&&Object.values(state.weeksStore).find(w=>w&&w.year)?.year)||new Date().getFullYear();
@@ -14561,7 +14573,7 @@
         const nearLimit=!!quota && payloadBytes>available*0.85;
         const formatBytes=n=>n<1024*1024?`${(n/1024).toFixed(1)} KB`:`${(n/1024/1024).toFixed(2)} MB`;
         const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');
-        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Meine Anleitungen und Bilder mit übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Anleitung(en), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Aktiviere die Option nur, wenn du private Anleitungen und Bilder übernehmen möchtest.</span></span></label>`:'';
+        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Meine Dokumente und Bilder mit übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Dokument(e), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Aktiviere die Option nur, wenn du private Dokumente und Bilder übernehmen möchtest.</span></span></label>`:'';
         const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
         const target=preview||document.getElementById('cloud-sync-import-confirm');
         if(preview){preview.innerHTML=`<p class="text-xs font-bold">Erkannte Dateien</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul>${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');}
@@ -14573,6 +14585,101 @@
         return false;
       }
     }
+    // Low-memory restore path for "replace": only one guide is expanded and
+    // serialized at a time. Full guide records are staged in IndexedDB under
+    // temporary keys, then promoted in one transaction after every record is ready.
+    async function materializePendingBackupGuidesToTemp(guides){
+      if(!Array.isArray(guides)||!guides.length)return {metadata:[],tempPairs:[]};
+      if(!pendingBackupZip)throw new Error('Die ZIP-Mediendaten sind nicht mehr verfügbar. Bitte wähle das Backup erneut aus.');
+      if(typeof fmStorage.promoteTempGuideRecords!=='function')throw new Error('Die speicherschonende Wiederherstellung ist in diesem Browser nicht verfügbar.');
+      const zip=pendingBackupZip, metadata=[], tempPairs=[];
+      let totalMedia=0, completedMedia=0;
+      for(const guide of guides){
+        const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
+        totalMedia+=holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]').length;
+      }
+      let guideIndex=0;
+      for(const sourceGuide of guides){
+        const guide={...sourceGuide};
+        const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
+        const mediaNodes=Array.from(holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]'));
+        for(const media of mediaNodes){
+          const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
+          const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
+          const assetBlob=await asset.async('blob',meta=>{
+            cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+              'Anleitungsmedien werden einzeln entpackt',
+              8+((completedMedia+(Math.max(0,Math.min(100,Number(meta?.percent)||0))/100))/Math.max(1,totalMedia))*55,
+              `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
+          });
+          const ext=path.split('.').pop().toLowerCase();
+          const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
+          const dataUrl=await guideBlobToDataUrl(assetBlob,mime,fraction=>{
+            cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+              'Anleitungsmedien werden vorbereitet',
+              8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
+              `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
+          });
+          media.setAttribute('src',dataUrl);
+          if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
+          completedMedia++;
+          zip.remove(path);
+        }
+        guide.content=holder.innerHTML;
+        const normalized={...guide,id:String(guide.id)};
+        metadata.push(guideMetadataFromRecord(normalized));
+        const tempKey=`my_focus_manager_restore_tmp_${Date.now()}_${guideIndex}_${Math.random().toString(36).slice(2,8)}`;
+        // Serialize/write one record, then release its large HTML/Base64 payload
+        // before expanding the next guide. Never build one giant guides JSON string.
+        fmStorage.setItem(tempKey,JSON.stringify(normalized));
+        await fmStorage.flush();
+        tempPairs.push({tempKey,finalKey:guideStorageKey(normalized.id)});
+        normalized.content=''; guide.content=''; sourceGuide.content='';
+        guideIndex++;
+        await new Promise(resolve=>setTimeout(resolve,0));
+      }
+      pendingBackupZip=null;
+      return {metadata,tempPairs};
+    }
+
+    async function materializePendingBackupGuides(guides){
+      if(!Array.isArray(guides)||!guides.length)return guides||[];
+      if(!pendingBackupZip)throw new Error('Die ZIP-Mediendaten sind nicht mehr verfügbar. Bitte wähle das Backup erneut aus.');
+      const zip=pendingBackupZip;
+      const guideWork=guides.map(guide=>{
+        const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
+        return {guide,holder,media:Array.from(holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]'))};
+      });
+      const totalMedia=guideWork.reduce((sum,item)=>sum+item.media.length,0);
+      let completedMedia=0;
+      for(const item of guideWork){
+        for(const media of item.media){
+          const path=media.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
+          const asset=zip.file(path); if(!asset)throw new Error('Guide media missing: '+path);
+          const assetBlob=await asset.async('blob',meta=>{
+            if(totalMedia)cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+              'Anleitungsmedien werden entpackt',
+              8+((completedMedia+Math.max(0,Math.min(100,Number(meta?.percent)||0))/100)/totalMedia)*55,
+              `Datei ${completedMedia+1} von ${totalMedia}`);
+          });
+          const ext=path.split('.').pop().toLowerCase();
+          const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
+          media.setAttribute('src',await guideBlobToDataUrl(assetBlob,mime,fraction=>{
+            if(totalMedia)cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+              'Anleitungsmedien werden vorbereitet',
+              8+((completedMedia+fraction)/totalMedia)*55,
+              `Datei ${completedMedia+1} von ${totalMedia}`);
+          }));
+          if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
+          completedMedia++;
+          zip.remove(path);
+        }
+        item.guide.content=item.holder.innerHTML;
+      }
+      pendingBackupZip=null;
+      return guides;
+    }
+
     async function applyPendingBackupImport(options={}){
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
       if(typeof fmStorage.replaceKeys!=='function') throw new Error('Der sichere IndexedDB-Import ist in dieser Version nicht verfügbar.');
@@ -14580,6 +14687,47 @@
       const guideMode=options.guideMode||document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
       const importedState=next[STATE_STORAGE_KEY]&&typeof next[STATE_STORAGE_KEY]==='object'?next[STATE_STORAGE_KEY]:{};
       const cloudGuides=Array.isArray(importedState.guides)?importedState.guides:[];
+      if(guideMode==='replace'){
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Anleitungen werden speicherschonend vorbereitet',5,'Eine Anleitung nach der anderen');
+        let staged={metadata:[],tempPairs:[]};
+        try{staged=await materializePendingBackupGuidesToTemp(cloudGuides);}
+        catch(stageError){
+          staged.tempPairs.forEach(pair=>fmStorage.removeItem(pair.tempKey));
+          try{await fmStorage.flush();}catch(_){}
+          throw stageError;
+        }
+        delete importedState.guides;
+        if(next[STATE_STORAGE_KEY])next[STATE_STORAGE_KEY]=importedState;
+        const entries=[];
+        BACKUP_KEYS.forEach(key=>{
+          const value=next[key];
+          if(value!==null && typeof value!=='undefined')entries.push({key,value:(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value)});
+        });
+        let oldIndex=[];
+        try{
+          const oldRaw=typeof fmStorage.getItemAsync==='function'?await fmStorage.getItemAsync(GUIDES_INDEX_KEY):fmStorage.getItem(GUIDES_INDEX_KEY);
+          const parsed=oldRaw?JSON.parse(oldRaw):[]; if(Array.isArray(parsed))oldIndex=parsed;
+        }catch(_){}
+        const replaceKeys=[...BACKUP_KEYS,...oldIndex.filter(g=>g&&g.id!=null).map(g=>guideStorageKey(g.id)),GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY];
+        entries.push({key:GUIDES_INDEX_KEY,value:JSON.stringify(staged.metadata)});
+        try{
+          await fmStorage.promoteTempGuideRecords(replaceKeys,staged.tempPairs,entries);
+          await fmStorage.flush();
+        }catch(promoteError){
+          staged.tempPairs.forEach(pair=>fmStorage.removeItem(pair.tempKey));
+          try{await fmStorage.flush();}catch(_){}
+          throw promoteError;
+        }
+        guideContentCache.clear();guideContentPromises.clear();
+        appState.guides=staged.metadata;guidesLoaded=true;pendingLegacyGuides=null;
+        return;
+      }
+      if((guideMode==='replace'||guideMode==='extend')&&cloudGuides.length){
+        await materializePendingBackupGuides(cloudGuides);
+      }else if(guideMode==='without'){
+        // Release the parsed archive without expanding its image/video payloads.
+        pendingBackupZip=null;
+      }
       if(guideMode==='without'){
         delete importedState.guides;
       }else if(guideMode==='extend'){
@@ -14646,7 +14794,7 @@
           feedback.className='rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 p-3 text-xs font-semibold';
           feedback.classList.remove('hidden');
         }
-        pendingImportData=null;
+        pendingImportData=null; pendingBackupZip=null;
         closeCloudSyncModal();
         setTimeout(()=>location.reload(),700);
       }catch(error){
@@ -14682,7 +14830,7 @@
       if(button){button.disabled=true;button.classList.add('opacity-60');}
       setCloudRestoreBusy(true);
       try{
-        cloudSyncShowImportProgress(status,'Anleitungen und Focus-Daten werden vorbereitet',null,'Große Bilddaten werden für IndexedDB zusammengestellt');
+        cloudSyncShowImportProgress(status,'Dokumente und Focus-Daten werden vorbereitet',null,'Große Bilddaten werden für IndexedDB zusammengestellt');
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         await applyPendingBackupImport({guideMode});
         cloudSyncShowImportProgress(status,'Daten werden dauerhaft in IndexedDB gespeichert',null,'Bitte das Fenster geöffnet lassen');
@@ -14816,7 +14964,7 @@
         reader.readAsDataURL(source);
       });
     }
-    async function createBackupZip() {
+    async function createBackupZip(onProgress) {
       const result = document.getElementById('backup-export-result');
       result.classList.remove('hidden');
       result.innerHTML = `<p class="text-xs text-slate-500">${appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…'}</p>`;
@@ -14884,11 +15032,22 @@
         }
         zip.file('config.json',files[0].content); const folder=zip.folder('planning'); files.slice(1,5).forEach(f=>folder.file(f.name,f.content));
         if(includeGuides){const guideFile=files[5];folder.file(`Anleitungen/${guideFile.name}`,guideFile.content);}
-        backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+        let lastProgressAt=0,lastProgressPercent=0,smoothedRate=0;
+        backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}},metadata=>{
+          if(typeof onProgress!=='function')return;
+          const now=Date.now(),percent=Math.max(0,Math.min(100,Number(metadata?.percent)||0));
+          if(lastProgressAt&&now>lastProgressAt&&percent>lastProgressPercent){
+            const instantRate=(percent-lastProgressPercent)/((now-lastProgressAt)/1000);
+            smoothedRate=smoothedRate?smoothedRate*.65+instantRate*.35:instantRate;
+          }
+          if(percent>lastProgressPercent){lastProgressPercent=percent;lastProgressAt=now;}
+          const remaining=percent>=100?0:(smoothedRate>0?(100-percent)/smoothedRate:null);
+          onProgress({percent,remainingSeconds:remaining,currentFile:metadata?.currentFile||''});
+        });
         backupZipName=makeBackupZipName(new Date());
         if(backupPreviewObjectUrl)URL.revokeObjectURL(backupPreviewObjectUrl); backupPreviewObjectUrl=URL.createObjectURL(backupZipBlob); backupPreviewOpenIndex=-1;
         const size=backupFormatSize(backupZipBlob.size);
-        result.innerHTML=`<div class="backup-export-line"><span class="backup-created-label">${appLanguage==='en'?'Created':'Erstellt'}</span><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span class="backup-export-size">${size}</span><div class="backup-export-actions"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div></div><p class="text-[11px] text-slate-500 mt-2">${includeGuides?(appLanguage==='en'?`Guides and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Anleitungen sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Personal guides were excluded as requested.':'Persönliche Anleitungen wurden wie gewünscht ausgelassen.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p>`;
+        result.innerHTML=`<div class="backup-export-line"><span class="backup-created-label">${appLanguage==='en'?'Created':'Erstellt'}</span><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span class="backup-export-size">${size}</span><div class="backup-export-actions"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div></div><p class="text-[11px] text-slate-500 mt-2">${includeGuides?(appLanguage==='en'?`Guides and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Dokumente sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Personal guides were excluded as requested.':'Persönliche Dokumente wurden wie gewünscht ausgelassen.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p>`;
         renderBackupFileList(files);
       } catch(err){result.innerHTML=`<p class="text-xs text-red-600">${escapeHtml(err.message||String(err))}</p>`;}
     }
@@ -15447,6 +15606,23 @@
       const status=document.getElementById('cloud-sync-upload-status');if(status)status.textContent='';
       if(updateEstimate)cloudSyncUpdateEstimate();
     }
+    function cloudSyncUpdateExportProgress(progress={}){
+      const label=document.getElementById('cloud-sync-export-progress-label');
+      const percentNode=document.getElementById('cloud-sync-export-progress-percent');
+      const eta=document.getElementById('cloud-sync-export-progress-eta');
+      const bar=document.getElementById('cloud-sync-export-progress-bar');
+      const value=Math.max(0,Math.min(100,Number(progress.percent)||0));
+      if(percentNode)percentNode.textContent=Math.round(value)+' %';
+      if(bar)bar.style.width=value+'%';
+      if(label)label.textContent=progress.phase==='prepare'?'Daten werden vorbereitet …':progress.phase==='done'?'Export wird abgeschlossen …':'Export wird erstellt …';
+      if(eta){
+        const seconds=progress.remainingSeconds;
+        if(progress.phase==='done'||value>=100)eta.textContent='Abgeschlossen';
+        else if(Number.isFinite(seconds)&&seconds>=0){const rounded=Math.max(1,Math.ceil(seconds));eta.textContent=rounded<60?`Noch ca. ${rounded} Sek.`:`Noch ca. ${Math.ceil(rounded/60)} Min.`;}
+        else eta.textContent='Restzeit wird berechnet …';
+      }
+    }
+
     async function cloudSyncCreateExport(){
       if(!isGoogleDriveConnected()){updateCloudSyncDriveStatus();return;}
       const create=document.getElementById('cloud-sync-create-button');
@@ -15458,6 +15634,7 @@
       const include=!!document.getElementById('cloud-sync-include-guides')?.checked;
       if(create){create.disabled=true;create.classList.add('opacity-60');}
       if(progress)progress.classList.remove('hidden');
+      cloudSyncUpdateExportProgress({percent:0,remainingSeconds:null,phase:'prepare'});
       if(ready)ready.classList.remove('hidden');
       if(divider)divider.classList.remove('hidden');
       const details=document.getElementById('cloud-sync-ready-details');if(details)details.classList.add('hidden');
@@ -15468,7 +15645,8 @@
       try{
         if(oldCheckbox)oldCheckbox.checked=include;
         backupZipBlob=null;backupZipName='';
-        await createBackupZip();
+        await createBackupZip(cloudSyncUpdateExportProgress);
+        cloudSyncUpdateExportProgress({percent:100,remainingSeconds:0,phase:'done'});
         if(!backupZipBlob||!backupZipName)throw new Error('Der Export konnte nicht erstellt werden. Bitte prüfe die lokale Speicherung und lade die Seite erneut.');
         const name=document.getElementById('cloud-sync-created-name');if(name)name.textContent=backupZipName;
         const size=document.getElementById('cloud-sync-created-size');if(size)size.textContent=cloudSyncFormatSize(backupZipBlob.size);
@@ -15546,7 +15724,7 @@
       confirm.querySelector('#cloud-restore-summary')?.remove();
       const state=pendingImportData[STATE_STORAGE_KEY]&&typeof pendingImportData[STATE_STORAGE_KEY]==='object'?pendingImportData[STATE_STORAGE_KEY]:{};
       const guides=Array.isArray(state.guides)?state.guides:[];
-      const guideBytes=cloudSyncEstimateJsonBytes(guides);
+      const guideBytes=cloudSyncEstimateJsonBytes(guides)+(Number(pendingBackupGuideMediaBytes)||0);
       const focusSnapshot={...pendingImportData,[STATE_STORAGE_KEY]:{...state}};
       delete focusSnapshot[STATE_STORAGE_KEY].guides;
       const focusBytes=cloudSyncEstimateJsonBytes(focusSnapshot);
@@ -15555,8 +15733,8 @@
       const rows=[
         `<div class="cloud-restore-summary-row"><span>• Cloud-Focusdaten</span><strong>${cloudSyncFormatHumanSize(focusBytes)} <span class="text-emerald-600">✓</span></strong></div>`
       ];
-      if(guides.length)rows.push(`<div class="cloud-restore-summary-row"><span>• Cloud-Focus-Anleitungen</span><strong>${cloudSyncFormatHumanSize(guideBytes)} <span class="text-emerald-600">✓</span></strong></div>`);
-      const modeLabel=mode==='extend'?'Meine Anleitungen beibehalten':mode==='replace'?'Meine Anleitungen überschreiben':'Ohne Anleitungen überschreiben';
+      if(guides.length)rows.push(`<div class="cloud-restore-summary-row"><span>• Cloud-Focus-Dokumente</span><strong>${cloudSyncFormatHumanSize(guideBytes)} <span class="text-emerald-600">✓</span></strong></div>`);
+      const modeLabel=mode==='extend'?'Meine Dokumente beibehalten':mode==='replace'?'Meine Dokumente überschreiben':'Ohne Dokumente überschreiben';
       rows.push(`<div class="cloud-restore-summary-row"><span>• ${modeLabel}</span><strong><span class="text-emerald-600">✓</span></strong></div>`);
       let storage='';
       try{
@@ -15605,23 +15783,10 @@
     }
     async function cloudSyncReadResponseBlob(response,onProgress){
       const total=Number(response.headers.get('content-length'))||0;
-      if(!response.body||typeof response.body.getReader!=='function'){
-        onProgress({phase:'ZIP-Datei wird heruntergeladen',percent:null,detail:total?cloudSyncFormatHumanSize(total):'Download läuft'});
-        const blob=await response.blob();
-        onProgress({phase:'ZIP-Datei heruntergeladen',percent:50,detail:cloudSyncFormatHumanSize(blob.size)});
-        return blob;
-      }
-      const reader=response.body.getReader(),chunks=[];
-      let received=0,lastReported=-1;
-      while(true){
-        const {done,value}=await reader.read();
-        if(done)break;
-        chunks.push(value);received+=value.byteLength;
-        const percent=total?Math.min(50,(received/total)*50):null;
-        const step=total?Math.floor(received/Math.max(1,total)*20):-1;
-        if(step!==lastReported||!total){lastReported=step;onProgress({phase:'ZIP-Datei wird heruntergeladen',percent,detail:`${cloudSyncFormatHumanSize(received)}${total?' von '+cloudSyncFormatHumanSize(total):' geladen'}`});}
-      }
-      const blob=new Blob(chunks,{type:'application/zip'});
+      // Use the browser's native Blob pipeline instead of retaining all network
+      // chunks in a JS array and then constructing a second large Blob copy.
+      onProgress({phase:'ZIP-Datei wird heruntergeladen',percent:null,detail:total?cloudSyncFormatHumanSize(total):'Download läuft'});
+      const blob=await response.blob();
       onProgress({phase:'ZIP-Datei heruntergeladen',percent:50,detail:cloudSyncFormatHumanSize(blob.size)});
       return blob;
     }
@@ -15657,7 +15822,7 @@
       }
     }
     function cloudSyncCancelImport(){
-      pendingImportData=null;
+      pendingImportData=null; pendingBackupZip=null;
       document.getElementById('cloud-sync-import-confirm')?.classList.add('hidden');
       document.getElementById('cloud-sync-import-confirm')?.querySelector('#cloud-restore-summary')?.remove();
       document.getElementById('cloud-sync-import-status').textContent='Einrichten abgebrochen. Deine lokalen Daten bleiben unverändert.';
@@ -15848,6 +16013,12 @@
         entries.forEach(entry => { const key=String(entry.key); values.set(key,String(entry.value)); dirtyKeys.add(key); });
         writeBootCache(values);
       },
+      async promoteTempGuideRecords(keys, pairs, entries) {
+        keys.map(String).forEach(key=>{values.delete(key);dirtyKeys.add(key);});
+        entries.forEach(entry=>{const key=String(entry.key);values.set(key,String(entry.value));dirtyKeys.add(key);});
+        pairs.forEach(pair=>{const value=values.get(String(pair.tempKey));if(value==null)throw new Error('Temporäre Anleitung fehlt: '+pair.tempKey);values.set(String(pair.finalKey),value);values.delete(String(pair.tempKey));dirtyKeys.add(String(pair.finalKey));dirtyKeys.add(String(pair.tempKey));});
+        writeBootCache(values);
+      },
       async clearLegacyLocalData() {
         try {
           window.localStorage.removeItem(BOOT_CACHE_KEY);
@@ -15897,14 +16068,14 @@
         });
         if (!record) { knownKeys.delete(key); return null; }
         const value = String(record.value);
-        if(!key.startsWith('my_focus_manager_guide_record_v1_'))cache.set(key, value);
+        if(!key.startsWith('my_focus_manager_guide_record_v1_')&&!key.startsWith('my_focus_manager_restore_tmp_'))cache.set(key, value);
         return value;
       },
       setItem(key, value) {
         key = String(key); value = String(value);
-        if(key.startsWith('my_focus_manager_guide_record_v1_')){cache.delete(key);knownKeys.add(key);}
+        if(key.startsWith('my_focus_manager_guide_record_v1_')||key.startsWith('my_focus_manager_restore_tmp_')){cache.delete(key);knownKeys.add(key);}
         else{cache.set(key, value);knownKeys.add(key);}
-        if(key!==STATE_KEY)writeBootCache(cache);
+        if(key!==STATE_KEY&&!key.startsWith('my_focus_manager_restore_tmp_'))writeBootCache(cache);
         enqueueWrite(store => store.put({ key, value }));
       },
       removeItem(key) {
@@ -15943,13 +16114,38 @@
             if (compactBootStateValue) writeBootCache(cache);
             else window.localStorage.removeItem(BOOT_CACHE_KEY);
           } catch (error) {
-            // Never retain an older boot snapshot after a state replacement.
             try { window.localStorage.removeItem(BOOT_CACHE_KEY); } catch (_) {}
             compactBootStateValue = null;
           }
         } else {
           writeBootCache(cache);
         }
+      },
+      async promoteTempGuideRecords(keys, pairs, entries) {
+        await facade.flush();
+        const normalizedKeys=keys.map(String);
+        const normalizedPairs=pairs.map(pair=>({tempKey:String(pair.tempKey),finalKey:String(pair.finalKey)}));
+        const normalizedEntries=entries.map(entry=>({key:String(entry.key),value:String(entry.value)}));
+        const tx=db.transaction(STORE_NAME,'readwrite'), store=tx.objectStore(STORE_NAME);
+        normalizedKeys.forEach(key=>store.delete(key));
+        normalizedEntries.forEach(entry=>store.put(entry));
+        normalizedPairs.forEach(pair=>{
+          const request=store.get(pair.tempKey);
+          request.onsuccess=()=>{
+            if(!request.result){try{tx.abort();}catch(_){}return;}
+            store.put({key:pair.finalKey,value:String(request.result.value)});
+            store.delete(pair.tempKey);
+          };
+          request.onerror=()=>{try{tx.abort();}catch(_){}};
+        });
+        await transactionDone(tx);
+        normalizedKeys.forEach(key=>{cache.delete(key);knownKeys.delete(key);});
+        normalizedEntries.forEach(entry=>{cache.set(entry.key,entry.value);knownKeys.add(entry.key);});
+        normalizedPairs.forEach(pair=>{cache.delete(pair.finalKey);knownKeys.add(pair.finalKey);cache.delete(pair.tempKey);knownKeys.delete(pair.tempKey);});
+        if(normalizedKeys.includes(STATE_KEY)){
+          try{const restoredState=JSON.parse(cache.get(STATE_KEY)||'null');compactBootStateValue=restoredState?JSON.stringify(compactStateObjectForBoot(restoredState)):null;if(compactBootStateValue)writeBootCache(cache);else window.localStorage.removeItem(BOOT_CACHE_KEY);}
+          catch(_){try{window.localStorage.removeItem(BOOT_CACHE_KEY);}catch(__){}compactBootStateValue=null;}
+        }else writeBootCache(cache);
       },
       async clearLegacyLocalData() {
         const keys=[];
@@ -16190,18 +16386,18 @@
             </div>
             </div>
             <div class="cloud-sync-inclusions">
-              <label class="cloud-sync-private-option"><input id="cloud-sync-include-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300" onchange="cloudSyncUpdateEstimate()"><span><strong>Meine Anleitungen mit einbinden</strong><small>Private Inhalte werden nur aufgenommen, wenn du diese Option aktivierst.</small></span></label>
+              <label class="cloud-sync-private-option"><input id="cloud-sync-include-guides" type="checkbox" class="h-4 w-4 rounded border-slate-300" onchange="cloudSyncUpdateEstimate()"><span><strong>Meine Dokumente mit einbinden</strong><small>Private Inhalte werden nur aufgenommen, wenn du diese Option aktivierst.</small></span></label>
             </div>
           </div>
           <div class="cloud-sync-right-column">
             <div class="cloud-sync-size-breakdown" aria-live="polite">
-              <div><span>Meine Anleitungen</span><strong><span id="cloud-sync-guides-size">0 KB</span> <em id="cloud-sync-guides-state">×</em></strong></div>
+              <div><span>Meine Dokumente</span><strong><span id="cloud-sync-guides-size">0 KB</span> <em id="cloud-sync-guides-state">×</em></strong></div>
               <div><span>Meine Fokusdaten</span><strong><span id="cloud-sync-focus-size">0 KB</span> <em class="is-included">✓</em></strong></div>
               <div class="cloud-sync-size-total"><span class="cloud-sync-sum-symbol" aria-hidden="true">∑</span><span>Geschätzte Gesamtgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div>
             </div>
             <div class="cloud-sync-create-row">
               <div id="cloud-sync-ready-details" class="cloud-sync-ready-details hidden"><div class="cloud-sync-created-line"><span class="cloud-sync-created-label">Erstellt:</span><strong id="cloud-sync-created-name"></strong></div><small id="cloud-sync-created-size"></small></div>
-              <div id="cloud-sync-export-progress" class="hidden cloud-sync-progress" role="status"><span class="cloud-sync-spinner" aria-hidden="true"></span><span>Export wird erstellt, bitte warten …</span></div>
+              <div id="cloud-sync-export-progress" class="hidden cloud-sync-progress" role="status" aria-live="polite"><div class="cloud-sync-export-progress-copy"><span id="cloud-sync-export-progress-label">Export wird vorbereitet …</span><strong id="cloud-sync-export-progress-percent">0&nbsp;%</strong><small id="cloud-sync-export-progress-eta">Restzeit wird berechnet …</small></div><div class="cloud-sync-export-progress-track" aria-hidden="true"><span id="cloud-sync-export-progress-bar"></span></div></div>
               <button id="cloud-sync-create-button" type="button" onclick="cloudSyncCreateExport()" class="cloud-sync-primary cloud-sync-create">Export erstellen</button>
             </div>
           </div>
@@ -16229,10 +16425,10 @@
                 </div>
               </div>
             </div>
-            <div class="cloud-sync-inclusions cloud-overwrite-choices" role="radiogroup" aria-label="Anleitungen beim Überschreiben">
-              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="without" checked onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Ohne Anleitungen überschreiben</strong></span></label>
-              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="extend" onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Mit neuen Anleitungen erweitern</strong></span></label>
-              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="replace" onchange="cloudSyncUpdateRestoreSummary()"><div class="cloud-overwrite-copy"><div class="cloud-overwrite-title"><strong style="font-size:11px !important;font-weight:700 !important;color:#334155 !important;line-height:1.4 !important;">Meine Anleitungen überschreiben</strong></div><div class="cloud-overwrite-description" style="font-size:10px !important;font-weight:400 !important;color:#64748b !important;line-height:1.25 !important;">Alte Anleitungen werden mit Cloud-Anleitungen ersetzt.</div></div></label>
+            <div class="cloud-sync-inclusions cloud-overwrite-choices" role="radiogroup" aria-label="Dokumente beim Überschreiben">
+              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="without" checked onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Ohne Dokumente überschreiben</strong></span></label>
+              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="extend" onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Mit neuen Dokumenten erweitern</strong></span></label>
+              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="replace" onchange="cloudSyncUpdateRestoreSummary()"><div class="cloud-overwrite-copy"><div class="cloud-overwrite-title"><strong style="font-size:11px !important;font-weight:700 !important;color:#334155 !important;line-height:1.4 !important;">Meine Dokumente überschreiben</strong></div><div class="cloud-overwrite-description" style="font-size:10px !important;font-weight:400 !important;color:#64748b !important;line-height:1.25 !important;">Alte Dokumente werden mit Cloud-Dokumenten ersetzt.</div></div></label>
             </div>
           </div>
           <div class="cloud-sync-right-column cloud-overwrite-right-column">
