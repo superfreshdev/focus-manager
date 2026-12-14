@@ -7,7 +7,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="focus-manager-icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%0A%3Cdefs%3E%0A%20%20%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%0A%20%20%20%20%3Cstop%20offset%3D%220%22%20stop-color%3D%22%233472D6%22%2F%3E%0A%20%20%20%20%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23183D91%22%2F%3E%0A%20%20%3C%2FlinearGradient%3E%0A%3C%2Fdefs%3E%0A%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2262%22%20height%3D%2262%22%20rx%3D%2217%22%20fill%3D%22url%28%23bg%29%22%2F%3E%0A%3Cpath%20d%3D%22M45%2015H28C19.5%2015%2015%2019.8%2015%2028V49%0A%20%20%20%20%20%20%20%20%20M16%2034C19.5%2030.8%2024%2029.5%2030%2029.5H44%22%0A%20%20%20%20%20%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%226.2%22%0A%20%20%20%20%20%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%0A%3C%2Fsvg%3E" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script async src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -3227,6 +3227,24 @@
             <span class="hidden sm:inline">Notizen</span>
             <span id="header-note-count" class="px-1.5 py-0.2 text-[11px] font-bold rounded-[3px] bg-amber-500/20 text-amber-300 border border-amber-500/40" style="visibility:hidden" aria-live="polite"></span>
           </button>
+          <script>
+            // Paint the verified note count from the tiny local boot cache as soon
+            // as the header is parsed; the full application does not need to start first.
+            try {
+              const boot = JSON.parse(localStorage.getItem('my_focus_manager_boot_cache_v1') || 'null');
+              const rawState = boot && boot.version === 2 && boot.values
+                ? boot.values['my_focus_manager_final_state_v5'] : null;
+              const cachedState = typeof rawState === 'string' ? JSON.parse(rawState) : null;
+              const count = cachedState && cachedState.headerNoteCountVersion === 2
+                ? Number(cachedState.headerNoteCount) : NaN;
+              const badge = document.getElementById('header-note-count');
+              if (badge && Number.isFinite(count) && count >= 0) {
+                badge.textContent = String(count);
+                badge.style.visibility = 'visible';
+                badge.removeAttribute('aria-busy');
+              }
+            } catch (_) { /* The main app will populate the badge after startup. */ }
+          </script>
 
           <!-- Google-Drive-Synchronisation (nur bei gespeicherter Client-ID und erfolgreicher Verbindung sichtbar) -->
           <button
@@ -4684,7 +4702,7 @@
   </div>
 
   <!-- ==================== JAVASCRIPT LOGIK & STATE ==================== -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <script id="fm-app-source" type="text/plain">
 
     const STATE_STORAGE_KEY = 'my_focus_manager_final_state_v5';
@@ -6840,7 +6858,39 @@
       }
     }
 
+    let guidesLoaded = false;
+    let pendingLegacyGuides = null;
+
+    function ensureGuidesLoaded() {
+      if (guidesLoaded) return true;
+      // During fast boot the temporary facade intentionally contains only the
+      // compact start cache. Wait for IndexedDB hydration instead of mistaking
+      // the absent guide key for an empty guide collection.
+      if (window.__fmFastBootActive) return false;
+      let guides = null;
+      if (Array.isArray(pendingLegacyGuides)) {
+        guides = pendingLegacyGuides;
+        pendingLegacyGuides = null;
+      } else {
+        const raw = fmStorage.getItem(GUIDES_STORAGE_KEY);
+        if (raw) {
+          try { const parsed = JSON.parse(raw); if (Array.isArray(parsed)) guides = parsed; }
+          catch (error) { console.warn('Focus Manager: Anleitungen konnten nicht geladen werden.', error); }
+        }
+      }
+      appState.guides = Array.isArray(guides) ? guides : [];
+      guidesLoaded = true;
+      // Complete the one-time migration only when the guide view or an export
+      // actually needs the data, not while the daily planner is starting.
+      if (Array.isArray(guides)) {
+        try { fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(guides)); } catch (_) {}
+      }
+      return true;
+    }
+
     function loadPersistedState() {
+      guidesLoaded = false;
+      pendingLegacyGuides = null;
       try {
         const raw = fmStorage.getItem(STATE_STORAGE_KEY);
         if (!raw) return;
@@ -6850,19 +6900,28 @@
           appState.weeksStore = parsed.weeksStore;
           normalizePersistedWeeksStore(appState.weeksStore);
         }
-        // Große Anleitungen (häufig inklusive Base64-Bildern) liegen separat,
-        // damit Tagesänderungen nicht jedes Mal sämtliche Medien serialisieren.
+        // Große Anleitungen (häufig inklusive Base64-Bildern) werden erst
+        // beim Öffnen des Anleitungsbereichs geladen. Das hält Tagesplan,
+        // Kalender und Notiz-Zähler beim Reload unmittelbar bedienbar.
         const separateGuidesRaw = fmStorage.getItem(GUIDES_STORAGE_KEY);
-        if (separateGuidesRaw) {
-          try { const separateGuides = JSON.parse(separateGuidesRaw); if (Array.isArray(separateGuides)) appState.guides = separateGuides; } catch (_) {}
-        } else if (Array.isArray(parsed.guides)) {
-          appState.guides = parsed.guides;
+        if (!separateGuidesRaw && Array.isArray(parsed.guides)) {
+          pendingLegacyGuides = parsed.guides;
           try {
-            fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(appState.guides));
-            // Einmalige Migration: große Medien sofort aus dem Hauptzustand entfernen.
+            // Einmalige Migration: aus dem großen Hauptzustand auslagern.
             delete parsed.guides;
             fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(parsed));
-          } catch (migrationError) { console.warn('Focus Manager: Anleitungen konnten noch nicht ausgelagert werden.', migrationError); }
+          } catch (migrationError) {
+            console.warn('Focus Manager: Alte Anleitungen konnten noch nicht ausgelagert werden.', migrationError);
+          }
+        } else if (separateGuidesRaw && Array.isArray(parsed.guides)) {
+          // Ältere Cloud-Imports konnten die Anleitungen doppelt speichern.
+          // Entferne die eingebettete Kopie; die separate Guides-Storage ist maßgeblich.
+          try {
+            delete parsed.guides;
+            fmStorage.setItem(STATE_STORAGE_KEY, JSON.stringify(parsed));
+          } catch (migrationError) {
+            console.warn('Focus Manager: Doppelte Anleitungsdaten konnten nicht bereinigt werden.', migrationError);
+          }
         }
         if (Number.isFinite(Number(parsed.headerNoteCount))) appState.bootHeaderNoteCount = Math.max(0, Number(parsed.headerNoteCount));
         appState.bootHeaderNoteCountVersion = Number(parsed.headerNoteCountVersion) || 0;
@@ -9633,6 +9692,11 @@
     function guideCategories(){return [...new Set((appState.guides||[]).map(g=>(g.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));}
     function renderGuides(deferDetailContent=false){
       const mine=document.getElementById('guides-panel-mine'), manage=document.getElementById('guides-panel-manage'); if(!mine||!manage)return;
+      if (!ensureGuidesLoaded()) {
+        mine.innerHTML = '<p class="text-xs text-slate-500 py-3">Anleitungen werden geladen …</p>';
+        updateGuidesCounts();
+        return;
+      }
       updateGuidesCounts();
       const categories=guideCategories();
       const guides=appState.guides||[];
@@ -9939,8 +10003,11 @@
     document.addEventListener('click',event=>{const button=event.target.closest('[data-guide-gallery-add]');if(button){document.getElementById(`${button.dataset.guideGalleryAdd}-input`)?.click();}});
     document.addEventListener('change',event=>{const input=event.target.closest('[data-guide-gallery-input]');if(input){addGuideGalleryImages(input.dataset.guideGalleryInput,input.files);input.value='';}});
     function persistGuidesState(){
-      try { fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(Array.isArray(appState.guides) ? appState.guides : [])); }
-      catch(error) { console.error('Focus Manager: Anleitungen konnten nicht gespeichert werden.', error); }
+      try {
+        guidesLoaded = true;
+        pendingLegacyGuides = null;
+        fmStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(Array.isArray(appState.guides) ? appState.guides : []));
+      } catch(error) { console.error('Focus Manager: Anleitungen konnten nicht gespeichert werden.', error); }
     }
     function saveGuide(id){
       const title=document.getElementById('guide-title').value.trim(); const content=serializeGuideEditorContent();
@@ -11726,7 +11793,7 @@
     function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
     function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
     function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});if(!exp)syncGoogleDriveImportAvailability();}
-    function getBackupSnapshot(){const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const storedGuides=data[STATE_STORAGE_KEY]?.guides;data[STATE_STORAGE_KEY].guides=JSON.parse(JSON.stringify(liveGuides.length?liveGuides:(Array.isArray(storedGuides)?storedGuides:[])));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
+    function getBackupSnapshot(){if(!ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte einen kurzen Moment und erstelle das Backup erneut.');const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const storedGuides=data[STATE_STORAGE_KEY]?.guides;data[STATE_STORAGE_KEY].guides=JSON.parse(JSON.stringify(liveGuides.length?liveGuides:(Array.isArray(storedGuides)?storedGuides:[])));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
     function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
     async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{await fmStorage.flush();const year=new Date().getFullYear(),snapshot=getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});backupZipName=makeBackupZipName(new Date());const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
     function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
@@ -11823,6 +11890,7 @@
       if(guideMode==='without'){
         delete importedState.guides;
       }else if(guideMode==='extend'){
+        if(!ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte kurz und starte den Import erneut.');
         // appState ist bereits der aktive lokale Stand. Nicht erneut die komplette
         // JSON-Storage-Zeichenkette parsen: Sie kann hunderte MB Mediendaten enthalten.
         const localGuides=Array.isArray(appState.guides)?appState.guides:[];
@@ -11831,7 +11899,14 @@
       }else if(guideMode==='replace'){
         importedState.guides=cloudGuides;
       }
-      if(next[STATE_STORAGE_KEY])next[STATE_STORAGE_KEY]=importedState;
+      const importedGuides = (guideMode==='replace'||guideMode==='extend')
+        ? (Array.isArray(importedState.guides) ? importedState.guides : []) : null;
+      // Guides belong in their dedicated IndexedDB key. Keeping a second copy
+      // inside STATE_STORAGE_KEY makes every reload parse huge base64 payloads twice.
+      if (next[STATE_STORAGE_KEY]) {
+        delete importedState.guides;
+        next[STATE_STORAGE_KEY] = importedState;
+      }
       const entries=[];
       BACKUP_KEYS.forEach(key=>{
         const value=next[key];
@@ -11839,7 +11914,7 @@
       });
       const replaceKeys=[...BACKUP_KEYS];
       if(guideMode==='replace'||guideMode==='extend'){
-        entries.push({key:GUIDES_STORAGE_KEY,value:JSON.stringify(importedState.guides||[])});
+        entries.push({key:GUIDES_STORAGE_KEY,value:JSON.stringify(importedGuides||[])});
         replaceKeys.push(GUIDES_STORAGE_KEY);
       }
       try{
@@ -13077,7 +13152,22 @@
         await transactionDone(tx);
         normalizedKeys.forEach(key=>cache.delete(key));
         normalizedEntries.forEach(entry=>cache.set(entry.key,entry.value));
-        if(!normalizedKeys.includes(STATE_KEY))writeBootCache(cache);
+        if(normalizedKeys.includes(STATE_KEY)) {
+          try {
+            const restoredState = JSON.parse(cache.get(STATE_KEY) || 'null');
+            compactBootStateValue = restoredState
+              ? JSON.stringify(compactStateObjectForBoot(restoredState))
+              : null;
+            if (compactBootStateValue) writeBootCache(cache);
+            else window.localStorage.removeItem(BOOT_CACHE_KEY);
+          } catch (error) {
+            // Never retain an older boot snapshot after a state replacement.
+            try { window.localStorage.removeItem(BOOT_CACHE_KEY); } catch (_) {}
+            compactBootStateValue = null;
+          }
+        } else {
+          writeBootCache(cache);
+        }
       },
       async clearLegacyLocalData() {
         const keys=[];
@@ -13207,9 +13297,15 @@
     window.fmStorage = createStorageFacade(db, byKey);
     window.__fmFastBootActive = false;
     if (window.fmStorage && typeof window.fmStorage.primeBootCache === 'function') window.fmStorage.primeBootCache();
-    try { if(navigator.storage?.persist) await navigator.storage.persist(); } catch(error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.',error); }
     if (bootFacade && typeof window.hydrateFocusManagerFromIndexedDB === 'function') {
       window.hydrateFocusManagerFromIndexedDB();
+    }
+    // Persistence permission is best-effort and must never hold up first interaction.
+    try {
+      if (navigator.storage?.persist) navigator.storage.persist().catch(error =>
+        console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.', error));
+    } catch(error) {
+      console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.', error);
     }
   }
 
@@ -13233,9 +13329,15 @@
     const {db, byKey} = await loadIndexedDbEntries();
     window.fmStorage = createStorageFacade(db, byKey);
     window.__fmFastBootActive = false;
-    try { if(navigator.storage?.persist) await navigator.storage.persist(); } catch(error) { console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.',error); }
     injectAndInitializeApp();
     if (window.fmStorage && typeof window.fmStorage.primeBootCache === 'function') window.fmStorage.primeBootCache();
+    // Best-effort browser storage persistence runs after app initialization.
+    try {
+      if (navigator.storage?.persist) navigator.storage.persist().catch(error =>
+        console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.', error));
+    } catch(error) {
+      console.info('Focus Manager: Persistenter Speicher wurde nicht aktiviert.', error);
+    }
   }
 
   function showBootError(error) {
