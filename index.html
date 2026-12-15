@@ -15280,26 +15280,41 @@
     // the amount of image data retained in each staged guide record.
     async function guideImageBlobToCompactDataUrl(blob,mime,onProgress) {
       if(!/^image\/(jpeg|png|webp|gif)$/i.test(mime||'')) return guideBlobToDataUrl(blob,mime,onProgress);
-      const objectUrl=URL.createObjectURL(blob);
-      let image=null,canvas=null,ctx=null;
+      // Low-memory Android restore: ask the image decoder to downsample before
+      // creating a canvas. Decoding the full-resolution original with Image()
+      // can allocate hundreds of MB for very large camera PNGs.
+      let bitmap=null,canvas=null,ctx=null,objectUrl=null,image=null;
       try{
-        image=await new Promise((resolve,reject)=>{
-          const img=new Image(); img.onload=()=>resolve(img);
-          img.onerror=()=>reject(new Error('Bild konnte nicht decodiert werden.')); img.src=objectUrl;
-        });
-        const maxEdge=1440,scale=Math.min(1,maxEdge/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
-        const width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
-        const height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+        const maxEdge=1024;
+        let width=0,height=0;
+        if(typeof createImageBitmap==='function'){
+          try{
+            bitmap=await createImageBitmap(blob,{resizeWidth:maxEdge,resizeHeight:maxEdge,resizeQuality:'low'});
+            width=bitmap.width;height=bitmap.height;
+          }catch(_){bitmap=null;}
+        }
+        if(!bitmap){
+          // Compatibility fallback. It is intentionally bounded after decode;
+          // browsers without createImageBitmap may still need more decode memory.
+          objectUrl=URL.createObjectURL(blob);
+          image=await new Promise((resolve,reject)=>{
+            const img=new Image();img.onload=()=>resolve(img);
+            img.onerror=()=>reject(new Error('Bild konnte nicht decodiert werden.'));img.src=objectUrl;
+          });
+          const scale=Math.min(1,maxEdge/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+          width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
+          height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+        }
         canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
         ctx=canvas.getContext('2d',{alpha:true});
-        if(!ctx) return await guideBlobToDataUrl(blob,mime,onProgress);
-        ctx.drawImage(image,0,0,width,height);
+        if(!ctx)throw new Error('Canvas-Kontext für Bildoptimierung nicht verfügbar.');
+        ctx.drawImage(bitmap||image,0,0,width,height);
         let outputMime=mime==='image/jpeg'?'image/jpeg':'image/png';
-        // Opaque PNG/WebP/GIF images can be stored much smaller as JPEG.
+        // Sample alpha only on the already downscaled canvas.
         if(outputMime!=='image/jpeg'){
           try{
             const pixels=ctx.getImageData(0,0,width,height).data;
-            const stepX=Math.max(1,Math.floor(width/12)),stepY=Math.max(1,Math.floor(height/12));
+            const stepX=Math.max(1,Math.floor(width/24)),stepY=Math.max(1,Math.floor(height/24));
             let opaque=true;
             for(let y=0;y<height&&opaque;y+=stepY)for(let x=0;x<width;x+=stepX){
               if(pixels[(y*width+x)*4+3]<250){opaque=false;break;}
@@ -15307,16 +15322,25 @@
             if(opaque)outputMime='image/jpeg';
           }catch(_){}
         }
-        let result='';
-        try{result=canvas.toDataURL(outputMime,0.80);}catch(_){}
-        if(!result||result.length<100) return await guideBlobToDataUrl(blob,mime,onProgress);
+        // toBlob avoids constructing one giant base64 string inside canvas.
+        const outputBlob=await new Promise(resolve=>{
+          if(canvas.toBlob)canvas.toBlob(resolve,outputMime,0.72);
+          else resolve(null);
+        });
+        if(!outputBlob||!outputBlob.size)throw new Error('Optimiertes Bild konnte nicht erstellt werden.');
+        const result=await guideBlobToDataUrl(outputBlob,outputMime,onProgress);
         if(typeof onProgress==='function')onProgress(1);
         return result;
-      }catch(_){ return await guideBlobToDataUrl(blob,mime,onProgress); }
-      finally{
+      }catch(error){
+        // Do not silently fall back to the full-resolution original on Android:
+        // that recreates the memory spike this path is designed to avoid.
+        throw new Error('Bild konnte speicherschonend verarbeitet werden: '+(error?.message||error));
+      }finally{
+        if(bitmap){try{bitmap.close();}catch(_){}}
         if(image){image.onload=null;image.onerror=null;image.src='';}
         if(canvas){canvas.width=1;canvas.height=1;}
-        ctx=null;canvas=null;image=null;URL.revokeObjectURL(objectUrl);
+        ctx=null;canvas=null;bitmap=null;image=null;
+        if(objectUrl)URL.revokeObjectURL(objectUrl);
       }
     }
     async function guideReadBlobSlice(blob,start,end){
