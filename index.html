@@ -5839,6 +5839,49 @@
   }
 </style>
 
+
+<style id="cloud-sync-export-progress-v54">
+  #cloud-sync-modal .cloud-sync-progress{
+    display:flex; flex:1 1 100%; width:100%; min-width:0; box-sizing:border-box;
+    flex-direction:column; align-items:stretch; justify-content:flex-start;
+    gap:10px; padding:14px 13px; margin:0;
+    border:1px solid #e0e7ff; border-radius:12px; background:#f8faff;
+    color:#475569; font-size:12px;
+  }
+  #cloud-sync-modal .cloud-sync-progress-heading{
+    display:flex; align-items:center; gap:9px; width:100%; min-width:0;
+  }
+  #cloud-sync-modal .cloud-sync-progress-heading #cloud-sync-export-progress-label{
+    flex:1 1 auto; min-width:0; white-space:normal; overflow-wrap:anywhere;
+    font-size:12px; line-height:1.4; font-weight:650; color:#334155;
+  }
+  #cloud-sync-modal .cloud-sync-progress-heading strong{
+    flex:0 0 auto; font-size:13px; font-variant-numeric:tabular-nums; color:#4338ca;
+  }
+  #cloud-sync-modal .cloud-sync-spinner{
+    flex:0 0 19px; width:19px; height:19px; box-sizing:border-box;
+    border:2.5px solid #c7d2fe; border-top-color:#4f46e5; border-radius:50%;
+    animation:cloudSyncSpin .8s linear infinite;
+  }
+  #cloud-sync-modal .cloud-sync-export-progress-track{
+    display:block; width:100%; height:9px; overflow:hidden; border-radius:999px;
+    background:#e2e8f0;
+  }
+  #cloud-sync-modal .cloud-sync-export-progress-track span{
+    display:block; width:0; height:100%; border-radius:inherit;
+    background:linear-gradient(90deg,#6366f1,#4f46e5);
+    transition:width .18s ease-out;
+  }
+  #cloud-sync-modal .cloud-sync-progress > small{
+    display:block; width:100%; white-space:normal; line-height:1.4;
+    font-size:11px; color:#64748b;
+  }
+  @media (prefers-reduced-motion:reduce){
+    #cloud-sync-modal .cloud-sync-spinner{animation:none}
+    #cloud-sync-modal .cloud-sync-export-progress-track span{transition:none}
+  }
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -15281,6 +15324,9 @@
         const snapshot=await getBackupSnapshot(), createdAt=new Date().toISOString(), zip=new JSZip();
         const guideAssets=[];
         const guideRecords=snapshot[STATE_STORAGE_KEY]?.guides||[];
+        // Muss außerhalb des if-Blocks liegen: Der Index wird weiter unten
+        // auch für die kompatible Guides-Übersichtsdatei benötigt.
+        let guideIndex=null;
         if(includeGuides && guideRecords.length){
           // Jede Anleitung erhält einen eigenen Ordner unter planning/Anleitungen,
           // darin liegen die Anleitung als JSON und sämtliche zugehörigen Bilder.
@@ -15319,7 +15365,7 @@
             zip.file(`${guideFolder}/anleitung.json`,JSON.stringify(guide,null,2));
           }
           // Zentrale Übersicht: alle Anleitungen mit Titel, Kategorie und Ordnerpfad.
-          const guideIndex={
+          guideIndex={
             format:'focus-manager-guides-index',version:1,year,createdAt,
             guides:guideRecords.map((guide,gi)=>{
               const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
@@ -15345,7 +15391,7 @@
         const files=[{name:'config.json',content:JSON.stringify(config,null,2)}];
         for(let q=1;q<=4;q++)files.push({name:`${year}-Q${q}.json`,content:JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2)});
         if(includeGuides){
-          const guideExport={format:'focus-manager-guides',version:3,year,createdAt,guides:guideIndex.guides,guideAssets};
+          const guideExport={format:'focus-manager-guides',version:3,year,createdAt,guides:guideIndex?.guides||[],guideAssets};
           files.push({name:`${year}-${appLanguage==='en'?'Guides':'Anleitungen'}.json`,content:JSON.stringify(guideExport,null,2)});
         }
         zip.file('config.json',files[0].content); const folder=zip.folder('planning'); files.slice(1,5).forEach(f=>folder.file(f.name,f.content));
@@ -15938,7 +15984,7 @@
       const value=Math.max(0,Math.min(100,Number(progress.percent)||0));
       if(percentNode)percentNode.textContent=Math.round(value)+' %';
       if(bar)bar.style.width=value+'%';
-      if(label)label.textContent=progress.phase==='prepare'?'Daten werden vorbereitet …':progress.phase==='done'?'Export wird abgeschlossen …':'Export wird erstellt …';
+      if(label)label.textContent=progress.phase==='prepare'?'Daten und Dokumente werden vorbereitet …':progress.phase==='done'?'Export wird abgeschlossen …':progress.phase==='collect'?'Bilder und Videos werden gesammelt …':'ZIP-Archiv wird erstellt …';
       if(eta){
         const seconds=progress.remainingSeconds;
         if(progress.phase==='done'||value>=100)eta.textContent='Abgeschlossen';
@@ -15958,7 +16004,7 @@
       const include=!!document.getElementById('cloud-sync-include-guides')?.checked;
       if(create){create.disabled=true;create.classList.add('opacity-60');}
       if(progress)progress.classList.remove('hidden');
-      cloudSyncUpdateExportProgress({percent:0,remainingSeconds:null,phase:'prepare'});
+      cloudSyncUpdateExportProgress({percent:0,remainingSeconds:null,phase:'collect'});
       if(ready)ready.classList.remove('hidden');
       if(divider)divider.classList.remove('hidden');
       const details=document.getElementById('cloud-sync-ready-details');if(details)details.classList.add('hidden');
@@ -16777,7 +16823,7 @@
             </div>
             <div class="cloud-sync-create-row">
               <div id="cloud-sync-ready-details" class="cloud-sync-ready-details hidden"><div class="cloud-sync-created-line"><span class="cloud-sync-created-label">Erstellt:</span><strong id="cloud-sync-created-name"></strong></div><small id="cloud-sync-created-size"></small></div>
-              <div id="cloud-sync-export-progress" class="hidden cloud-sync-progress" role="status" aria-live="polite"><div class="cloud-sync-export-progress-copy"><span id="cloud-sync-export-progress-label">Export wird vorbereitet …</span><strong id="cloud-sync-export-progress-percent">0&nbsp;%</strong><small id="cloud-sync-export-progress-eta">Restzeit wird berechnet …</small></div><div class="cloud-sync-export-progress-track" aria-hidden="true"><span id="cloud-sync-export-progress-bar"></span></div></div>
+              <div id="cloud-sync-export-progress" class="hidden cloud-sync-progress" role="status" aria-live="polite"><div class="cloud-sync-progress-heading"><span class="cloud-sync-spinner" aria-hidden="true"></span><span id="cloud-sync-export-progress-label">Export wird vorbereitet …</span><strong id="cloud-sync-export-progress-percent">0&nbsp;%</strong></div><div class="cloud-sync-export-progress-track" aria-hidden="true"><span id="cloud-sync-export-progress-bar"></span></div><small id="cloud-sync-export-progress-eta">Restzeit wird berechnet …</small></div>
               <button id="cloud-sync-create-button" type="button" onclick="cloudSyncCreateExport()" class="cloud-sync-primary cloud-sync-create">Export erstellen</button>
             </div>
           </div>
