@@ -5800,12 +5800,29 @@
     #brand-home-button h1 { font-size:16px !important; }
     #header-action-group { display:contents; }
     #btn-header-cloud-sync, #btn-header-guides, #btn-settings { display:none !important; }
-    #btn-header-notes { order:2; flex:0 0 40px; width:40px; height:40px; padding:0 !important; justify-content:center; }
+    /* Mobile Reihenfolge: Heute links, danach Notizen und Drei-Punkte-Menü.
+       Die Positionen bleiben stabil; der Heute-Button belegt immer denselben Slot. */
+    #btn-jump-today-week { order:2; flex:0 0 auto; margin:0 0 0 0 !important; }
+    #btn-header-notes {
+      order:3; flex:0 0 auto; width:auto; min-width:40px; height:40px;
+      padding:0 10px !important; justify-content:center; gap:7px !important;
+      position:relative;
+    }
     #btn-header-notes > svg { width:19px !important; height:19px !important; }
-    #btn-header-notes #header-note-count { position:absolute; transform:translate(12px,-12px); font-size:9px; }
-    #btn-mobile-header-menu { order:2; display:inline-flex; flex:0 0 40px; width:40px; height:40px; align-items:center; justify-content:center; padding:0 !important; }
+    #btn-header-notes #header-note-count {
+      position:static !important; transform:none !important;
+      display:inline-flex; align-items:center; justify-content:center;
+      min-width:18px; min-height:18px; box-sizing:border-box;
+      margin:0 !important; padding:0 4px !important;
+      font-size:11px !important; line-height:1 !important;
+    }
+    #btn-mobile-header-menu { order:4; display:inline-flex; flex:0 0 40px; width:40px; height:40px; align-items:center; justify-content:center; padding:0 !important; }
     #btn-mobile-header-menu svg { width:21px; height:21px; fill:currentColor; }
-    #btn-jump-today-week { order:3; margin-left:auto; margin-top:3px; }
+    @media (max-width:380px) {
+      #brand-home-button { flex:1 1 100%; }
+      .top-control-zone header { row-gap:6px; }
+      #btn-jump-today-week { margin-left:0 !important; }
+    }
     #mobile-header-menu {
       position:absolute; z-index:80; top:calc(100% + 6px); right:0; width:min(286px,calc(100vw - 24px));
       overflow:hidden; border:1px solid #dbe3ee; border-radius:13px; background:#fff;
