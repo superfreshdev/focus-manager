@@ -15351,7 +15351,7 @@
         zip.file('config.json',files[0].content); const folder=zip.folder('planning'); files.slice(1,5).forEach(f=>folder.file(f.name,f.content));
         if(includeGuides){const guideFile=files[5];folder.file(`Anleitungen/${guideFile.name}`,guideFile.content);}
         let lastProgressAt=0,lastProgressPercent=0,smoothedRate=0;
-        backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6},streamFiles:true},metadata=>{
+        backupZipBlob=await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true},metadata=>{
           if(typeof onProgress!=='function')return;
           const now=Date.now(),percent=Math.max(0,Math.min(100,Number(metadata?.percent)||0));
           if(lastProgressAt&&now>lastProgressAt&&percent>lastProgressPercent){
@@ -15367,7 +15367,13 @@
         const size=backupFormatSize(backupZipBlob.size);
         result.innerHTML=`<div class="backup-export-line"><span class="backup-created-label">${appLanguage==='en'?'Created':'Erstellt'}</span><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span class="backup-export-size">${size}</span><div class="backup-export-actions"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div></div><p class="text-[11px] text-slate-500 mt-2">${includeGuides?(appLanguage==='en'?`Guides and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Dokumente sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Personal guides were excluded as requested.':'Persönliche Dokumente wurden wie gewünscht ausgelassen.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p>`;
         renderBackupFileList(files);
-      } catch(err){result.innerHTML=`<p class="text-xs text-red-600">${escapeHtml(err.message||String(err))}</p>`;}
+      } catch(err){
+        const message=err?.message||String(err);
+        result.innerHTML=`<p class="text-xs text-red-600">${escapeHtml(message)}</p>`;
+        // Cloud-Export-Aufrufer muss den echten Fehler erhalten; sonst wird
+        // er durch eine irreführende Meldung "Export konnte nicht erstellt werden" ersetzt.
+        throw err;
+      }
     }
 
 
@@ -15975,7 +15981,8 @@
         if(create){create.classList.remove('hidden');create.disabled=false;create.classList.remove('opacity-60');}
         updateCloudSyncDriveStatus();
       }catch(error){
-        if(status)status.textContent='Export fehlgeschlagen: '+(error.message||String(error));
+        const detail=error?.message||String(error);
+        if(status)status.textContent='Export fehlgeschlagen: '+detail;
         if(create){create.classList.remove('hidden');create.disabled=false;create.classList.remove('opacity-60');}
       }finally{
         if(oldCheckbox)oldCheckbox.checked=previous;
