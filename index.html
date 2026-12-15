@@ -14727,12 +14727,17 @@
           });
           const ext=path.split('.').pop().toLowerCase();
           const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
-          const dataUrl=await guideBlobToDataUrl(assetBlob,mime,fraction=>{
+          const dataUrl=await (mime.startsWith('image/')?guideImageBlobToCompactDataUrl(assetBlob,mime,fraction=>{
             cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-              'Anleitungsmedien werden vorbereitet',
+              'Bilder werden speicherschonend verkleinert',
               8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
               `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
-          });
+          }):guideBlobToDataUrl(assetBlob,mime,fraction=>{
+            cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+              'Videodaten werden vorbereitet',
+              8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
+              `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
+          }));
           cloudRestoreThrowIfAborted(signal);
           media.setAttribute('src',dataUrl);
           if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
@@ -14783,12 +14788,17 @@
           });
           const ext=path.split('.').pop().toLowerCase();
           const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
-          media.setAttribute('src',await guideBlobToDataUrl(assetBlob,mime,fraction=>{
+          media.setAttribute('src',await (mime.startsWith('image/')?guideImageBlobToCompactDataUrl(assetBlob,mime,fraction=>{
             if(totalMedia)cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-              'Anleitungsmedien werden vorbereitet',
+              'Bilder werden speicherschonend verkleinert',
               8+((completedMedia+fraction)/totalMedia)*55,
               `Datei ${completedMedia+1} von ${totalMedia}`);
-          }));
+          }):guideBlobToDataUrl(assetBlob,mime,fraction=>{
+            if(totalMedia)cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+              'Videodaten werden vorbereitet',
+              8+((completedMedia+fraction)/totalMedia)*55,
+              `Datei ${completedMedia+1} von ${totalMedia}`);
+          })));
           if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
           completedMedia++;
           zip.remove(path);
@@ -15081,6 +15091,50 @@
       const binary = atob(match[2]); const bytes = new Uint8Array(binary.length);
       for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
       return {mime:match[1],bytes};
+    }
+    // Legacy ZIP restore: shrink raster images before converting them to Data URLs.
+    // This preserves the existing string-based guide storage format while reducing
+    // the amount of image data retained in each staged guide record.
+    async function guideImageBlobToCompactDataUrl(blob,mime,onProgress) {
+      if(!/^image\/(jpeg|png|webp|gif)$/i.test(mime||'')) return guideBlobToDataUrl(blob,mime,onProgress);
+      const objectUrl=URL.createObjectURL(blob);
+      let image=null,canvas=null,ctx=null;
+      try{
+        image=await new Promise((resolve,reject)=>{
+          const img=new Image(); img.onload=()=>resolve(img);
+          img.onerror=()=>reject(new Error('Bild konnte nicht decodiert werden.')); img.src=objectUrl;
+        });
+        const maxEdge=1440,scale=Math.min(1,maxEdge/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+        const width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
+        const height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+        canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+        ctx=canvas.getContext('2d',{alpha:true});
+        if(!ctx) return await guideBlobToDataUrl(blob,mime,onProgress);
+        ctx.drawImage(image,0,0,width,height);
+        let outputMime=mime==='image/jpeg'?'image/jpeg':'image/png';
+        // Opaque PNG/WebP/GIF images can be stored much smaller as JPEG.
+        if(outputMime!=='image/jpeg'){
+          try{
+            const pixels=ctx.getImageData(0,0,width,height).data;
+            const stepX=Math.max(1,Math.floor(width/12)),stepY=Math.max(1,Math.floor(height/12));
+            let opaque=true;
+            for(let y=0;y<height&&opaque;y+=stepY)for(let x=0;x<width;x+=stepX){
+              if(pixels[(y*width+x)*4+3]<250){opaque=false;break;}
+            }
+            if(opaque)outputMime='image/jpeg';
+          }catch(_){}
+        }
+        let result='';
+        try{result=canvas.toDataURL(outputMime,0.80);}catch(_){}
+        if(!result||result.length<100) return await guideBlobToDataUrl(blob,mime,onProgress);
+        if(typeof onProgress==='function')onProgress(1);
+        return result;
+      }catch(_){ return await guideBlobToDataUrl(blob,mime,onProgress); }
+      finally{
+        if(image){image.onload=null;image.onerror=null;image.src='';}
+        if(canvas){canvas.width=1;canvas.height=1;}
+        ctx=null;canvas=null;image=null;URL.revokeObjectURL(objectUrl);
+      }
     }
     async function guideBlobToDataUrl(blob,mime,onProgress) {
       const source=blob.type===mime?blob:blob.slice(0,blob.size,mime);
