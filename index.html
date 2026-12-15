@@ -5884,6 +5884,29 @@
   }
 </style>
 
+
+<style id="focus-manager-v61-layout-fixes">
+  .cloud-overwrite-select-wrap{display:flex!important;flex-direction:column!important;gap:7px!important;padding:12px!important;border:1px solid #e2e8f0!important;border-radius:12px!important;background:#fff!important;min-width:0!important}
+  .cloud-overwrite-select-label{display:block!important;color:#475569!important;font-size:11px!important;font-weight:700!important;line-height:1.3!important}
+  .cloud-overwrite-select{display:block!important;width:100%!important;min-width:0!important;min-height:42px!important;padding:9px 38px 9px 11px!important;border:1px solid #cbd5e1!important;border-radius:9px!important;background-color:#f8fafc!important;color:#1e293b!important;font-size:12px!important;font-weight:650!important;line-height:1.35!important;appearance:auto!important;-webkit-appearance:menulist!important;box-sizing:border-box!important}
+  .cloud-overwrite-select:focus{outline:2px solid rgba(79,70,229,.22)!important;border-color:#6366f1!important}
+  .cloud-overwrite-select-hint{margin:0!important;color:#64748b!important;font-size:10px!important;line-height:1.35!important}
+  @media(max-width:380px){
+    .top-control-zone header{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto auto!important;align-items:center!important;column-gap:6px!important;row-gap:5px!important}
+    #brand-home-button{grid-column:1/-1!important;grid-row:1!important;width:100%!important;min-width:0!important}
+    #btn-jump-today-week{grid-column:2!important;grid-row:2!important;justify-self:end!important;align-self:center!important;margin:0!important;min-width:36px!important}
+    #btn-header-notes{grid-column:3!important;grid-row:2!important;justify-self:end!important;align-self:center!important;margin:0!important;min-width:40px!important;height:40px!important;white-space:nowrap!important}
+    #btn-mobile-header-menu{grid-column:4!important;grid-row:2!important;justify-self:end!important;align-self:center!important;margin:0!important}
+    #header-action-group{display:contents!important}
+  }
+  @media(max-width:340px){
+    .top-control-zone header{column-gap:4px!important}
+    #btn-jump-today-week{min-width:32px!important}
+    #btn-header-notes{min-width:36px!important;padding-left:7px!important;padding-right:7px!important}
+    #btn-mobile-header-menu{width:36px!important;flex-basis:36px!important}
+  }
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -14990,7 +15013,7 @@
       const next={...pendingImportData};
       const restoreSignal=options.signal||null;
       cloudRestoreThrowIfAborted(restoreSignal);
-      const guideMode=options.guideMode||document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
+      const guideMode=options.guideMode||document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
       // A retry must start from untouched guide HTML. Clone only the guide records
       // (strings remain shared until replaced) instead of deep-copying the whole backup.
       const importedState=next[STATE_STORAGE_KEY]&&typeof next[STATE_STORAGE_KEY]==='object'?{...next[STATE_STORAGE_KEY]}:{};
@@ -15140,7 +15163,7 @@
     async function confirmCloudSyncImport(){
       const status=document.getElementById('cloud-sync-import-status');
       const button=document.querySelector('#cloud-sync-import-confirm button[onclick="confirmCloudSyncImport()"]');
-      const guideMode=document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
+      const guideMode=document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
       if(!pendingImportData){
         if(status) status.textContent=googleDriveText('Keine geprüfte Sicherung vorhanden. Bitte wähle die Sicherung erneut aus.','No validated backup is available. Please select it again.');
         return;
@@ -16178,7 +16201,7 @@
       const focusSnapshot={...pendingImportData,[STATE_STORAGE_KEY]:{...state}};
       delete focusSnapshot[STATE_STORAGE_KEY].guides;
       const focusBytes=cloudSyncEstimateJsonBytes(focusSnapshot);
-      const mode=document.querySelector('input[name="cloud-sync-guide-mode"]:checked')?.value||'without';
+      const mode=document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
       const importBytes=focusBytes+(mode==='without'?0:guideBytes);
       const rows=[
         `<div class="cloud-restore-summary-row"><span>• Cloud-Focusdaten</span><strong>${cloudSyncFormatHumanSize(focusBytes)} <span class="text-emerald-600">✓</span></strong></div>`
@@ -16315,12 +16338,75 @@
     // Download large Drive backups directly into the browser's private
     // origin storage (OPFS). This avoids retaining hundreds of Blob parts in
     // renderer memory and permits a failed range body to be retried safely.
+    // Temporary IndexedDB spool for browsers without OPFS (notably older Android Chrome).
+    // Only one small, fully verified range is kept in JS memory at a time.
+    const CLOUD_SYNC_TEMP_DB='focus-manager-cloud-import-temp-v60';
+    function cloudSyncOpenTempDownloadDb(){
+      return new Promise((resolve,reject)=>{
+        if(!window.indexedDB){reject(new Error('Dieser Browser unterstützt weder OPFS noch IndexedDB für große Cloud-Downloads. Bitte Chrome aktualisieren oder ein neueres Gerät verwenden.'));return;}
+        let request;
+        try{request=indexedDB.open(CLOUD_SYNC_TEMP_DB,1);}catch(e){reject(e);return;}
+        request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('chunks'))db.createObjectStore('chunks',{keyPath:'start'});};
+        request.onsuccess=()=>resolve(request.result);
+        request.onerror=()=>reject(request.error||new Error('Temporärer Browser-Speicher konnte nicht geöffnet werden.'));
+        request.onblocked=()=>reject(new Error('Temporärer Browser-Speicher ist durch einen anderen Tab blockiert.'));
+      });
+    }
+    function cloudSyncIdbTransaction(db,mode,work){
+      return new Promise((resolve,reject)=>{
+        let tx;
+        try{tx=db.transaction('chunks',mode);work(tx.objectStore('chunks'));}
+        catch(e){reject(e);return;}
+        tx.oncomplete=()=>resolve();
+        tx.onerror=()=>reject(tx.error||new Error('Schreiben in den temporären Browser-Speicher fehlgeschlagen.'));
+        tx.onabort=()=>reject(tx.error||new Error('Schreiben in den temporären Browser-Speicher wurde abgebrochen.'));
+      });
+    }
+    async function cloudSyncClearTempIdb(db){
+      if(!db)return;
+      await cloudSyncIdbTransaction(db,'readwrite',store=>store.clear());
+    }
+    async function cloudSyncStoreTempChunk(db,start,bytes){
+      const blob=new Blob(bytes,{type:'application/octet-stream'});
+      await cloudSyncIdbTransaction(db,'readwrite',store=>store.put({start,blob,size:blob.size}));
+    }
+    async function cloudSyncBuildTempIdbBlob(db,total){
+      const chunks=await new Promise((resolve,reject)=>{
+        const out=[];let request;
+        try{request=db.transaction('chunks','readonly').objectStore('chunks').openCursor();}
+        catch(e){reject(e);return;}
+        request.onerror=()=>reject(request.error||new Error('Gespeicherte Download-Abschnitte konnten nicht gelesen werden.'));
+        request.onsuccess=()=>{
+          const cursor=request.result;
+          if(!cursor){resolve(out);return;}
+          out.push(cursor.value);cursor.continue();
+        };
+      });
+      chunks.sort((a,b)=>a.start-b.start);
+      let expected=0;const blobs=[];
+      for(const chunk of chunks){
+        if(chunk.start!==expected||!chunk.blob||chunk.blob.size!==chunk.size)
+          throw new Error('Temporäre Download-Abschnitte sind nicht lückenlos gespeichert.');
+        blobs.push(chunk.blob);expected+=chunk.size;
+      }
+      if(expected!==total)throw new Error(`Download unvollständig im Browser-Speicher: ${expected} von ${total} Bytes.`);
+      const blob=new Blob(blobs,{type:'application/zip'});
+      if(blob.size!==total)throw new Error(`Zusammengesetzte Sicherung ist unvollständig: ${blob.size} von ${total} Bytes.`);
+      return blob;
+    }
     async function cloudSyncCleanupTempDownload(){
       const name=window.__fmCloudTempDownloadName;
       window.__fmCloudTempDownloadName=null;
       window.__fmCloudTempDownloadHandle=null;
-      if(!name||!navigator.storage?.getDirectory)return;
-      try{const root=await navigator.storage.getDirectory();await root.removeEntry(name);}catch(_){}
+      if(name&&navigator.storage?.getDirectory){
+        try{const root=await navigator.storage.getDirectory();await root.removeEntry(name);}catch(_){}
+      }
+      const db=window.__fmCloudTempIdbDb;
+      window.__fmCloudTempIdbDb=null;
+      if(db){
+        try{await cloudSyncClearTempIdb(db);}catch(_){}
+        try{db.close();}catch(_){}
+      }
     }
     async function cloudSyncDownloadDriveFile(fileId,token,onProgress){
       const base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId);
@@ -16330,7 +16416,7 @@
       const total=Number(meta.size);
       if(!Number.isSafeInteger(total)||total<=0)throw new Error('Google Drive meldet keine gültige Dateigröße.');
 
-      let writable=null,handle=null,parts=[];
+      let writable=null,handle=null,parts=[],tempDb=null;
       const useOPFS=!!(navigator.storage?.getDirectory);
       if(useOPFS){
         await cloudSyncCleanupTempDownload();
@@ -16340,10 +16426,17 @@
         window.__fmCloudTempDownloadName=name;
         window.__fmCloudTempDownloadHandle=handle;
         writable=await handle.createWritable({keepExistingData:false});
+      }else{
+        await cloudSyncCleanupTempDownload();
+        tempDb=await cloudSyncOpenTempDownloadDb();
+        window.__fmCloudTempIdbDb=tempDb;
+        await cloudSyncClearTempIdb(tempDb);
       }
 
-      let downloaded=0,chunkSize=2*1024*1024;
-      const minimumChunkSize=128*1024;
+      // Older phones get smaller ranges and an IndexedDB disk-backed spool.
+      // Never retain the complete backup as Uint8Array parts in renderer memory.
+      let downloaded=0,chunkSize=useOPFS?1024*1024:256*1024;
+      const minimumChunkSize=64*1024;
       try{
         while(downloaded<total){
           const start=downloaded;
@@ -16399,16 +16492,18 @@
                 position+=item.value.byteLength;
               }
               if(position!==end+1)throw new Error(`Unvollständiger Abschnitt bei Byte ${start}: ${position-start} von ${expected} Bytes.`);
-              if(!writable)parts.push(...responseParts);
+              if(!writable){
+                await cloudSyncStoreTempChunk(tempDb,start,responseParts);
+                responseParts.length=0;
+              }
               downloaded=position;
               completed=true;
             }catch(error){
               lastError=error;
               try{await reader?.cancel();}catch(_){}
+              responseParts.length=0;
               if(writable){try{await writable.truncate(start);await writable.seek(start);}catch(_){}}
               if(attempt<8){
-                // Back off without hammering Drive. Shrink the requested range
-                // after repeated body/network failures, then resume at same byte.
                 if((attempt===2||attempt===5)&&chunkSize>minimumChunkSize){chunkSize=Math.max(minimumChunkSize,Math.floor(chunkSize/2));retrySmaller=true;break;}
                 await cloudSyncWait(Math.min(20000,1000*Math.pow(2,Math.min(attempt,4))));
               }
@@ -16419,7 +16514,7 @@
           }
           if(!completed&&retrySmaller)continue;
           if(!completed)throw new Error(`Download bei Byte ${start}–${end} nach mehreren Wiederholungen abgebrochen: ${lastError?.message||String(lastError)}`);
-          onProgress({phase:'ZIP-Datei wird heruntergeladen',percent:Math.min(48,Math.round(downloaded/total*48)),detail:`${cloudSyncFormatHumanSize(downloaded)} von ${cloudSyncFormatHumanSize(total)} · Streaming${useOPFS?' in Browser-Speicher':''}`});
+          onProgress({phase:'ZIP-Datei wird heruntergeladen',percent:Math.min(48,Math.round(downloaded/total*48)),detail:`${cloudSyncFormatHumanSize(downloaded)} von ${cloudSyncFormatHumanSize(total)} · ${useOPFS?'OPFS-Streaming':'IndexedDB-Speicher · speicherschonend'}`});
           await cloudSyncWait(0);
         }
         if(writable){
@@ -16430,9 +16525,10 @@
           onProgress({phase:'ZIP-Datei heruntergeladen',percent:48,detail:cloudSyncFormatHumanSize(file.size)+' · temporär im Browser-Speicher'});
           return file;
         }
-        const blob=new Blob(parts,{type:'application/zip'});
-        if(blob.size!==total)throw new Error(`Download unvollständig: ${blob.size} von ${total} Bytes.`);
-        onProgress({phase:'ZIP-Datei heruntergeladen',percent:48,detail:cloudSyncFormatHumanSize(blob.size)});
+        const blob=await cloudSyncBuildTempIdbBlob(tempDb,total);
+        onProgress({phase:'ZIP-Datei heruntergeladen',percent:48,detail:cloudSyncFormatHumanSize(blob.size)+' · IndexedDB-Speicher'});
+        // Keep the DB open until ZIP inspection has consumed the Blob. The
+        // caller's cloudSyncCleanupTempDownload() clears it after inspection.
         return blob;
       }catch(error){
         try{await writable?.abort();}catch(_){}
@@ -17077,10 +17173,14 @@
                 </div>
               </div>
             </div>
-            <div class="cloud-sync-inclusions cloud-overwrite-choices" role="radiogroup" aria-label="Dokumente beim Überschreiben">
-              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="without" checked onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Ohne Dokumente überschreiben</strong></span></label>
-              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="extend" onchange="cloudSyncUpdateRestoreSummary()"><span><strong>Mit neuen Dokumenten erweitern</strong></span></label>
-              <label class="cloud-overwrite-choice"><input type="radio" name="cloud-sync-guide-mode" value="replace" onchange="cloudSyncUpdateRestoreSummary()"><div class="cloud-overwrite-copy"><div class="cloud-overwrite-title"><strong style="font-size:11px !important;font-weight:700 !important;color:#334155 !important;line-height:1.4 !important;">Meine Dokumente überschreiben</strong></div><div class="cloud-overwrite-description" style="font-size:10px !important;font-weight:400 !important;color:#64748b !important;line-height:1.25 !important;">Alte Dokumente werden mit Cloud-Dokumenten ersetzt.</div></div></label>
+            <div class="cloud-sync-inclusions cloud-overwrite-choices cloud-overwrite-select-wrap">
+              <label class="cloud-overwrite-select-label" for="cloud-sync-guide-mode">Dokumente beim Überschreiben</label>
+              <select id="cloud-sync-guide-mode" name="cloud-sync-guide-mode" class="cloud-overwrite-select" onchange="cloudSyncUpdateRestoreSummary()" aria-label="Dokumente beim Überschreiben">
+                <option value="without" selected>Ohne Dokumente überschreiben</option>
+                <option value="extend">Mit neuen Dokumenten erweitern</option>
+                <option value="replace">Meine Dokumente überschreiben</option>
+              </select>
+              <p class="cloud-overwrite-select-hint">Bei „Ohne Dokumente“ bleiben deine vorhandenen Dokumente erhalten.</p>
             </div>
           </div>
           <div class="cloud-sync-right-column cloud-overwrite-right-column">
