@@ -13117,6 +13117,18 @@
     function saveGuide(id){
       const title=document.getElementById('guide-title').value.trim(); const content=serializeGuideEditorContent();
       if(!title){alert(uiText('Bitte gib deinem Dokument einen Titel.'));document.getElementById('guide-title').focus();return;}
+      // Titel werden als ZIP-Ordnernamen verwendet: keine Emojis und keine
+      // doppelten Titel (Groß-/Kleinschreibung und Leerraum werden ignoriert).
+      if(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u.test(title)){
+        alert(appLanguage==='en'?'Please keep emojis in the separate icon field, not in the document title.':'Bitte verwende Emojis nur im separaten Icon-Feld, nicht im Dokumenttitel.');
+        document.getElementById('guide-title').focus();return;
+      }
+      const normalizedTitle=cloudSyncNormalizeGuideTitle(title);
+      const duplicate=(Array.isArray(appState.guides)?appState.guides:[]).find(g=>String(g?.id??'')!==String(id||'')&&cloudSyncNormalizeGuideTitle(g?.title)===normalizedTitle);
+      if(duplicate){
+        alert(appLanguage==='en'?`A document with the title “${duplicate.title}” already exists. Please choose a unique title.`:`Ein Dokument mit dem Titel „${duplicate.title}“ existiert bereits. Bitte wähle einen eindeutigen Titel.`);
+        document.getElementById('guide-title').focus();return;
+      }
       const record={id:id||('guide-'+Date.now()),title,summary:stripGuideHtml(content),category:document.getElementById('guide-category').value.trim(),icon:document.getElementById('guide-icon').value.trim()||'✦',color:document.getElementById('guide-color').value,content,updatedAt:new Date().toISOString()};
       const key=String(record.id); guideContentCache.set(key,record);
       const metadata=guideMetadataFromRecord(record);
@@ -15059,7 +15071,7 @@
           try{
             dataUrl=await (mime.startsWith('image/')?guideImageBlobToCompactDataUrl(assetBlob,mime,fraction=>{
               cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-                'Bilder werden speicherschonend verkleinert',
+                'Bilder werden unverändert gespeichert',
                 8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
                 `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
             }):guideBlobToDataUrl(assetBlob,mime,fraction=>{
@@ -15123,7 +15135,7 @@
           const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
           media.setAttribute('src',await (mime.startsWith('image/')?guideImageBlobToCompactDataUrl(assetBlob,mime,fraction=>{
             if(totalMedia)cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-              'Bilder werden speicherschonend verkleinert',
+              'Bilder werden unverändert gespeichert',
               8+((completedMedia+fraction)/totalMedia)*55,
               `Datei ${completedMedia+1} von ${totalMedia}`);
           }):guideBlobToDataUrl(assetBlob,mime,fraction=>{
@@ -15343,7 +15355,7 @@
       if(button){button.disabled=true;button.classList.add('opacity-60');}
       cloudRestoreAbortController=new AbortController();cloudRestoreCommitStarted=false;
       setCloudRestoreBusy(true);
-      cloudSyncShowTaskOverlay('Wiederherstellung läuft','Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',0,'Vorbereitung');
+      cloudSyncShowTaskOverlay('Überschreibungsvorgang läuft','Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',0,'Vorbereitung');
       try{
         cloudSyncShowImportProgress(status,'Dokumente und Focus-Daten werden vorbereitet',null,'Große Bilddaten werden für IndexedDB zusammengestellt');
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -15356,9 +15368,9 @@
       }catch(error){
         cloudRestoreAbortController=null;cloudRestoreCommitStarted=false;
         const detail=(error?.name&&error.name!=='Error'?error.name+': ':'')+(error?.message||String(error));
-        if(status)status.textContent=googleDriveText('Wiederherstellung fehlgeschlagen: ','Restore failed: ')+detail;
+        if(status)status.textContent=googleDriveText('Überschreibung fehlgeschlagen: ','Overwrite failed: ')+detail;
         if(button){button.disabled=false;button.classList.remove('opacity-60');}
-        cloudSyncCompleteTaskOverlay('Wiederherstellung fehlgeschlagen',detail,'error',false);
+        cloudSyncCompleteTaskOverlay('Überschreibung fehlgeschlagen',detail,'error',false);
         setCloudRestoreBusy(false);
       }
     }
@@ -16329,7 +16341,14 @@
       const focusBytes=cloudSyncEstimateJsonBytes(focusSnapshot);
       const importBytes=focusBytes+(mode==='without'?0:guideBytes);
       const rows=[`<div class="cloud-restore-summary-row"><span>• Cloud-Focusdaten</span><strong>${cloudSyncFormatHumanSize(focusBytes)} <span class="text-emerald-600">✓</span></strong></div>`];
-      if(guides.length)rows.push(`<div class="cloud-restore-summary-row"><span>• Dokumente aus Cloud-Backup</span><strong>${guides.length}</strong></div>`);
+      if(guides.length){
+        const guideSummary=mode==='without'
+          ?`${guides.length} im Backup · nicht übernommen`
+          :mode==='extend'
+            ?`${selectedGuides.length} von ${guides.length} neu · ${cloudSyncFormatHumanSize(guideBytes)}`
+            :`${guides.length} Dokumente · ${cloudSyncFormatHumanSize(guideBytes)}`;
+        rows.push(`<div class="cloud-restore-summary-row"><span>• Dokumente aus Cloud-Backup</span><strong class="text-right">${guideSummary}${mode==='without'?'':' <span class="text-emerald-600">✓</span>'}</strong></div>`);
+      }
       const modeLabel=mode==='extend'?'Nur neue Dokumente ergänzen':mode==='replace'?'Meine Dokumente überschreiben':'Ohne Dokumente überschreiben';
       rows.push(`<div class="cloud-restore-summary-row"><span>• ${modeLabel}</span><strong><span class="text-emerald-600">✓</span></strong></div>`);
       let detail='';
@@ -16350,6 +16369,18 @@
       const actions=confirm.querySelector('.cloud-restore-actions');confirm.insertBefore(summary,actions||confirm.querySelector('#cloud-restore-progress'));
     }
     function cloudSyncUpdateRestoreSummary(){cloudSyncRenderRestoreSummary();}
+    function cloudSyncUpdateGuideModeHint(){
+      const select=document.getElementById('cloud-sync-guide-mode');
+      const hint=document.getElementById('cloud-sync-guide-mode-hint');
+      if(!select||!hint)return;
+      const copy={
+        without:'Es werden nur deine Fokusdaten übernommen. Deine vorhandenen Dokumente sowie alle dazugehörigen Bilder und Videos bleiben unverändert.',
+        extend:'Es werden ausschließlich Dokumente mit neuen Titeln ergänzt. Titel werden ohne Beachtung von Groß-/Kleinschreibung und überflüssigen Leerzeichen verglichen; vorhandene Dokumente samt Medien bleiben unverändert.',
+        replace:'Deine vorhandenen Dokumente werden durch die Dokumente aus dem Cloud-Backup ersetzt. Die zugehörigen Bilder und Videos werden ebenfalls übernommen.'
+      };
+      hint.textContent=copy[select.value]||copy.without;
+      cloudSyncRenderRestoreSummary();
+    }
     async function cloudSyncLoadBackups(){
       if(!isGoogleDriveConnected()){updateCloudSyncDriveStatus();return;}
       const button=document.getElementById('cloud-sync-setup-button');
@@ -16374,7 +16405,7 @@
       finally{button.disabled=false;button.classList.remove('opacity-60');}
     }
     let cloudSyncTaskOverlayState={active:false,success:false,error:false,returnToToday:false};
-    function cloudSyncSetTaskCancelAvailable(available){const button=document.getElementById('cloud-sync-task-cancel');if(button){button.disabled=!available;button.classList.toggle('opacity-30',!available);button.title=available?'Wiederherstellung abbrechen':'Daten werden gerade sicher übernommen';}}
+    function cloudSyncSetTaskCancelAvailable(available){const button=document.getElementById('cloud-sync-task-cancel');if(button){button.disabled=!available;button.classList.toggle('opacity-30',!available);button.title=available?'Überschreibung abbrechen':'Daten werden gerade sicher übernommen';}}
     async function cloudSyncCancelTask(){
       if(!cloudRestoreAbortController||cloudRestoreCommitStarted)return;
       cloudRestoreAbortController.abort();
@@ -16440,10 +16471,12 @@
       if(!status)return;
       const determinate=percent!==null&&percent!==undefined&&Number.isFinite(Number(percent));
       const value=determinate?Math.max(0,Math.min(100,Number(percent))):0;
+      const detailParts=String(detail||'').split(' · ');
+      const detailMarkup=detail?`<div class="cloud-import-progress-detail"><span>${escapeHtml(detailParts[0]||'')}</span>${detailParts.length>1?`<span class="cloud-import-progress-technology">${escapeHtml(detailParts.slice(1).join(' · '))}</span>`:''}</div>`:'';
       status.innerHTML=`<div class="cloud-import-progress">
-        <div class="flex items-center justify-between gap-3"><strong>${escapeHtml(phase)}</strong>${determinate?`<strong class="tabular-nums">${Math.round(value)}%</strong>`:'<span class="cloud-import-indeterminate">…</span>'}</div>
+        <div class="cloud-import-progress-heading"><strong>${escapeHtml(phase)}</strong>${determinate?`<strong class="tabular-nums">${Math.round(value)}%</strong>`:'<span class="cloud-import-indeterminate">…</span>'}</div>
         <div class="cloud-import-progress-track ${determinate?'':'is-indeterminate'}"><span style="width:${determinate?value:32}%"></span></div>
-        ${detail?`<div class="cloud-import-progress-detail">${escapeHtml(detail)}</div>`:''}
+        ${detailMarkup}
       </div>`;
       status.classList.add('font-semibold','text-indigo-700');
     }
@@ -17305,12 +17338,12 @@
             </div>
             <div class="cloud-sync-inclusions cloud-overwrite-choices cloud-overwrite-select-wrap">
               <label class="cloud-overwrite-select-label" for="cloud-sync-guide-mode">Dokumente beim Überschreiben</label>
-              <select id="cloud-sync-guide-mode" name="cloud-sync-guide-mode" class="cloud-overwrite-select" onchange="cloudSyncUpdateRestoreSummary()" aria-label="Dokumente beim Überschreiben">
+              <select id="cloud-sync-guide-mode" name="cloud-sync-guide-mode" class="cloud-overwrite-select" onchange="cloudSyncUpdateGuideModeHint()" aria-label="Dokumente beim Überschreiben">
                 <option value="without" selected>Ohne Dokumente überschreiben</option>
                 <option value="extend">Mit neuen Dokumenten erweitern</option>
                 <option value="replace">Meine Dokumente überschreiben</option>
               </select>
-              <p class="cloud-overwrite-select-hint">Bei „Erweitern“ werden nur neue Dokumenttitel samt Medien ergänzt. Bereits vorhandene Dokumente bleiben vollständig unverändert.</p>
+              <p id="cloud-sync-guide-mode-hint" class="cloud-overwrite-select-hint">Es werden nur deine Fokusdaten übernommen. Deine vorhandenen Dokumente sowie alle dazugehörigen Bilder und Videos bleiben unverändert.</p>
             </div>
           </div>
           <div class="cloud-sync-right-column cloud-overwrite-right-column">
@@ -17320,7 +17353,7 @@
             </div>
             <div id="cloud-sync-backup-list" class="hidden"></div>
             <div id="cloud-sync-import-confirm" class="hidden mt-2 rounded-lg border border-slate-200 bg-white p-3">
-              <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Wiederherstellung läuft – bitte das Fenster nicht schließen.</div>
+              <div id="cloud-restore-progress" class="hidden mt-3 rounded-md border border-indigo-200 bg-indigo-50 p-2 text-[11px] font-semibold text-indigo-800"><span class="inline-block mr-2 h-3 w-3 animate-spin rounded-full border-2 border-indigo-300 border-t-indigo-700 align-[-2px]"></span>Überschreibungsvorgang läuft – bitte das Fenster nicht schließen.</div>
               <div class="cloud-restore-actions mt-3 flex justify-end gap-2"><button type="button" onclick="cloudSyncCancelImport()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-[11px] font-semibold text-slate-700">Abbrechen</button><button type="button" onclick="confirmCloudSyncImport()" class="rounded-md bg-rose-700 px-3 py-2 text-[11px] font-bold text-white">Ja, lokal ersetzen</button></div>
             </div>
           </div>
@@ -17330,7 +17363,7 @@
     <div id="cloud-sync-task-overlay" class="hidden" role="dialog" aria-modal="true" aria-live="polite" aria-labelledby="cloud-sync-task-title">
       <div id="cloud-sync-task-card">
         <div id="cloud-sync-task-spinner" aria-hidden="true"></div><div id="cloud-sync-task-icon" aria-hidden="true">✓</div>
-        <button id="cloud-sync-task-cancel" type="button" onclick="cloudSyncCancelTask()" aria-label="Wiederherstellung abbrechen" title="Wiederherstellung abbrechen" style="position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:999px;background:rgba(255,255,255,.82);color:#64748b;font-size:20px;line-height:1;cursor:pointer">×</button>
+        <button id="cloud-sync-task-cancel" type="button" onclick="cloudSyncCancelTask()" aria-label="Überschreibung abbrechen" title="Überschreibung abbrechen" style="position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:999px;background:rgba(255,255,255,.82);color:#64748b;font-size:20px;line-height:1;cursor:pointer">×</button>
         <h3 id="cloud-sync-task-title" class="text-base font-bold text-slate-900">Vorgang läuft</h3>
         <p id="cloud-sync-task-message" class="mt-2 text-xs leading-relaxed text-slate-600">Bitte warte, bis der Vorgang abgeschlossen ist.</p>
         <div id="cloud-sync-task-progress"><span></span></div>
@@ -17339,6 +17372,28 @@
       </div>
     </div>
   </div>
+
+
+<style id="cloud-sync-final-polish">
+  /* Dokumentmodus: einfache Auswahl ohne zusätzliche umrahmte Box. */
+  #cloud-sync-modal .cloud-overwrite-select-wrap{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;gap:7px!important}
+  #cloud-sync-modal .cloud-overwrite-select{background:#fff!important}
+  #cloud-sync-modal .cloud-overwrite-select-hint{font-size:11px!important;line-height:1.45!important;max-width:62ch}
+  /* Downloadstatus links darf umbrechen; die Backup-Schaltfläche bleibt oben rechts. */
+  #cloud-sync-modal .cloud-sync-overwrite-load-row{align-items:flex-start!important}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-status{align-self:flex-start!important}
+  #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-primary{align-self:flex-start!important;flex-shrink:0!important}
+  #cloud-sync-modal .cloud-import-progress{min-width:0;width:100%}
+  #cloud-sync-modal .cloud-import-progress-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+  #cloud-sync-modal .cloud-import-progress-heading>strong:first-child{min-width:0;flex:1 1 auto}
+  #cloud-sync-modal .cloud-import-progress-heading>strong:last-child{flex:0 0 auto;white-space:nowrap}
+  #cloud-sync-modal .cloud-import-progress-detail{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:5px;line-height:1.25;min-width:0}
+  #cloud-sync-modal .cloud-import-progress-technology{display:block;line-height:1.25}
+  @media(max-width:390px){
+    #cloud-sync-modal .cloud-sync-overwrite-load-row{align-items:flex-start!important}
+    #cloud-sync-modal .cloud-sync-overwrite-load-row .cloud-sync-primary{margin-left:auto!important}
+  }
+</style>
 
 </body>
 </html>
