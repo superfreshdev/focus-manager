@@ -15140,6 +15140,32 @@
       return guides;
     }
 
+    // Dokumenttitel sind beim Erweitern der fachliche Abgleichsschlüssel.
+    // IDs bleiben technische Schlüssel für Speicherung und Medienverknüpfungen.
+    function cloudSyncNormalizeGuideTitle(value){
+      return String(value??'').normalize('NFKC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('und');
+    }
+    function cloudSyncBuildGuideMergePlan(localGuides,cloudGuides){
+      const localByTitle=new Map();
+      (Array.isArray(localGuides)?localGuides:[]).forEach(g=>{
+        const key=cloudSyncNormalizeGuideTitle(g?.title);
+        if(key&&!localByTitle.has(key))localByTitle.set(key,String(g.title||'Ohne Titel'));
+      });
+      const seenCloud=new Set(),add=[],skip=[];
+      (Array.isArray(cloudGuides)?cloudGuides:[]).forEach(g=>{
+        const title=String(g?.title||'Ohne Titel'),key=cloudSyncNormalizeGuideTitle(title);
+        if(!key){skip.push({title,reason:'Leerer Titel'});return;}
+        if(localByTitle.has(key)){skip.push({title,localTitle:localByTitle.get(key),reason:'Titel bereits lokal vorhanden'});return;}
+        if(seenCloud.has(key)){skip.push({title,reason:'Titel mehrfach im Cloud-Backup'});return;}
+        seenCloud.add(key);add.push(g);
+      });
+      return {add,skip,localCount:localByTitle.size,cloudCount:Array.isArray(cloudGuides)?cloudGuides.length:0};
+    }
+    function cloudSyncCreateUniqueGuideId(existingIds){
+      let id='';
+      do{id=(window.crypto?.randomUUID?window.crypto.randomUUID():'guide-'+Date.now()+'-'+Math.random().toString(36).slice(2,12));}while(existingIds.has(String(id)));
+      existingIds.add(String(id));return String(id);
+    }
     async function applyPendingBackupImport(options={}){
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
       if(typeof fmStorage.replaceKeys!=='function') throw new Error('Der sichere IndexedDB-Import ist in dieser Version nicht verfügbar.');
@@ -15196,6 +15222,14 @@
         appState.guides=staged.metadata;guidesLoaded=true;pendingLegacyGuides=null;
         return;
       }
+      let extendPlan=null;
+      if(guideMode==='extend'){
+        if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte kurz und starte den Import erneut.');
+        const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
+        extendPlan=cloudSyncBuildGuideMergePlan(localMetadata,cloudGuides);
+        // Ausschließlich vollständig neue Dokumente samt Medien weiterverarbeiten.
+        cloudGuides.splice(0,cloudGuides.length,...extendPlan.add);
+      }
       if((guideMode==='replace'||guideMode==='extend')&&cloudGuides.length){
         await materializePendingBackupGuides(cloudGuides);
       }else if(guideMode==='without'){
@@ -15205,13 +15239,18 @@
       if(guideMode==='without'){
         delete importedState.guides;
       }else if(guideMode==='extend'){
-        if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte kurz und starte den Import erneut.');
-        // appState ist bereits der aktive lokale Stand. Nicht erneut die komplette
-        // JSON-Storage-Zeichenkette parsen: Sie kann hunderte MB Mediendaten enthalten.
+        // Lokale Dokumente bleiben vollständig unangetastet. Nur neue Titel
+        // werden ergänzt; bei ID-Kollision erhält das neue Dokument eine neue ID.
         const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
+        const localIds=new Set(localMetadata.map(g=>String(g?.id??'')).filter(Boolean));
         const localGuides=(await Promise.all(localMetadata.map(g=>ensureGuideContentLoaded(g.id)))).filter(Boolean);
-        const seen=new Set(localGuides.map(g=>g&&g.id).filter(Boolean));
-        importedState.guides=[...localGuides,...cloudGuides.filter(g=>!g?.id||!seen.has(g.id))];
+        const importedNew=cloudGuides.map(g=>{
+          const copy={...g};
+          if(copy.id==null||localIds.has(String(copy.id)))copy.id=cloudSyncCreateUniqueGuideId(localIds);
+          else localIds.add(String(copy.id));
+          return copy;
+        });
+        importedState.guides=[...localGuides,...importedNew];
       }else if(guideMode==='replace'){
         importedState.guides=cloudGuides;
       }
@@ -15431,73 +15470,12 @@
       for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
       return {mime:match[1],bytes};
     }
-    // Legacy ZIP restore: shrink raster images before converting them to Data URLs.
-    // This preserves the existing string-based guide storage format while reducing
-    // the amount of image data retained in each staged guide record.
+    // Restore guide images byte-for-byte. Do not resize, recompress, or change
+    // formats during cloud restore: the original aspect ratio, resolution,
+    // transparency, metadata, and (where supported) animation must be preserved.
+    // guideBlobToDataUrl reads bounded slices to avoid one giant FileReader buffer.
     async function guideImageBlobToCompactDataUrl(blob,mime,onProgress) {
-      if(!/^image\/(jpeg|png|webp|gif)$/i.test(mime||'')) return guideBlobToDataUrl(blob,mime,onProgress);
-      // Low-memory Android restore: ask the image decoder to downsample before
-      // creating a canvas. Decoding the full-resolution original with Image()
-      // can allocate hundreds of MB for very large camera PNGs.
-      let bitmap=null,canvas=null,ctx=null,objectUrl=null,image=null;
-      try{
-        const maxEdge=1024;
-        let width=0,height=0;
-        if(typeof createImageBitmap==='function'){
-          try{
-            bitmap=await createImageBitmap(blob,{resizeWidth:maxEdge,resizeHeight:maxEdge,resizeQuality:'low'});
-            width=bitmap.width;height=bitmap.height;
-          }catch(_){bitmap=null;}
-        }
-        if(!bitmap){
-          // Compatibility fallback. It is intentionally bounded after decode;
-          // browsers without createImageBitmap may still need more decode memory.
-          objectUrl=URL.createObjectURL(blob);
-          image=await new Promise((resolve,reject)=>{
-            const img=new Image();img.onload=()=>resolve(img);
-            img.onerror=()=>reject(new Error('Bild konnte nicht decodiert werden.'));img.src=objectUrl;
-          });
-          const scale=Math.min(1,maxEdge/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
-          width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
-          height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
-        }
-        canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
-        ctx=canvas.getContext('2d',{alpha:true});
-        if(!ctx)throw new Error('Canvas-Kontext für Bildoptimierung nicht verfügbar.');
-        ctx.drawImage(bitmap||image,0,0,width,height);
-        let outputMime=mime==='image/jpeg'?'image/jpeg':'image/png';
-        // Sample alpha only on the already downscaled canvas.
-        if(outputMime!=='image/jpeg'){
-          try{
-            const pixels=ctx.getImageData(0,0,width,height).data;
-            const stepX=Math.max(1,Math.floor(width/24)),stepY=Math.max(1,Math.floor(height/24));
-            let opaque=true;
-            for(let y=0;y<height&&opaque;y+=stepY)for(let x=0;x<width;x+=stepX){
-              if(pixels[(y*width+x)*4+3]<250){opaque=false;break;}
-            }
-            if(opaque)outputMime='image/jpeg';
-          }catch(_){}
-        }
-        // toBlob avoids constructing one giant base64 string inside canvas.
-        const outputBlob=await new Promise(resolve=>{
-          if(canvas.toBlob)canvas.toBlob(resolve,outputMime,0.72);
-          else resolve(null);
-        });
-        if(!outputBlob||!outputBlob.size)throw new Error('Optimiertes Bild konnte nicht erstellt werden.');
-        const result=await guideBlobToDataUrl(outputBlob,outputMime,onProgress);
-        if(typeof onProgress==='function')onProgress(1);
-        return result;
-      }catch(error){
-        // Do not silently fall back to the full-resolution original on Android:
-        // that recreates the memory spike this path is designed to avoid.
-        throw new Error('Bild konnte speicherschonend verarbeitet werden: '+(error?.message||error));
-      }finally{
-        if(bitmap){try{bitmap.close();}catch(_){}}
-        if(image){image.onload=null;image.onerror=null;image.src='';}
-        if(canvas){canvas.width=1;canvas.height=1;}
-        ctx=null;canvas=null;bitmap=null;image=null;
-        if(objectUrl)URL.revokeObjectURL(objectUrl);
-      }
+      return guideBlobToDataUrl(blob,mime,onProgress);
     }
     async function guideReadBlobSlice(blob,start,end){
       const slice=blob.slice(start,end);
@@ -16330,26 +16308,45 @@
       confirm.querySelector('#cloud-restore-summary')?.remove();
       const state=pendingImportData[STATE_STORAGE_KEY]&&typeof pendingImportData[STATE_STORAGE_KEY]==='object'?pendingImportData[STATE_STORAGE_KEY]:{};
       const guides=Array.isArray(state.guides)?state.guides:[];
-      const guideBytes=cloudSyncEstimateJsonBytes(guides)+(Number(pendingBackupGuideMediaBytes)||0);
+      const mode=document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
+      const localGuides=Array.isArray(appState.guides)?appState.guides:[];
+      const plan=mode==='extend'?cloudSyncBuildGuideMergePlan(localGuides,guides):null;
+      const selectedGuides=mode==='extend'?(plan?.add||[]):guides;
+      let selectedMediaBytes=0;
+      if(mode==='replace')selectedMediaBytes=Number(pendingBackupGuideMediaBytes)||0;
+      else if(mode==='extend'&&pendingBackupZip){
+        selectedGuides.forEach(guide=>{
+          const holder=document.createElement('div');holder.innerHTML=guide.content||'';
+          holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]').forEach(node=>{
+            const path=node.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
+            const asset=pendingBackupZip.file(path);selectedMediaBytes+=Number(asset?._data?.uncompressedSize)||0;
+          });
+        });
+      }
+      const guideBytes=cloudSyncEstimateJsonBytes(selectedGuides)+selectedMediaBytes;
       const focusSnapshot={...pendingImportData,[STATE_STORAGE_KEY]:{...state}};
       delete focusSnapshot[STATE_STORAGE_KEY].guides;
       const focusBytes=cloudSyncEstimateJsonBytes(focusSnapshot);
-      const mode=document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
       const importBytes=focusBytes+(mode==='without'?0:guideBytes);
-      const rows=[
-        `<div class="cloud-restore-summary-row"><span>• Cloud-Focusdaten</span><strong>${cloudSyncFormatHumanSize(focusBytes)} <span class="text-emerald-600">✓</span></strong></div>`
-      ];
-      if(guides.length)rows.push(`<div class="cloud-restore-summary-row"><span>• Cloud-Focus-Dokumente</span><strong>${cloudSyncFormatHumanSize(guideBytes)} <span class="text-emerald-600">✓</span></strong></div>`);
-      const modeLabel=mode==='extend'?'Meine Dokumente beibehalten':mode==='replace'?'Meine Dokumente überschreiben':'Ohne Dokumente überschreiben';
+      const rows=[`<div class="cloud-restore-summary-row"><span>• Cloud-Focusdaten</span><strong>${cloudSyncFormatHumanSize(focusBytes)} <span class="text-emerald-600">✓</span></strong></div>`];
+      if(guides.length)rows.push(`<div class="cloud-restore-summary-row"><span>• Dokumente aus Cloud-Backup</span><strong>${guides.length}</strong></div>`);
+      const modeLabel=mode==='extend'?'Nur neue Dokumente ergänzen':mode==='replace'?'Meine Dokumente überschreiben':'Ohne Dokumente überschreiben';
       rows.push(`<div class="cloud-restore-summary-row"><span>• ${modeLabel}</span><strong><span class="text-emerald-600">✓</span></strong></div>`);
+      let detail='';
+      if(mode==='extend'&&plan){
+        const addRows=plan.add.map(g=>`<li class="flex items-start gap-2 py-1"><span class="text-emerald-600 font-bold">＋</span><span class="min-w-0 break-words">${escapeHtml(g.title||'Ohne Titel')}</span><span class="ml-auto shrink-0 text-[10px] font-semibold text-emerald-700">Wird übernommen</span></li>`).join('');
+        const skipRows=plan.skip.map(g=>`<li class="flex items-start gap-2 py-1"><span class="text-amber-600 font-bold">↷</span><span class="min-w-0 break-words"><strong>${escapeHtml(g.title)}</strong>${g.localTitle?`<span class="block text-[10px] text-slate-500">Lokaler Titel: ${escapeHtml(g.localTitle)}</span>`:''}<span class="block text-[10px] text-slate-500">${escapeHtml(g.reason)}</span></span><span class="ml-auto shrink-0 text-[10px] font-semibold text-amber-700">Übersprungen</span></li>`).join('');
+        detail=`<div class="mt-3 rounded-lg border border-slate-200 bg-white p-2"><div class="flex justify-between gap-2 text-[11px] font-bold"><span>Dokumenten-Abgleich</span><span>${plan.add.length} neu · ${plan.skip.length} übersprungen</span></div><p class="mt-1 text-[10px] text-slate-500">Vergleich ohne Beachtung von Groß-/Kleinschreibung und überflüssigen Leerzeichen. Bestehende Dokumente und ihre Medien bleiben unverändert.</p>${plan.add.length?`<p class="mt-2 text-[10px] font-bold text-emerald-700">Wird vollständig übernommen</p><ul class="text-[11px]">${addRows}</ul>`:'<p class="mt-2 text-[11px] text-slate-500">Keine neuen Dokumente zum Übernehmen.</p>'}${plan.skip.length?`<details class="mt-2 border-t border-slate-100 pt-2"><summary class="cursor-pointer text-[11px] font-bold text-amber-700">${plan.skip.length} Dokument(e) werden übersprungen</summary><ul class="mt-1 text-[11px]">${skipRows}</ul></details>`:''}</div>`;
+      }
       let storage='';
       try{
         const estimate=window.__fmLastStorageEstimate||null;
-        if(estimate&&estimate.quota){const usage=Number(estimate.usage)||0,quota=Number(estimate.quota)||0;storage=`<div class="cloud-restore-storage"><strong class="block text-slate-700">IndexedDB-Speicher dieses Browsers</strong><div class="mt-1 flex justify-between gap-2"><span>Belegt: ${cloudSyncFormatStorageGB(usage)}</span><span>Verfügbar: ${cloudSyncFormatStorageGB(Math.max(0,quota-usage))}</span></div><div class="cloud-restore-storage-bar"><span style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></span></div><p class="mt-2">Die Schätzung ist unverbindlich. Browser können zusätzliche Speichergrenzen anwenden.</p></div>`;}
-        else storage='<p class="mt-2 text-[10px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
+        if(estimate&&estimate.quota){const usage=Number(estimate.usage)||0,quota=Number(estimate.quota)||0;storage=`<div class="cloud-restore-storage"><strong class="block text-slate-700">Browser-Speicher</strong><div class="mt-1 flex justify-between gap-2"><span>Belegt: ${cloudSyncFormatStorageGB(usage)}</span><span>Verfügbar: ${cloudSyncFormatStorageGB(Math.max(0,quota-usage))}</span></div><div class="cloud-restore-storage-bar"><span style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></span></div><p class="mt-2">Die Schätzung ist unverbindlich. Browser können zusätzliche Speichergrenzen anwenden.</p></div>`;}
       }catch(e){}
+      const legacyBrowser=!(navigator.storage&&typeof navigator.storage.getDirectory==='function');
+      const deviceWarning=legacyBrowser?`<details class="mt-3 rounded-md border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900"><summary class="cursor-pointer font-bold">Hinweis: eingeschränkter Browser-Speicher erkannt</summary><p class="mt-1">Dieser Browser stellt den besonders speicherschonenden OPFS-Dateispeicher nicht bereit. Große Cloud-Backups können deshalb auf diesem Gerät an Speichergrenzen scheitern. Kleinere Datenmengen oder der Import ohne Dokumente sind möglicherweise zuverlässiger. Das ist eine Funktionsprüfung des Browsers, keine sichere Altersbestimmung des Handys.</p></details>`:'';
       const summary=document.createElement('div');summary.id='cloud-restore-summary';summary.className='cloud-restore-summary';
-      summary.innerHTML=`<p class="mb-2 text-xs font-bold text-slate-800">Alte Daten mit Cloud-Backup ersetzen</p>${rows.join('')}<div class="cloud-restore-summary-row cloud-restore-summary-total"><span>Σ Geschätzter Import</span><strong>${cloudSyncFormatHumanSize(importBytes)}</strong></div>${storage}`;
+      summary.innerHTML=`<p class="mb-2 text-xs font-bold text-slate-800">Cloud-Backup vor dem Überschreiben</p>${rows.join('')}${detail}<div class="cloud-restore-summary-row cloud-restore-summary-total"><span>Σ Geschätzter Import</span><strong>${cloudSyncFormatHumanSize(importBytes)}</strong></div>${storage}${deviceWarning}`;
       const actions=confirm.querySelector('.cloud-restore-actions');confirm.insertBefore(summary,actions||confirm.querySelector('#cloud-restore-progress'));
     }
     function cloudSyncUpdateRestoreSummary(){cloudSyncRenderRestoreSummary();}
@@ -17313,7 +17310,7 @@
                 <option value="extend">Mit neuen Dokumenten erweitern</option>
                 <option value="replace">Meine Dokumente überschreiben</option>
               </select>
-              <p class="cloud-overwrite-select-hint">Bei „Ohne Dokumente“ bleiben deine vorhandenen Dokumente erhalten.</p>
+              <p class="cloud-overwrite-select-hint">Bei „Erweitern“ werden nur neue Dokumenttitel samt Medien ergänzt. Bereits vorhandene Dokumente bleiben vollständig unverändert.</p>
             </div>
           </div>
           <div class="cloud-sync-right-column cloud-overwrite-right-column">
