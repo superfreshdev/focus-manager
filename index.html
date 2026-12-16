@@ -15281,6 +15281,13 @@
         delete importedState.guides;
         next[STATE_STORAGE_KEY] = importedState;
       }
+      cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+        guideMode==='extend'&&extendPlan?.add?.length?'Fokus-Daten und neue Dokumente werden vorbereitet':'Nur Fokus-Daten werden zum Speichern vorbereitet',
+        null,
+        guideMode==='extend'&&extendPlan?.add?.length
+          ? `${extendPlan.add.length} neue Dokument${extendPlan.add.length===1?'':'e'} · vorhandene Dokumente bleiben unverändert`
+          : 'To-dos, Checkboxen, Notizen und Planungsdaten');
+      await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
       const entries=[];
       BACKUP_KEYS.forEach(key=>{
         const value=next[key];
@@ -15303,7 +15310,14 @@
         normalized.forEach(g=>entries.push({key:guideStorageKey(g.id),value:JSON.stringify(g)}));
       }
       try{
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+          guideMode==='extend'&&extendPlan?.add?.length?'Fokus-Daten und Dokumente werden gespeichert':'Nur Fokus-Daten werden überschrieben',
+          78,
+          `${entries.length} Datengruppen werden in den lokalen Speicher geschrieben`);
+        await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         await fmStorage.replaceKeys(replaceKeys,entries);
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
+          'Änderungen werden dauerhaft gespeichert',92,'Lokalen Speicher synchronisieren');
         await fmStorage.flush();
         if(guideMode==='replace'||guideMode==='extend'){
           guideContentCache.clear();guideContentPromises.clear();
@@ -15362,7 +15376,9 @@
       if(button){button.disabled=true;button.classList.add('opacity-60');}
       cloudRestoreAbortController=new AbortController();cloudRestoreCommitStarted=false;
       setCloudRestoreBusy(true);
-      cloudSyncShowTaskOverlay('Überschreibungsvorgang läuft','Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',0,'Vorbereitung');
+      cloudSyncShowTaskOverlay('Cloud-Wiederherstellung läuft',
+        guideMode==='extend'?'Fokus-Daten werden vorbereitet; anschließend werden die Dokumenttitel abgeglichen.':'Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',
+        0,'Vorbereitung');
       try{
         cloudSyncShowImportProgress(status,'Fokus-Daten werden geladen',null,'To-dos, Checkboxen, Notizen und Planungsdaten');
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -15386,7 +15402,7 @@
         pendingImportData=null;pendingBackupZip=null;pendingBackupManifest=null;pendingBackupManifestFileId=null;cloudRestoreAbortController=null;
         if(status)status.textContent='';
         const completionMessage=guideMode==='extend'&&!hasNewCloudDocuments
-          ?'Fokus-Daten wurden übernommen. Keine neuen Dokumente ergänzt – die Cloud-Dokumente (z. B. Deutschland und Argentinien) sind bereits lokal vorhanden. Das große Dokumenten-ZIP wurde nicht heruntergeladen. Tippe auf „Schließen“, um fortzufahren.'
+          ?'Fokus-Daten wurden übernommen. Keine neuen Dokumente ergänzt. Alle Cloud-Dokumente sind bereits lokal vorhanden. Der Titelabgleich war erfolgreich; das große Dokumenten-ZIP wurde nicht heruntergeladen. Tippe auf „Schließen“, um fortzufahren.'
           :guideMode==='extend'&&hasNewCloudDocuments
             ?`Fokus-Daten wurden übernommen und ${initialMergePlan.add.length} neue Dokument${initialMergePlan.add.length===1?' wurde':'e wurden'} ergänzt. Bereits lokal vorhandene Dokumente blieben unverändert. Tippe auf „Schließen“, um fortzufahren.`
             :'Deine Cloud-Daten wurden erfolgreich übernommen. Tippe auf „Schließen“, um zum heutigen Tag zurückzukehren.';
@@ -16787,6 +16803,7 @@
           if(!inspected)throw new Error('Die Cloud-Übersicht konnte nicht geprüft werden.');
         }else{
           pendingBackupManifest=null;pendingBackupManifestFileId=null;
+          progress({phase:'Älteres Backup ohne Cloud-Übersicht',percent:null,detail:'Die Dokumenttitel können erst nach dem einmaligen Öffnen der ZIP-Datei geprüft werden'});
           const blob=await cloudSyncDownloadDriveFile(fileId,token,progress);
           progress({phase:'ZIP wird geöffnet und geprüft',percent:50,detail:`${cloudSyncFormatHumanSize(blob.size)} · ${fileName}`});
           const inspected=await inspectBackupZip({target:{files:[blob]},onProgress:progress});
