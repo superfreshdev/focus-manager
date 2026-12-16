@@ -6054,8 +6054,6 @@
   #cloud-sync-modal .cloud-restore-no-documents-note{margin-top:7px;padding-top:7px;border-top:1px solid #cbd5e1;color:#64748b;font-size:10px;line-height:1.35}
   #cloud-sync-modal .cloud-restore-no-documents-note p{margin:0}
   #cloud-sync-modal .cloud-restore-no-documents-copy{margin-top:2px!important}
-  #cloud-sync-modal .cloud-restore-no-documents-example{margin-top:4px!important;color:#64748b}
-  #cloud-sync-modal .cloud-restore-no-documents-example strong{font-weight:700;color:#475569}
 </style>
 
 </head>
@@ -15396,7 +15394,7 @@
       cloudRestoreAbortController=new AbortController();cloudRestoreCommitStarted=false;
       setCloudRestoreBusy(true);
       cloudSyncShowTaskOverlay('Überschreibungsvorgang läuft',
-        guideMode==='extend'?'Fokus-Daten werden vorbereitet; anschließend werden die Dokumenttitel abgeglichen.':'Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',
+        'Deine Cloud-Daten werden übernommen. Bitte lasse dieses Fenster geöffnet.',
         0,'Vorbereitung');
       try{
         if(guideMode==='extend')cloudSyncRenderRestoreSteps('focus-loading');
@@ -15408,9 +15406,8 @@
         const initialMergePlan=guideMode==='extend'?cloudSyncBuildGuideMergePlan(appState.guides||[],pendingImportData?.[STATE_STORAGE_KEY]?.guides||[]):null;
         const hasNewCloudDocuments=!!(initialMergePlan&&initialMergePlan.add.length);
         if(guideMode==='extend'){
-          const examples=(initialMergePlan.skip||[]).filter(item=>item.reason==='Titel bereits lokal vorhanden').slice(0,3).map(item=>`${item.localTitle||item.title} (lokal) · ${item.title} (Cloud)`).join(' | ');
           if(hasNewCloudDocuments)cloudSyncRenderRestoreSteps('documents-new',{focus:`${cloudSyncFormatHumanSize(focusBytes)} Fokus-Daten · bereit zur Übernahme`,docs:`${initialMergePlan.add.length} neue Dokumente gefunden`,transfer:'Nur neue Dokumente samt benötigten Bildern und Videos'});
-          else cloudSyncRenderRestoreSteps('documents-done',{focus:`${cloudSyncFormatHumanSize(focusBytes)} Fokus-Daten · bereit zur Übernahme`,docsTitle:'Keine neuen Dokumente werden ergänzt',docs:`Alle Cloud-Dokumente sind bereits lokal vorhanden.${examples?' Abgleichbeispiel: '+examples:''}`});
+          else cloudSyncRenderRestoreSteps('documents-done',{focus:`${cloudSyncFormatHumanSize(focusBytes)} Fokus-Daten · bereit zur Übernahme`,docsTitle:'Keine neuen Dokumente werden ergänzt',docs:'Alle Cloud-Dokumente sind bereits lokal vorhanden.'});
           cloudSyncShowImportProgress(status,'Dokumente werden abgeglichen',null,hasNewCloudDocuments?`${initialMergePlan.add.length} neue Dokumente gefunden`:'Keine neuen Dokumente – Cloud-Dokumente sind bereits lokal vorhanden');
           await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         }
@@ -15426,9 +15423,8 @@
         await fmStorage.flush();
         pendingImportData=null;pendingBackupZip=null;pendingBackupManifest=null;pendingBackupManifestFileId=null;cloudRestoreAbortController=null;
         if(status)status.textContent='';
-        const noNewDocExample=(initialMergePlan?.skip||[]).filter(item=>item.reason==='Titel bereits lokal vorhanden').slice(0,3).map(item=>`${item.localTitle||item.title} (lokal) · ${item.title} (Cloud)`).join(' | ');
         const completionMessage=guideMode==='extend'&&!hasNewCloudDocuments
-          ?'Fokus-Daten wurden übernommen. Keine neuen Dokumente werden ergänzt. Alle Cloud-Dokumente sind bereits lokal vorhanden.'+(noNewDocExample?' Abgleichbeispiel: '+noNewDocExample+'.':'')+' Das große Dokumenten-ZIP wurde nicht heruntergeladen. Tippe auf „Schließen“, um fortzufahren.'
+          ?'Fokus-Daten wurden übernommen.'
           :guideMode==='extend'&&hasNewCloudDocuments
             ?`Fokus-Daten wurden übernommen und ${initialMergePlan.add.length} neue Dokument${initialMergePlan.add.length===1?' wurde':'e wurden'} ergänzt. Bereits lokal vorhandene Dokumente blieben unverändert. Tippe auf „Schließen“, um fortzufahren.`
             :'Deine Cloud-Daten wurden erfolgreich übernommen. Tippe auf „Schließen“, um zum heutigen Tag zurückzukehren.';
@@ -16110,7 +16106,7 @@
       if(importStatus)importStatus.textContent='';
       document.getElementById('cloud-sync-backup-list')?.classList.add('hidden');
       document.getElementById('cloud-sync-import-confirm')?.classList.add('hidden');
-      cloudSyncSetEstimateLoading(true);
+      cloudSyncSetEstimateLoading(false);
       // Berechnungen bewusst nach dem Öffnen starten, damit der Dialog sofort erscheint.
       requestAnimationFrame(() => { cloudSyncUpdateEstimate(); });
     }
@@ -16212,43 +16208,81 @@
     function cloudSyncEstimateYield(){
       return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     }
-    function cloudSyncSetEstimateLoading(active){
-      ['cloud-sync-focus-size','cloud-sync-guides-size','cloud-sync-total-size'].forEach(id=>{
+    function cloudSyncSetEstimateLoading(includeGuides=false){
+      const ids=['cloud-sync-focus-size','cloud-sync-total-size'];
+      if(includeGuides)ids.push('cloud-sync-guides-size');
+      ids.forEach(id=>{
         const node=document.getElementById(id);
         if(!node)return;
-        node.classList.toggle('is-calculating',!!active);
-        if(active)node.textContent='';
+        node.classList.add('is-calculating');
+        node.textContent='';
       });
+    }
+    async function cloudSyncWaitForStorageHydration(){
+      // Die Oberfläche ist schon bedienbar, während IndexedDB im Hintergrund noch hydratisiert.
+      // Wird die Checkbox sofort nach einem Reload aktiviert, warten wir auf den echten Speicher.
+      let attempts=0;
+      while(window.__fmFastBootActive&&attempts<300){
+        await new Promise(resolve=>setTimeout(resolve,50));
+        attempts++;
+      }
+      if(window.__fmFastBootActive)throw new Error('Der lokale Speicher wird noch geladen. Bitte versuche es gleich erneut.');
+    }
+    async function cloudSyncEstimateGuideBytes(){
+      // Der Index wird beim schnellen Seitenstart nicht zwingend sofort in appState geladen.
+      // Erst nach Aktivierung der Checkbox laden wir ihn und anschließend die echten Dokumentdatensätze.
+      const ready=await ensureGuidesLoaded();
+      if(!ready)throw new Error('Die Dokumentenliste ist noch nicht verfügbar. Bitte versuche es erneut.');
+      const guides=Array.isArray(appState.guides)?appState.guides:[];
+      let bytes=0;
+      const encoder=new TextEncoder();
+      for(let i=0;i<guides.length;i++){
+        const metadata=guides[i];
+        const record=await ensureGuideContentLoaded(metadata.id);
+        bytes+=encoder.encode(JSON.stringify(record||metadata)).length;
+        // Regelmäßig den Browser zeichnen lassen, damit der Spinner sichtbar bleibt.
+        if(i%3===2)await cloudSyncEstimateYield();
+      }
+      return bytes;
     }
     async function cloudSyncUpdateEstimate(){
       const runId=++cloudSyncEstimateRunId;
-      if(!isGoogleDriveConnected()){
-        ['cloud-sync-focus-size','cloud-sync-guides-size','cloud-sync-total-size'].forEach(id=>{const node=document.getElementById(id);if(node){node.textContent='–';node.classList.remove('is-calculating');}});
-        const state=document.getElementById('cloud-sync-guides-state');if(state){state.textContent='–';state.classList.remove('is-included');}
-        return;
-      }
-      const guides=!!document.getElementById('cloud-sync-include-guides')?.checked;
+      const guideCheckbox=document.getElementById('cloud-sync-include-guides');
+      const guides=!!guideCheckbox?.checked;
       const baseNode=document.getElementById('cloud-sync-focus-size');
       const guideNode=document.getElementById('cloud-sync-guides-size');
       const totalNode=document.getElementById('cloud-sync-total-size');
       const guideState=document.getElementById('cloud-sync-guides-state');
-      cloudSyncSetEstimateLoading(true);
+      if(!isGoogleDriveConnected()){
+        ['cloud-sync-focus-size','cloud-sync-guides-size','cloud-sync-total-size'].forEach(id=>{const node=document.getElementById(id);if(node){node.textContent='–';node.classList.remove('is-calculating');}});
+        if(guideState){guideState.textContent='–';guideState.classList.remove('is-included');}
+        return;
+      }
       if(guideState){guideState.textContent=guides?'✓':'×';guideState.classList.toggle('is-included',guides);}
-      // Erst einen Paint-Zyklus zulassen: Das Dialogfenster steht damit sichtbar,
-      // bevor der größere Backup-Snapshot synchron serialisiert wird.
-      await cloudSyncEstimateYield();
-      if(runId!==cloudSyncEstimateRunId)return;
-      const base=cloudSyncEstimateBytes(false);
-      if(baseNode){baseNode.textContent=cloudSyncFormatSize(base);baseNode.classList.remove('is-calculating');}
-      if(totalNode){totalNode.textContent=cloudSyncFormatSize(base);totalNode.classList.remove('is-calculating');}
-      await cloudSyncEstimateYield();
-      if(runId!==cloudSyncEstimateRunId)return;
-      const withGuides=cloudSyncEstimateBytes(true);
-      if(runId!==cloudSyncEstimateRunId)return;
-      const guideSize=Math.max(0,withGuides-base);
-      const total=guides?withGuides:base;
-      if(guideNode){guideNode.textContent=cloudSyncFormatSize(guideSize);guideNode.classList.remove('is-calculating');}
-      if(totalNode){totalNode.textContent=cloudSyncFormatSize(total);totalNode.classList.remove('is-calculating');}
+      if(!guides&&guideNode){guideNode.textContent='0 MB';guideNode.classList.remove('is-calculating');}
+      cloudSyncSetEstimateLoading(guides);
+      try{
+        // Der Dialog erhält zuerst einen Paint-Zyklus; Dokumente werden nur bei gesetztem Haken geladen.
+        await cloudSyncEstimateYield();
+        if(runId!==cloudSyncEstimateRunId)return;
+        if(guides){await cloudSyncWaitForStorageHydration();if(runId!==cloudSyncEstimateRunId)return;}
+        const base=cloudSyncEstimateBytes(false);
+        if(baseNode){baseNode.textContent=cloudSyncFormatSize(base);baseNode.classList.remove('is-calculating');}
+        if(!guides){
+          if(totalNode){totalNode.textContent=cloudSyncFormatSize(base);totalNode.classList.remove('is-calculating');}
+          return;
+        }
+        const guideSize=await cloudSyncEstimateGuideBytes();
+        if(runId!==cloudSyncEstimateRunId)return;
+        const total=base+guideSize;
+        if(guideNode){guideNode.textContent=cloudSyncFormatSize(guideSize);guideNode.classList.remove('is-calculating');}
+        if(totalNode){totalNode.textContent=cloudSyncFormatSize(total);totalNode.classList.remove('is-calculating');}
+      }catch(error){
+        if(runId!==cloudSyncEstimateRunId)return;
+        console.warn('Focus Manager: Die Dokumentengröße konnte nicht vollständig ermittelt werden.',error);
+        if(guideNode){guideNode.textContent='Nicht ermittelt';guideNode.classList.remove('is-calculating');}
+        if(totalNode&&baseNode){const baseText=baseNode.textContent;totalNode.textContent=baseText;totalNode.classList.remove('is-calculating');}
+      }
     }
     function cloudSyncResetExport(updateEstimate=true){
       backupZipBlob=null;backupZipName='';
