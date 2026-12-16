@@ -16018,6 +16018,9 @@
       try{
         const token=await ensureGoogleDriveToken();
         const folderId=await getOrCreateGoogleDriveFolder();
+        // Manifest vor dem Upload validieren, damit kein ZIP ohne zugehörigen
+        // Index als scheinbar vollständiges Cloud-Backup zurückbleibt.
+        const manifest=await cloudSyncBuildManifestFromBackupBlob(backupZipBlob,backupZipName);
         const metadata={name:backupZipName,mimeType:'application/zip',parents:[folderId]};
         const boundary='focus_manager_'+Date.now();
         const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/zip\r\n\r\n',backupZipBlob,'\r\n--'+boundary+'--'],{type:'multipart/related; boundary='+boundary});
@@ -16030,27 +16033,11 @@
           throw new Error(detail);
         }
         const uploaded=await response.json();
-        // Kleine Begleitdatei mit Focus-Daten und Dokumenttiteln: So kann ein Restore
-        // zuerst die Plain-Text-Daten und den lokalen Titelabgleich erledigen, ohne
-        // bei vollständig identischen Dokumenten das große ZIP mit Medien zu laden.
-        try{
-          const zip=await JSZip.loadAsync(backupZipBlob);
-          const configFile=zip.file('config.json');
-          if(configFile){
-            const config=JSON.parse(await configFile.async('string'));
-            const guides=[];const indexFile=zip.file('planning/Dokumente/index.json')||zip.file('planning/Anleitungen/index.json');
-            if(indexFile){const index=JSON.parse(await indexFile.async('string'));for(const row of (index.guides||[])){const f=zip.file(row.file);if(f){const g=JSON.parse(await f.async('string'));guides.push(g);}}}
-            const mediaEntries={};(config.guideAssets||[]).forEach(path=>{const entry=zip.file(path);if(entry)mediaEntries[path]=Number(entry?._data?.uncompressedSize)||0;});
-            const manifest={format:'focus-manager-cloud-manifest',version:1,zipName:backupZipName,storage:config.storage||{},guides,mediaEntries,createdAt:config.createdAt||new Date().toISOString()};
-            const manifestName=backupZipName+'.manifest.json';
-            const manifestBlob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
-            const token=await ensureGoogleDriveToken();const meta={name:manifestName,mimeType:'application/json',parents:[folderId]};
-            const b='focus_manager_manifest_'+Date.now();const body=new Blob(['--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n',manifestBlob,'\r\n--'+b+'--'],{type:'multipart/related; boundary='+b});
-            const mr=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',{method:'POST',headers:{Authorization:'Bearer '+token},body});
-            if(!mr.ok)throw new Error('Manifest konnte nicht gespeichert werden.');
-          }
-        }catch(manifestError){console.warn('Focus Manager: Cloud-Manifest konnte nicht erstellt werden; ältere ZIP-Wiederherstellung bleibt verfügbar.',manifestError);}
-        say(googleDriveText('Erfolgreich im Ordner „focus_manager“ gespeichert.','Successfully saved in “focus_manager”.'),true);
+        // Ein Upload gilt erst dann als vollständig, wenn auch die kleine
+        // Cloud-Übersicht gespeichert wurde. Beide Upload-Oberflächen verwenden
+        // dieselbe Manifest-Erstellung und dieselbe Drive-Funktion.
+        await cloudSyncUploadManifestToDrive(manifest,folderId,token);
+        say(googleDriveText('Backup und Cloud-Übersicht erfolgreich in „focus_manager“ gespeichert.','Backup and cloud index successfully saved in “focus_manager”.'),true);
         if(uploaded.webViewLink) status.innerHTML+=' <a class="underline font-semibold" target="_blank" rel="noopener" href="'+escapeHtml(uploaded.webViewLink)+'">'+googleDriveText('In Drive öffnen','Open in Drive')+'</a>';
       }catch(err){
         say((err.message||String(err))+' '+googleDriveText('Du kannst das ZIP weiterhin manuell herunterladen.','You can still download the ZIP manually.'));
@@ -16518,7 +16505,7 @@
         const folderId=await getOrCreateGoogleDriveFolder();
         const q=`'${folderId}' in parents and trashed=false`;
         const result=await googleDriveApi(`files?q=${encodeURIComponent(q)}&pageSize=100&orderBy=modifiedTime%20desc&fields=files(id,name,mimeType,modifiedTime,size)`);
-        const allFiles=result.files||[];const manifests=new Map(allFiles.filter(f=>f.name?.endsWith('.zip.manifest.json')).map(f=>[f.name.slice(0,-'.manifest.json'.length),f]));
+        const allFiles=result.files||[];const manifestFiles=allFiles.filter(f=>f.name?.endsWith('.zip.manifest.json')).sort((a,b)=>new Date(b.modifiedTime||0)-new Date(a.modifiedTime||0));const manifests=new Map();manifestFiles.forEach(f=>{const zipName=f.name.slice(0,-'.manifest.json'.length);if(!manifests.has(zipName))manifests.set(zipName,f);});
         const files=allFiles.filter(file=>file.id&&file.name&&file.name.toLowerCase().endsWith('.zip'));
         const backupStamp=file=>{const match=(file.name||'').match(/backup-(\d{2})-(\d{2})-(\d{4})_(\d{2})_(\d{2})_(\d{2})\.zip$/i);if(match)return new Date(+match[3],+match[2]-1,+match[1],+match[4],+match[5],+match[6]).getTime();return file.modifiedTime?new Date(file.modifiedTime).getTime():0;};
         files.sort((a,b)=>backupStamp(b)-backupStamp(a));
@@ -16867,7 +16854,12 @@
           if(!inspected)throw new Error('Die Cloud-Übersicht konnte nicht geprüft werden.');
         }else{
           pendingBackupManifest=null;pendingBackupManifestFileId=null;
-          progress({phase:'Älteres Backup ohne Cloud-Übersicht',percent:null,detail:'Die Dokumenttitel können erst nach dem einmaligen Öffnen der ZIP-Datei geprüft werden'});
+          const selectedGuideMode=document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
+          if(selectedGuideMode==='extend'){
+            pendingImportData=null;pendingBackupZip=null;
+            throw new Error('Dieses ältere Cloud-Backup besitzt noch keine Dokumenten-Übersicht. Um im Modus „Mit neuen Dokumenten erweitern“ den vollständigen ZIP-Download zu vermeiden, erstelle bitte mit der aktuellen Focus-Manager-Version ein neues Backup und lade es erneut hoch. Es wurden keine ZIP-Daten heruntergeladen.');
+          }
+          progress({phase:'Älteres Backup ohne Cloud-Übersicht',percent:null,detail:'Für diesen Wiederherstellungsmodus wird das ZIP vollständig geprüft'});
           const blob=await cloudSyncDownloadDriveFile(fileId,token,progress);
           progress({phase:'ZIP wird geöffnet und geprüft',percent:50,detail:`${cloudSyncFormatHumanSize(blob.size)} · ${fileName}`});
           const inspected=await inspectBackupZip({target:{files:[blob]},onProgress:progress});
