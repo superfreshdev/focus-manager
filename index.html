@@ -14968,7 +14968,8 @@
         // small per-guide JSON records here; media entries remain compressed in
         // the ZIP until the user chooses "Überschreiben mit Anleitungen".
         if(Number(config.version)>=4 && config.includesGuides && state && !Array.isArray(state.guides)){
-          const indexFile=zip.file('planning/Dokumente/index.json')||zip.file('planning/Anleitungen/index.json');
+          const backupYear=Number(config.year)||new Date().getFullYear();
+          const indexFile=zip.file(`planning/documents/${backupYear}-documents.json`)||zip.file('planning/Dokumente/index.json')||zip.file('planning/Anleitungen/index.json');
           if(!indexFile)throw new Error('Dokumentenindex fehlt in der Sicherung.');
           const indexData=JSON.parse(await indexFile.async('string'));
           const rows=Array.isArray(indexData?.guides)?indexData.guides:[];
@@ -15005,7 +15006,7 @@
         if(state&&state.weeksStore){
           for(let q=1;q<=4;q++){
             const backupYear=Number(config.year)||Number(state.weeksStore&&Object.values(state.weeksStore).find(w=>w&&w.year)?.year)||new Date().getFullYear();
-            const qFile=zip.file(`planning/${backupYear}-Q${q}.json`)||zip.file(`${backupYear}-Q${q}.json`);
+            const qFile=zip.file(`planning/${backupYear}-q${q}.json`)||zip.file(`planning/${backupYear}-Q${q}.json`)||zip.file(`${backupYear}-q${q}.json`)||zip.file(`${backupYear}-Q${q}.json`);
             if(qFile){const qData=JSON.parse(await qFile.async('string'));if(qData&&qData.weeksStore&&typeof qData.weeksStore==='object'){
               Object.entries(state.weeksStore).forEach(([weekId,week])=>{if(Number(week.year)===Number(qData.year)&&Number(week.monthIndex)>=(q-1)*3&&Number(week.monthIndex)<q*3)delete state.weeksStore[weekId];});
               Object.entries(qData.weeksStore).forEach(([weekId,week])=>{state.weeksStore[weekId]=week;});
@@ -15594,18 +15595,18 @@
         // auch für die kompatible Guides-Übersichtsdatei benötigt.
         let guideIndex=null;
         if(includeGuides && guideRecords.length){
-          // Jedes Dokument erhält einen eigenen Ordner unter planning/Dokumente,
-          // darin liegen die Anleitung als JSON und sämtliche zugehörigen Bilder.
+          // Jedes Dokument erhält einen eigenen Ordner unter planning/documents,
+          // darin liegen document.json und sämtliche zugehörigen Medien.
           for(let gi=0;gi<guideRecords.length;gi++){
             const guide=guideRecords[gi];
             const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
-            // Der Ordnername entspricht dem Anleitungstitel (z. B. "Manifest").
+            // Der Ordnername entspricht dem Dokumenttitel (z. B. "Manifest").
             // Die Kategorie (z. B. "Beziehungen") bleibt Metadatum in der JSON-Datei
             // und wird ausdrücklich NICHT als zusätzliche Ordnerebene verwendet.
             const baseFolderName=slug(guide.title);
             const duplicateTitle=(guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName));
             const guideFolderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
-            const guideFolder=`planning/Dokumente/${guideFolderName}`;
+            const guideFolder=`planning/documents/${guideFolderName}`;
             const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
             const media=Array.from(holder.querySelectorAll('img, video'));
             let imageIndex=0,videoIndex=0;
@@ -15619,18 +15620,18 @@
               if(!parsed) continue;
               const mime=parsed.mime|| (isVideo?'video/mp4':'application/octet-stream');
               const ext=(mime.split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';
-              const folder=isVideo?'videos':'bilder';
+              const folder=isVideo?'videos':'images';
               const number=isVideo?++videoIndex:++imageIndex;
-              const prefix=isVideo?'video':'bild';
+              const prefix=isVideo?'video':'image';
               const path=`${guideFolder}/${folder}/${prefix}-${String(number).padStart(3,'0')}.${ext}`;
               // Fotos und Videos sind bereits komprimiert. STORE vermeidet unnötige DEFLATE-Arbeit beim Erstellen und späteren Entpacken; Text-/JSON-Dateien bleiben weiterhin komprimierbar.
               zip.file(path,parsed.bytes,{compression:'STORE'}); guideAssets.push(path); item.setAttribute('src',`__GUIDE_ASSET__:${path}`);
               if(isVideo)item.dataset.size=String(parsed.bytes.byteLength);
             }
             guide.content=holder.innerHTML;
-            zip.file(`${guideFolder}/anleitung.json`,JSON.stringify(guide,null,2));
+            zip.file(`${guideFolder}/document.json`,JSON.stringify(guide,null,2));
           }
-          // Zentrale Übersicht: alle Anleitungen mit Titel, Kategorie und Ordnerpfad.
+          // Zentrale Jahresübersicht: Dokumente, Dateipfade und Medienliste.
           guideIndex={
             format:'focus-manager-guides-index',version:1,year,createdAt,
             guides:guideRecords.map((guide,gi)=>{
@@ -15638,10 +15639,13 @@
               const baseFolderName=slug(guide.title);
               const duplicateTitle=guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName);
               const folderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
-              return {id:guide.id,title:guide.title,category:guide.category||'',folder:`planning/Dokumente/${folderName}/`,file:`planning/Dokumente/${folderName}/anleitung.json`};
+              return {id:guide.id,title:guide.title,category:guide.category||'',folder:`planning/documents/${folderName}/`,file:`planning/documents/${folderName}/document.json`};
             })
           };
-          zip.file('planning/Dokumente/index.json',JSON.stringify(guideIndex,null,2));
+          guideIndex.format='focus-manager-documents';
+          guideIndex.version=2;
+          guideIndex.guideAssets=guideAssets;
+          // Die zentrale Jahresdatei wird unten einmalig im documents-Ordner abgelegt.
         }
         // Format v4 keeps guide bodies out of config.json. Each guide lives in its own
         // JSON file and all image/video payloads are separate ZIP entries. This
@@ -15655,13 +15659,13 @@
         }
         const config={format:'focus-manager-backup',version:4,year,createdAt,includesGuides:includeGuides,guideAssets,storage:storageForZip};
         const files=[{name:'config.json',content:JSON.stringify(config,null,2)}];
-        for(let q=1;q<=4;q++)files.push({name:`${year}-Q${q}.json`,content:JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2)});
+        for(let q=1;q<=4;q++)files.push({name:`${year}-q${q}.json`,content:JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2)});
         if(includeGuides){
           const guideExport={format:'focus-manager-guides',version:3,year,createdAt,guides:guideIndex?.guides||[],guideAssets};
-          files.push({name:`${year}-${appLanguage==='en'?'Guides':'Anleitungen'}.json`,content:JSON.stringify(guideExport,null,2)});
+          files.push({name:`${year}-documents.json`,content:JSON.stringify(guideExport,null,2)});
         }
         zip.file('config.json',files[0].content); const folder=zip.folder('planning'); files.slice(1,5).forEach(f=>folder.file(f.name,f.content));
-        if(includeGuides){const guideFile=files[5];folder.file(`Dokumente/${guideFile.name}`,guideFile.content);}
+        if(includeGuides){const guideFile=files[5];folder.file(`documents/${guideFile.name}`,guideFile.content);}
         let lastProgressAt=0,lastProgressPercent=0,smoothedRate=0;
         backupZipBlob=await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true},metadata=>{
           if(typeof onProgress!=='function')return;
@@ -16317,7 +16321,8 @@
       const config=JSON.parse(await configFile.async('string'));
       if(config.format!=='focus-manager-backup'||!config.storage)throw new Error('Das Backup besitzt kein unterstütztes Focus-Manager-Format.');
       const guides=[];
-      const indexFile=zip.file('planning/Dokumente/index.json')||zip.file('planning/Anleitungen/index.json');
+      const backupYear=Number(config.year)||new Date().getFullYear();
+      const indexFile=zip.file(`planning/documents/${backupYear}-documents.json`)||zip.file('planning/Dokumente/index.json')||zip.file('planning/Anleitungen/index.json');
       if(indexFile){
         const index=JSON.parse(await indexFile.async('string'));
         for(const row of (Array.isArray(index.guides)?index.guides:[])){
