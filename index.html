@@ -2962,6 +2962,11 @@
       position:relative;
       top:2px;
     }
+    /* Der Badge darf die Utility-Klasse .hidden niemals übersteuern. */
+    .focus-overtime-badge.hidden { display:none !important; }
+    /* Im minimierten Locked-In-Overlay beginnt die Timerzeile links bündig. */
+    .locked-in-card-overlay .focus-timer-status-row.justify-start { justify-content:flex-start; }
+
     .locked-in-card-overlay .focus-timer-expired-value { color:#FFB3B8 !important; }
     .locked-in-card-overlay .focus-overtime-badge {
       background:#FECACA;
@@ -4957,6 +4962,25 @@
     .guide-table-tools input[type=color]{width:28px;height:24px;padding:1px;border:0;background:transparent}
     @media(max-width:600px){.guide-table th,.guide-table td{min-width:120px}.guide-table-editor th,.guide-table-editor td{min-width:115px}}
     @media(max-width:600px){.guide-editor-backdrop{padding:7px}.guide-editor{padding:14px;max-height:96vh}.guide-editor-meta{grid-template-columns:1fr 1fr}.guide-editor-meta label:first-child{grid-column:1/-1}.guide-filter-row select{flex:1;min-width:130px}.guide-card{padding:10px}.guide-detail{padding:14px}.guide-lightbox{padding:55px 48px 95px}.guide-lightbox-strip button{width:48px;height:42px;flex-basis:48px}}
+
+
+    /* Feinjustierung: Galerie-Lightbox-Symbole exakt zentrieren */
+    .guide-lightbox-close,.guide-lightbox-prev,.guide-lightbox-next{display:flex;align-items:center;justify-content:center;padding:0;line-height:0;box-sizing:border-box}
+    .guide-lightbox-close svg,.guide-lightbox-prev svg,.guide-lightbox-next svg{display:block;width:21px;height:21px;flex:0 0 21px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .guide-lightbox-close svg{width:20px;height:20px;flex-basis:20px;stroke-width:3.4}
+    /* Kategorien: kompakter Einstellungsbutton und Auswahl-Dialog */
+    #guides-page .guide-category-settings-button{width:38px;height:34px;flex:0 0 38px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#64748b;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+    #guides-page .guide-category-settings-button:hover{background:#f1f5f9;border-color:#94a3b8;color:#334155}
+    #guides-page .guide-category-settings-button svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    .guide-category-settings-backdrop{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.48)}
+    .guide-category-settings-dialog{width:min(420px,100%);max-height:min(80vh,620px);overflow:auto;padding:21px;border:1px solid #e2e8f0;border-radius:13px;background:#fff;box-shadow:0 18px 55px rgba(15,23,42,.22);color:#1e293b}
+    .guide-category-settings-dialog h3{margin:0;font-size:16px;font-weight:750}
+    .guide-category-settings-dialog>p{margin:7px 0 16px;font-size:12px;line-height:1.55;color:#64748b}
+    .guide-category-settings-options{display:flex;flex-direction:column;gap:2px;border:1px solid #e2e8f0;border-radius:9px;padding:5px}
+    .guide-category-settings-options label{display:flex;align-items:center;gap:10px;padding:10px;border-radius:6px;font-size:13px;cursor:pointer}
+    .guide-category-settings-options label:hover{background:#f8fafc}
+    .guide-category-settings-options input{width:16px;height:16px;margin:0;accent-color:#3569d4;flex:0 0 16px}
+    .guide-category-settings-dialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:13px;border-top:1px solid #e2e8f0}
 
     /* Focus Manager – verfeinerte Anleitungskarten und Backup-Oberfläche */
     #guides-page .guide-card-list,#guides-page .guide-manage-list{display:flex;flex-direction:column;gap:9px}
@@ -11217,7 +11241,7 @@
           <div
             onclick="reopenMinimizedLockedInModal(event)"
             title="Klicken, um wieder in den Locked-In-Modus zu wechseln"
-            class="locked-in-card-overlay ${hasTimerStarted && timerSeconds <= 0 ? 'locked-in-expired' : ''} absolute inset-0 z-30 rounded-[4px] p-3 sm:p-3.5 flex items-start justify-between gap-3 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg"
+            class="locked-in-card-overlay ${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? 'locked-in-expired' : ''} absolute inset-0 z-30 rounded-[4px] p-3 sm:p-3.5 flex items-start justify-between gap-3 text-white cursor-pointer select-none border border-indigo-400/55 shadow-lg"
             style="border-left:0 !important;"
           >
             <div class="min-w-0 flex-1 flex flex-col items-start">
@@ -11232,8 +11256,8 @@
                 <div
                   id="minimized-overlay-timer-${block.id}"
                   class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none shrink-0"
-                >${formatHMS(timerSeconds)}</div>
-                <span id="minimized-overlay-overtime-badge-${block.id}" class="focus-overtime-badge ${hasTimerStarted && timerSeconds <= 0 ? '' : 'hidden'}" role="status">ÜBERZOGEN</span>
+                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds)}</div>
+                <span id="minimized-overlay-overtime-badge-${block.id}" class="focus-overtime-badge ${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? '' : 'hidden'}" role="status">ÜBERZOGEN</span>
               </div>
               <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[10px] sm:text-[11px] text-slate-300/90 leading-snug mt-2">
                 ${escapeHtml(activeLockedTask.taskLabel || '')}
@@ -11246,7 +11270,7 @@
                 Locked In
               </span>
               <div class="flex items-center gap-1.5">
-                ${hasTimerStarted && timerSeconds <= 0 ? '' : `<button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen')}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+                ${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? '' : `<button id="minimized-focus-toggle-${block.id}" type="button" onclick="toggleFocusTimer(event)" aria-label="${isTimerRunning ? (appLanguage==='en'?'Pause timer':'Timer pausieren') : (appLanguage==='en'?'Resume timer':'Timer fortsetzen')}" class="minimized-focus-toggle px-3 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-semibold bg-white/15 hover:bg-white/25 text-white border border-white/25 transition cursor-pointer inline-flex items-center justify-center gap-1.5">
                   <span class="minimized-focus-toggle-icon" aria-hidden="true">${isTimerRunning ? '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx=".7"/><rect x="9.5" y="2" width="3.5" height="12" rx=".7"/></svg>' : '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>'}</span><span class="minimized-focus-toggle-label">${isTimerRunning ? 'Pause' : (appLanguage==='en'?'Resume':'Fortsetzen')}</span>
                 </button>`}
                 <button type="button" onclick="reopenMinimizedLockedInModal(event)" class="px-2.5 py-1.5 rounded-[4px] text-[11px] sm:text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white border border-indigo-300/40 shadow-sm transition cursor-pointer inline-flex items-center gap-1">
@@ -12958,6 +12982,9 @@
 
     let activeGuideId = null;
     let guideFilter = 'all';
+    let guideDefaultFilter = 'all';
+    let guideDefaultFilterLoaded = false;
+    const GUIDE_DEFAULT_FILTER_KEY = 'fm_guides_default_category_v1';
     let guideLightbox = { guideId: null, index: 0 };
     let guideDetailLoadToken = 0;
 
@@ -13005,11 +13032,18 @@
       updateGuidesCounts();
       const categories=guideCategories();
       const guides=appState.guides||[];
-      const filtered=guides.filter(g=>guideFilter==='all'||(g.category||'')===guideFilter);
+      if(!guideDefaultFilterLoaded){
+        try{guideDefaultFilter= fmStorage.getItem(GUIDE_DEFAULT_FILTER_KEY) || 'all';}catch(error){guideDefaultFilter='all';}
+        if(guideDefaultFilter!=='all' && !categories.includes(guideDefaultFilter)) guideDefaultFilter='all';
+        guideFilter=guideDefaultFilter; guideDefaultFilterLoaded=true;
+      }
+      if(guideDefaultFilter!=='all' && !categories.includes(guideDefaultFilter)){guideDefaultFilter='all';try{fmStorage.setItem(GUIDE_DEFAULT_FILTER_KEY,'all');}catch(error){console.warn('Standardkategorie konnte nicht zurückgesetzt werden.',error);}}
+      if(guideFilter!=='all' && !categories.includes(guideFilter)) guideFilter=guideDefaultFilter;
+      const filtered=guides.filter(g=>guideFilter==='all'||(g.category||'').trim()===guideFilter);
       const totalVideoBytes=guideVideoUsedBytes(null);
       const totalVideoFree=Math.max(0,GUIDE_VIDEO_LIMIT_BYTES-totalVideoBytes);
       const totalVideoLabel=bytes=>bytes===0?'0 MB':`${(bytes/1024/1024).toLocaleString(appLanguage==='en'?'en-US':'de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})} MB`;
-      const filterMarkup=`<div class="guide-filter-row"><label class="guide-filter-label" for="guide-category-filter">${uiText('Kategorie')}</label><select id="guide-category-filter" onchange="guideFilter=this.value;renderGuides()" ${categories.length?'':'disabled'}><option value="all" ${guideFilter==='all'?'selected':''}>${uiText('Alle anzeigen')}</option>${categories.map(c=>`<option value="${guideEscape(c)}" ${guideFilter===c?'selected':''}>${guideEscape(c)}</option>`).join('')}</select><span class="guide-filter-note">${categories.length?(appLanguage==='en'?`${categories.length} categories`:`${categories.length} Kategorien`):uiText('Noch keine Kategorien vorhanden')}</span><span class="guide-global-video-usage-wrap"><small class="guide-global-video-usage-label">${appLanguage==='en'?'Allowed video storage':'Erlaubter Videospeicher'}</small><span class="guide-global-video-usage" title="${uiText('Gesamter Videospeicher aller Anleitungen')}">${totalVideoLabel(totalVideoBytes)} / 250 MB ${appLanguage==='en'?'used':'belegt'}</span></span></div>`;
+      const filterMarkup=`<div class="guide-filter-row"><label class="guide-filter-label" for="guide-category-filter">${appLanguage==='en'?'Categories':'Kategorien'} (${categories.length})</label><select id="guide-category-filter" onchange="guideFilter=this.value;renderGuides()"><option value="all" ${guideFilter==='all'?'selected':''}>${uiText('Alle anzeigen')}</option>${categories.map(c=>`<option value="${guideEscape(c)}" ${guideFilter===c?'selected':''}>${guideEscape(c)}</option>`).join('')}</select><button type="button" class="guide-category-settings-button" onclick="openGuideDefaultCategorySettings()" aria-label="${appLanguage==='en'?'Set default category':'Standardkategorie einstellen'}" title="${appLanguage==='en'?'Default category':'Standardkategorie'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.9-1.6 2.8-1.4-.5a7.9 7.9 0 0 1-1.5.9l-.2 1.5h-3.2l-.2-1.5a7.9 7.9 0 0 1-1.5-.9l-1.4.5-1.6-2.8 1.1-.9a7.4 7.4 0 0 1 0-1.8l-1.1-.9 1.6-2.8 1.4.5a7.9 7.9 0 0 1 1.5-.9l.2-1.5h3.2l.2 1.5a7.9 7.9 0 0 1 1.5.9l1.4-.5 1.6 2.8-1.1.9a7.4 7.4 0 0 1 0 1.8Z"/></svg></button><span class="guide-global-video-usage-wrap"><small class="guide-global-video-usage-label">${appLanguage==='en'?'Allowed video storage':'Erlaubter Videospeicher'}</small><span class="guide-global-video-usage" title="${uiText('Gesamter Videospeicher aller Anleitungen')}">${totalVideoLabel(totalVideoBytes)} / 250 MB ${appLanguage==='en'?'used':'belegt'}</span></span></div>`;
       let mineContent='';
       let deferredGuideContent=null;
       if(activeGuideId && guideById(activeGuideId)){
@@ -13050,6 +13084,26 @@
       }
     }
     function openGuideDetail(id){activeGuideId=String(id);renderGuides(true);}
+
+    function openGuideDefaultCategorySettings(){
+      const categories=guideCategories();
+      const current=categories.includes(guideDefaultFilter)?guideDefaultFilter:'all';
+      const options=[['all',uiText('Alle anzeigen')],...categories.map(c=>[c,c])];
+      const overlay=document.createElement('div'); overlay.className='guide-category-settings-backdrop'; overlay.id='guide-category-settings-modal';
+      overlay.addEventListener('click',e=>{if(e.target===overlay)closeGuideDefaultCategorySettings();});
+      overlay.innerHTML=`<section class="guide-category-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-category-settings-title"><h3 id="guide-category-settings-title">${appLanguage==='en'?'Default category selection':'Standard Kategorieauswahl'}</h3><p>${appLanguage==='en'?'Choose which category should be selected automatically when opening My Documents.':'Welche Kategorie soll beim Öffnen von „Meine Dokumente“ standardmäßig ausgewählt sein?'}</p><div class="guide-category-settings-options">${options.map(([value,label])=>`<label><input type="radio" name="guide-default-category" value="${guideEscape(value)}" ${value===current?'checked':''}><span>${guideEscape(label)}</span></label>`).join('')}</div><footer><button type="button" class="guide-secondary" onclick="closeGuideDefaultCategorySettings()">${uiText('Abbrechen')}</button><button type="button" class="guide-primary" onclick="saveGuideDefaultCategorySettings()">${uiText('Speichern')}</button></footer></section>`;
+      document.body.appendChild(overlay);
+    }
+    function closeGuideDefaultCategorySettings(){document.getElementById('guide-category-settings-modal')?.remove();}
+    function saveGuideDefaultCategorySettings(){
+      const selected=document.querySelector('input[name="guide-default-category"]:checked');
+      if(!selected)return;
+      const value=selected.value; const valid=value==='all'||guideCategories().includes(value);
+      if(!valid)return;
+      guideDefaultFilter=value; guideFilter=value;
+      try{fmStorage.setItem(GUIDE_DEFAULT_FILTER_KEY,value);}catch(error){console.error('Standardkategorie konnte nicht gespeichert werden.',error);}
+      closeGuideDefaultCategorySettings(); renderGuides();
+    }
 
     function sanitizeGuideHtml(html){const d=document.createElement('div');d.innerHTML=html||'';d.querySelectorAll('script,style,iframe,object,embed,form').forEach(n=>n.remove());d.querySelectorAll('*').forEach(el=>{Array.from(el.attributes).forEach(a=>{if(/^on/i.test(a.name))el.removeAttribute(a.name);if(['href','src','xlink:href'].includes(a.name.toLowerCase()) && /^\s*javascript:/i.test(a.value))el.removeAttribute(a.name);});});return d.innerHTML;}
     function renderGuideContent(html, guideId=null){
@@ -13375,7 +13429,7 @@
     }
     function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));guideContentCache.delete(String(id));fmStorage.removeItem(guideStorageKey(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistGuidesState();persistFullState();renderGuides();}
     function handleGuideContentClick(event){const img=event.target.closest('.guide-gallery-block img');if(!img)return;const gallery=img.closest('.guide-gallery-block');const guide=guideById(activeGuideId);if(!guide)return;const imgs=Array.from(gallery.querySelectorAll('img'));openGuideLightbox(guide.id,imgs.indexOf(img),gallery);}
-    function openGuideLightbox(guideId,index,gallery){const imgs=Array.from(gallery.querySelectorAll('img'));const modal=document.createElement('div');modal.className='guide-lightbox';modal.id='guide-lightbox';modal.innerHTML=`<button class="guide-lightbox-close" onclick="closeGuideLightbox()">×</button><button class="guide-lightbox-prev" onclick="moveGuideLightbox(-1)">‹</button><img id="guide-lightbox-image" src="${imgs[index].src}" alt=""><button class="guide-lightbox-next" onclick="moveGuideLightbox(1)">›</button><div class="guide-lightbox-strip">${imgs.map((im,i)=>`<button onclick="setGuideLightbox(${i})" class="${i===index?'active':''}"><img src="${im.src}" alt=""></button>`).join('')}</div>`;document.body.appendChild(modal);guideLightbox={guideId,index,images:imgs.map(im=>im.src)};}
+    function openGuideLightbox(guideId,index,gallery){const imgs=Array.from(gallery.querySelectorAll('img'));const modal=document.createElement('div');modal.className='guide-lightbox';modal.id='guide-lightbox';modal.innerHTML=`<button type="button" class="guide-lightbox-close" onclick="closeGuideLightbox()" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="guide-lightbox-prev" onclick="moveGuideLightbox(-1)" aria-label="Vorheriges Bild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><img id="guide-lightbox-image" src="${imgs[index].src}" alt=""><button type="button" class="guide-lightbox-next" onclick="moveGuideLightbox(1)" aria-label="Nächstes Bild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button><div class="guide-lightbox-strip">${imgs.map((im,i)=>`<button onclick="setGuideLightbox(${i})" class="${i===index?'active':''}"><img src="${im.src}" alt=""></button>`).join('')}</div>`;document.body.appendChild(modal);guideLightbox={guideId,index,images:imgs.map(im=>im.src)};}
     function setGuideLightbox(index){if(!guideLightbox.images?.length)return;guideLightbox.index=(index+guideLightbox.images.length)%guideLightbox.images.length;document.getElementById('guide-lightbox-image').src=guideLightbox.images[guideLightbox.index];document.querySelectorAll('.guide-lightbox-strip button').forEach((b,i)=>b.classList.toggle('active',i===guideLightbox.index));}
     function moveGuideLightbox(delta){setGuideLightbox(guideLightbox.index+delta);}
     function closeGuideLightbox(){document.getElementById('guide-lightbox')?.remove();}
@@ -14474,7 +14528,7 @@
       if (minimizeLabel) minimizeLabel.textContent = appLanguage==='en' ? 'Minimize' : 'Minimieren';
       const completeButton = document.querySelector('#locked-in-complete-control > button');
       if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
-      const overtimeVisible = hasTimerStarted && timerSeconds <= 0;
+      const overtimeVisible = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
       const shownTime = overtimeVisible ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
@@ -14494,7 +14548,7 @@
 
       if (activeLockedTask) {
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
-        const expired = hasTimerStarted && timerSeconds <= 0;
+        const expired = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
         if (overlayTimerEl) {
           overlayTimerEl.textContent = expired ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
           overlayTimerEl.classList.toggle('focus-timer-expired-value', expired);
