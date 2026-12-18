@@ -16942,16 +16942,72 @@
       if(window.__fmFastBootActive)throw new Error('Der lokale Speicher wird noch geladen. Bitte versuche es gleich erneut.');
     }
     async function cloudSyncEstimateGuideBytes(){
-      // Nur den schlanken Dokumentenindex verwenden. Die Checkbox-Schätzung darf
-      // niemals mehrere hundert MB HTML/Base64-Medien laden oder serialisieren.
+      // Die Vorschau muss denselben Bestand berücksichtigen wie createBackupZip():
+      // alle vollständigen Dokumente plus separat gespeicherte Bild-/Videodateien.
+      // contentBytes im Index ist nur ein Cachewert und kann veraltet sein oder
+      // Medien aus IndexedDB vollständig auslassen.
       const ready=await ensureGuidesLoaded();
       if(!ready)throw new Error('Die Dokumentenliste ist noch nicht verfügbar. Bitte versuche es erneut.');
       const guides=Array.isArray(appState.guides)?appState.guides:[];
+      const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
+      const usedFolders=new Set();
       let bytes=0;
-      for(const guide of guides){
-        const contentBytes=Number(guide?.contentBytes)||0;
-        bytes+=contentBytes;
-        bytes+=cloudSyncEstimateJsonBytes({id:guide?.id,title:guide?.title,category:guide?.category});
+      for(let gi=0;gi<guides.length;gi++){
+        const metadata=guides[gi];
+        const wasCached=guideContentCache.has(String(metadata.id));
+        const guide=await ensureGuideContentLoaded(metadata.id);
+        if(!guide||!Object.prototype.hasOwnProperty.call(guide,'content')){
+          // Ein Metadaten-Fallback ohne vollständigen Inhalt darf nicht als
+          // vollständiges Dokument durchgehen: lieber sichtbar fehlschlagen,
+          // statt eine irreführend kleine Schätzung auszugeben.
+          throw new Error('Dokument „'+String(metadata.title||'Ohne Titel')+'“ konnte für die Größenberechnung nicht vollständig geladen werden.');
+        }
+        const baseFolderName=slug(guide.title);
+        const guideFolderName=usedFolders.has(baseFolderName)?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
+        usedFolders.add(baseFolderName);
+        const guideFolder=`planning/documents/${guideFolderName}`;
+        let imageIndex=0,videoIndex=0;
+        let contentLength=String(guide.content||'').length;
+        const html=String(guide.content||'');
+        const srcPattern=/(<(?:img|video)\b[^>]*?\bsrc\s*=\s*)(["'])(data:[^"']+|blob:[^"']+|__GUIDE_BLOB__:[^"']+)\2/gi;
+        for(const match of html.matchAll(srcPattern)){
+          const isVideo=/^<video\b/i.test(match[1]);
+          const sourceUrl=match[3];
+          let assetBytes=0,mime='',validAsset=false;
+          if(sourceUrl.startsWith('__GUIDE_BLOB__:')){
+            const storageKey=sourceUrl.slice('__GUIDE_BLOB__:'.length);
+            const blob=await fmStorage.getBlobAsync(storageKey);
+            if(blob){assetBytes=Number(blob.size)||0;mime=blob.type||'';validAsset=true;}
+          }else if(sourceUrl.startsWith('blob:')){
+            try{
+              const response=await fetch(sourceUrl);
+              if(response.ok){const blob=await response.blob();assetBytes=Number(blob.size)||0;mime=blob.type||'';validAsset=true;}
+            }catch(_){/* Export lässt nicht lesbare Blob-URLs ebenfalls aus. */}
+          }else{
+            const parsed=guideDataUrlToBase64(sourceUrl);
+            if(parsed){
+              const base64=parsed.base64;
+              assetBytes=Math.max(0,Math.floor(base64.length*3/4)-(base64.endsWith('==')?2:base64.endsWith('=')?1:0));
+              mime=parsed.mime||'';validAsset=true;
+            }
+          }
+          if(!validAsset)continue;
+          const ext=(String(mime).split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';
+          const folder=isVideo?'videos':'images';
+          const number=isVideo?++videoIndex:++imageIndex;
+          const prefix=isVideo?'video':'image';
+          const path=`${guideFolder}/${folder}/${prefix}-${String(number).padStart(3,'0')}.${ext}`;
+          // Beim Export wird die lange data:/blob:-URL im Dokument-HTML durch
+          // einen kurzen Asset-Verweis ersetzt; die Originalbytes kommen separat.
+          const placeholder=`__GUIDE_ASSET__:${path}`;
+          contentLength+=placeholder.length-sourceUrl.length;
+          bytes+=assetBytes;
+        }
+        // JSON-Grundstruktur plus die nach dem Asset-Ersetzen verbleibende HTML-Länge.
+        const withoutContent={...guide,content:''};
+        bytes+=cloudSyncEstimateJsonBytes(withoutContent)+contentLength;
+        if(!wasCached)guideContentCache.delete(String(metadata.id));
+        if(gi%1===0)await new Promise(resolve=>setTimeout(resolve,0));
       }
       return bytes;
     }
