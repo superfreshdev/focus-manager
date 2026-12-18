@@ -15858,55 +15858,106 @@
       if(overwriteTab){overwriteTab.classList.toggle('is-active',!upload);overwriteTab.setAttribute('aria-pressed',String(!upload));}
     }
 
+    async function cloudSyncDriveRange(fileId,start,end,signal){
+      cloudRestoreThrowIfAborted(signal);
+      const base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media';
+      let token=await ensureGoogleDriveToken();
+      let response=await cloudSyncFetchWithRetry(base,{headers:{Authorization:'Bearer '+token,Range:`bytes=${start}-${end}`},signal},5);
+      if(response.status===401){
+        googleDriveAccessToken=null;googleDriveTokenExpiry=0;
+        token=await ensureGoogleDriveToken();
+        response=await cloudSyncFetchWithRetry(base,{headers:{Authorization:'Bearer '+token,Range:`bytes=${start}-${end}`},signal},5);
+      }
+      if(response.status!==206)throw new Error('Google Drive hat den angeforderten ZIP-Bereich nicht selektiv geliefert (HTTP '+response.status+'). Der vollständige ZIP-Download wurde aus Speichergründen bewusst nicht gestartet.');
+      const range=response.headers.get('content-range');
+      if(range){const m=range.match(/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i);if(!m||Number(m[1])!==start||Number(m[2])!==end)throw new Error('Google Drive lieferte einen falschen ZIP-Datenbereich: '+range);}
+      const blob=await response.blob();
+      if(blob.size!==end-start+1)throw new Error(`ZIP-Bereich unvollständig: ${cloudSyncFormatHumanSize(blob.size)} statt ${cloudSyncFormatHumanSize(end-start+1)}.`);
+      return blob;
+    }
+    async function cloudSyncReadRemoteZipEntryDirectory(fileId,signal){
+      const base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId);
+      const token=await ensureGoogleDriveToken();
+      const metaResponse=await cloudSyncFetchWithRetry(base+'?fields=size',{headers:{Authorization:'Bearer '+token},signal},5);
+      if(!metaResponse.ok)throw new Error('ZIP-Dateigröße konnte nicht ermittelt werden (HTTP '+metaResponse.status+').');
+      const total=Number((await metaResponse.json()).size);
+      if(!Number.isSafeInteger(total)||total<22)throw new Error('Ungültige ZIP-Dateigröße.');
+      const tailStart=Math.max(0,total-65557),tailBlob=await cloudSyncDriveRange(fileId,tailStart,total-1,signal);
+      const tail=await tailBlob.arrayBuffer(),view=new DataView(tail);let eocd=-1;
+      for(let i=view.byteLength-22;i>=Math.max(0,view.byteLength-65557);i--){if(view.getUint32(i,true)===0x06054b50){eocd=i;break;}}
+      if(eocd<0)throw new Error('Das ZIP-Endverzeichnis wurde nicht gefunden. Das Backup ist möglicherweise beschädigt oder verwendet ein nicht unterstütztes ZIP-Format.');
+      const count=view.getUint16(eocd+10,true),centralSize=view.getUint32(eocd+12,true),centralOffset=view.getUint32(eocd+16,true);
+      if(count===0xffff||centralSize===0xffffffff||centralOffset===0xffffffff)throw new Error('Dieses Backup verwendet ZIP64. Ein selektiver Abruf ist für dieses ZIP64-Verzeichnis noch nicht verfügbar; aus Sicherheitsgründen wird nicht auf den vollständigen Download zurückgefallen.');
+      if(!count||!centralSize||centralOffset+centralSize>total)throw new Error('Das ZIP-Verzeichnis enthält ungültige Positionsdaten.');
+      const centralBlob=await cloudSyncDriveRange(fileId,centralOffset,centralOffset+centralSize-1,signal);
+      const central=await centralBlob.arrayBuffer(),cv=new DataView(central),decoder=new TextDecoder();
+      const entries={};let offset=0;
+      for(let n=0;n<count;n++){
+        if(offset+46>cv.byteLength||cv.getUint32(offset,true)!==0x02014b50)throw new Error('Ungültiger Eintrag im zentralen ZIP-Verzeichnis.');
+        const method=cv.getUint16(offset+10,true),compressedSize=cv.getUint32(offset+20,true),uncompressedSize=cv.getUint32(offset+24,true);
+        const nameLength=cv.getUint16(offset+28,true),extraLength=cv.getUint16(offset+30,true),commentLength=cv.getUint16(offset+32,true),localOffset=cv.getUint32(offset+42,true);
+        if(compressedSize===0xffffffff||uncompressedSize===0xffffffff||localOffset===0xffffffff)throw new Error('Eine ZIP64-Mediendatei kann nicht selektiv geladen werden. Es wurde kein Gesamtarchiv heruntergeladen.');
+        if(offset+46+nameLength+extraLength+commentLength>cv.byteLength)throw new Error('Das zentrale ZIP-Verzeichnis ist unvollständig.');
+        const name=decoder.decode(new Uint8Array(central,offset+46,nameLength));
+        entries[name]={method,compressedSize,uncompressedSize,localOffset};
+        offset+=46+nameLength+extraLength+commentLength;
+      }
+      return entries;
+    }
+    // Selektiver Restore: Das ZIP-Verzeichnis wird bei älteren Manifesten
+    // direkt per HTTP-Range gelesen. Medien werden danach einzeln und erst
+    // beim Verarbeiten des jeweiligen neuen Dokuments geladen. So entsteht
+    // weder ein vollständiger ZIP-Zwischenspeicher in IndexedDB noch ein
+    // großer Blob-Cache im Arbeitsspeicher.
     async function cloudSyncDownloadSelectedGuideAssets(guides,signal,focusBytes=0,guideTextBytes=0){
-      const manifest=pendingBackupManifest,entries=manifest?.zipEntries;
-      if(!manifest||!entries||typeof entries!=='object')throw new Error('Für dieses Backup fehlen die ZIP-Positionsdaten. Bitte erstelle ein aktuelles Cloud-Backup.');
+      const manifest=pendingBackupManifest;
+      if(!manifest)throw new Error('Die Cloud-Übersicht des Backups fehlt.');
+      const fileId=cloudSyncSelectedBackupMeta?.id;
+      if(!fileId)throw new Error('Das ausgewählte Cloud-Backup ist nicht mehr verfügbar.');
+      let entries=manifest.zipEntries;
+      if(!entries||typeof entries!=='object'||!Object.keys(entries).length){
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'ZIP-Verzeichnis wird selektiv geprüft',null,'Nur die kleinen Positionsdaten werden abgerufen');
+        entries=await cloudSyncReadRemoteZipEntryDirectory(fileId,signal);
+        manifest.zipEntries=entries;
+      }
       const paths=new Set();
       (Array.isArray(guides)?guides:[]).forEach(guide=>{
         const holder=document.createElement('div');holder.innerHTML=guide?.content||'';
         holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]').forEach(node=>paths.add(node.getAttribute('src').slice('__GUIDE_ASSET__:'.length)));
       });
-      const assets=[];let totalMedia=0;
+      const assets=new Map();let totalMedia=0;
       paths.forEach(path=>{
         const entry=entries[path];
         if(!entry)throw new Error('Mediendatei ist im Cloud-Backup nicht verzeichnet: '+path);
-        if(Number(entry.method)!==0)throw new Error('Die Mediendatei „'+path+'“ ist komprimiert und kann nicht selektiv geladen werden. Bitte erstelle ein aktuelles Backup.');
+        if(Number(entry.method)!==0)throw new Error('Die Mediendatei „'+path+'“ ist komprimiert und kann nicht selektiv geladen werden. Bitte erstelle ein aktuelles Backup mit unkomprimierten Medien.');
         const size=Number(entry.uncompressedSize)||Number(manifest.mediaEntries?.[path])||0;
         if(!Number.isSafeInteger(size)||size<0)throw new Error('Ungültige Mediendateigröße: '+path);
-        totalMedia+=size;assets.push({path,entry,size});
+        assets.set(path,{entry,size});totalMedia+=size;
       });
-      const focusTotal=Math.max(0,Number(focusBytes)||0)+Math.max(0,Number(guideTextBytes)||0),overallTotal=focusTotal+totalMedia;
-      const cache=new Map();let downloaded=0;
-      const token=await ensureGoogleDriveToken(),fileId=cloudSyncSelectedBackupMeta?.id;
-      if(!fileId)throw new Error('Das ausgewählte Cloud-Backup ist nicht mehr verfügbar.');
-      const base='https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(fileId)+'?alt=media';
-      for(let i=0;i<assets.length;i++){
-        cloudRestoreThrowIfAborted(signal);
-        const {path,entry,size}=assets[i];
-        const headResponse=await cloudSyncFetchWithRetry(base,{headers:{Authorization:'Bearer '+token,Range:`bytes=${entry.localOffset}-${entry.localOffset+29}`}} ,5);
-        if(headResponse.status!==206)throw new Error('Google Drive unterstützt für dieses Backup keinen selektiven Medienabruf.');
-        const head=await headResponse.arrayBuffer(),hv=new DataView(head);
-        if(hv.byteLength<30||hv.getUint32(0,true)!==0x04034b50)throw new Error('Ungültiger ZIP-Dateikopf für '+path);
-        const headerLength=30+hv.getUint16(26,true)+hv.getUint16(28,true);
-        const dataStart=entry.localOffset+headerLength,dataEnd=dataStart+entry.compressedSize-1;
-        let blob;
-        if(entry.compressedSize===0)blob=new Blob([]);
-        else{
-          const response=await cloudSyncFetchWithRetry(base,{headers:{Authorization:'Bearer '+token,Range:`bytes=${dataStart}-${dataEnd}`}},5);
-          if(response.status!==206)throw new Error('Selektiver Download der Mediendatei fehlgeschlagen: '+path);
-          const range=response.headers.get('content-range');
-          if(range){const m=range.match(/^bytes\s+(\d+)-(\d+)\//i);if(!m||Number(m[1])!==dataStart||Number(m[2])!==dataEnd)throw new Error('Google Drive lieferte einen falschen Datenbereich für '+path);}
-          blob=await response.blob();
-        }
-        if(blob.size!==size)throw new Error(`Mediendatei „${path}“ unvollständig: ${cloudSyncFormatHumanSize(blob.size)} von ${cloudSyncFormatHumanSize(size)}.`);
-        cache.set(path,blob);downloaded+=blob.size;
-        const done=focusTotal+downloaded,total=overallTotal||1;
-        cloudSyncUpdateTaskOverlay('Nur fehlende Dokumentmedien werden geladen',Math.min(48,Math.round(done/total*48)),`${cloudSyncFormatHumanSize(done)} von ${cloudSyncFormatHumanSize(overallTotal)} · Datei ${i+1} von ${assets.length}`);
-        await new Promise(resolve=>setTimeout(resolve,0));
-      }
-      pendingBackupZip={file(path){const blob=cache.get(path);if(!blob)return null;return {async:async(type,onUpdate)=>{if(typeof onUpdate==='function')onUpdate({percent:100});if(type==='blob')return blob;if(type==='uint8array')return new Uint8Array(await blob.arrayBuffer());if(type==='arraybuffer')return blob.arrayBuffer();throw new Error('Nicht unterstütztes Medienformat: '+type);}};}};
-      cloudSyncUpdateTaskOverlay('Fehlende Dokumentmedien geladen',48,`${cloudSyncFormatHumanSize(overallTotal)} von ${cloudSyncFormatHumanSize(overallTotal)} · nur benötigte Dateien`);
-      return {totalBytes:overallTotal,mediaBytes:totalMedia,assetCount:assets.length};
+      const focusTotal=Math.max(0,Number(focusBytes)||0)+Math.max(0,Number(guideTextBytes)||0);
+      let downloaded=0,assetIndex=0;
+      pendingBackupZip={file(path){
+        const assetInfo=assets.get(path);if(!assetInfo)return null;
+        return {async:async(type,onUpdate)=>{
+          if(type!=='blob')throw new Error('Der selektive Restore unterstützt nur einzelne Blob-Dateien.');
+          cloudRestoreThrowIfAborted(signal);
+          const {entry,size}=assetInfo;
+          const headerBlob=await cloudSyncDriveRange(fileId,entry.localOffset,entry.localOffset+29,signal);
+          const header=await headerBlob.arrayBuffer(),hv=new DataView(header);
+          if(hv.byteLength<30||hv.getUint32(0,true)!==0x04034b50)throw new Error('Ungültiger ZIP-Dateikopf für '+path);
+          const headerLength=30+hv.getUint16(26,true)+hv.getUint16(28,true);
+          const dataStart=entry.localOffset+headerLength,dataEnd=dataStart+entry.compressedSize-1;
+          const blob=entry.compressedSize===0?new Blob([]):await cloudSyncDriveRange(fileId,dataStart,dataEnd,signal);
+          if(blob.size!==size)throw new Error(`Mediendatei „${path}“ unvollständig: ${cloudSyncFormatHumanSize(blob.size)} von ${cloudSyncFormatHumanSize(size)}.`);
+          downloaded+=blob.size;assetIndex++;
+          if(typeof onUpdate==='function')onUpdate({percent:100});
+          const done=focusTotal+downloaded,total=focusTotal+totalMedia;
+          cloudSyncUpdateTaskOverlay('Nur fehlende Dokumentmedien werden geladen',Math.min(70,Math.round(done/Math.max(1,total)*70)),`${cloudSyncFormatHumanSize(done)} von ${cloudSyncFormatHumanSize(total)} · Datei ${assetIndex} von ${assets.size}`);
+          return blob;
+        }};
+      }};
+      cloudSyncUpdateTaskOverlay('Dokumentenabgleich abgeschlossen',Math.min(48,Math.round(focusTotal/Math.max(1,focusTotal+totalMedia)*48)),`${guides.length} neue Dokumente · ${assets.size} Mediendateien · voraussichtlich ${cloudSyncFormatHumanSize(focusTotal+totalMedia)}`);
+      return {totalBytes:focusTotal+totalMedia,mediaBytes:totalMedia,assetCount:assets.size};
     }
     async function confirmCloudSyncImport(){
       const status=document.getElementById('cloud-sync-import-status');
@@ -15942,10 +15993,10 @@
           cloudSyncShowImportProgress(status,'Dokumente werden abgeglichen',null,hasNewCloudDocuments?`${initialMergePlan.add.length} neue Dokumente gefunden`:'Keine neuen Dokumente – Cloud-Dokumente sind bereits lokal vorhanden');
           await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         }
-        if(pendingBackupManifest&&!pendingBackupZip&&guideMode==='extend'&&hasNewCloudDocuments&&pendingBackupManifest.zipEntries){
-          cloudSyncShowImportProgress(status,'Nur fehlende Dokumentmedien werden geladen',null,'Fokusdaten und Dokumenttexte liegen bereits in der Cloud-Übersicht');
+        if(pendingBackupManifest&&guideMode==='extend'&&hasNewCloudDocuments){
+          cloudSyncShowImportProgress(status,'Nur fehlende Dokumentmedien werden vorbereitet',null,'ZIP-Verzeichnis und Medien werden selektiv abgerufen');
           await cloudSyncDownloadSelectedGuideAssets(initialMergePlan.add,cloudRestoreAbortController.signal,focusBytes,cloudSyncEstimateJsonBytes(initialMergePlan.add));
-        }else if(pendingBackupManifest&&!pendingBackupZip&&(guideMode==='replace'||(guideMode==='extend'&&hasNewCloudDocuments))){
+        }else if(pendingBackupManifest&&!pendingBackupZip&&guideMode==='replace'){
           cloudSyncShowImportProgress(status,'Dokumente werden geladen',null,'Alle Dokumente samt benötigten Bildern und Videos');
           const token=await ensureGoogleDriveToken();
           const zipFile=await cloudSyncDownloadDriveFile(cloudSyncSelectedBackupMeta?.id||'',token,info=>cloudSyncShowImportProgress(status,info.phase,info.percent,info.detail));
@@ -17071,7 +17122,7 @@
           holder.querySelectorAll('[src^="__GUIDE_ASSET__:"]').forEach(node=>{
             const path=node.getAttribute('src').slice('__GUIDE_ASSET__:'.length);
             const asset=pendingBackupZip?.file(path);
-            selectedMediaBytes+=Number(asset?._data?.uncompressedSize)||Number(pendingBackupManifest?.mediaEntries?.[path])||0;
+            selectedMediaBytes+=Number(asset?._data?.uncompressedSize)||Number(pendingBackupManifest?.mediaEntries?.[path])||Number(pendingBackupManifest?.zipEntries?.[path]?.uncompressedSize)||0;
           });
         });
       }
