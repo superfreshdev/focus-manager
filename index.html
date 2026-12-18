@@ -6141,34 +6141,36 @@
 </style>
 
 <style id="focus-manager-mobile-finetuning-v1">
-  /* Mobile: kompakter Icon-Umschalter; Desktop behält die zwei Text-Schaltflächen. */
+  /* Mobile: zwei kompakte Icon-Schaltflächen; Desktop behält die Text-Schaltflächen. */
   .cal-order-mobile-wrap { display:none; }
   @media (max-width:639px) {
     #cal-view-switch { min-width:0; }
     #cal-order-switch { display:none !important; }
     .cal-order-mobile-wrap {
-      display:inline-flex; position:relative; flex:0 0 38px; width:38px; height:36px;
-      align-items:center; justify-content:center; margin-left:auto;
-      border:1px solid #cbd5e1; border-radius:6px; background:#fff;
+      display:inline-flex; flex:0 0 auto; align-items:center; justify-content:center;
+      gap:3px; margin-left:auto; padding:2px;
+      border:1px solid #cbd5e1; border-radius:7px; background:#fff;
       box-shadow:0 1px 2px rgba(15,23,42,.06);
     }
-    #cal-order-mobile {
-      appearance:none; -webkit-appearance:none; position:absolute; inset:0;
-      width:100%; height:100%; padding:0; margin:0; border:0; border-radius:6px;
-      color:transparent; background-color:transparent; cursor:pointer; outline:none;
-      font-size:0;
+    .cal-order-mobile-btn {
+      display:inline-flex; width:34px; height:32px; align-items:center; justify-content:center;
+      border:0; border-radius:5px; color:#475569; background:transparent;
+      cursor:pointer; transition:background-color .15s ease,color .15s ease,box-shadow .15s ease;
     }
-    #cal-order-mobile-wrap[data-mode="chrono"] {
-      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/%3E%3C/svg%3E");
-      background-repeat:no-repeat; background-position:center; background-size:21px 21px;
+    .cal-order-mobile-btn svg { width:21px; height:21px; }
+    .cal-order-mobile-btn.is-active {
+      color:#fff; background:#334155; box-shadow:0 1px 2px rgba(15,23,42,.18);
     }
-    #cal-order-mobile-wrap[data-mode="present"] {
-      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='14' rx='2'/%3E%3Cpath d='M8 22h8m-4-4v4M7 9h4m-4 4h7'/%3E%3C/svg%3E");
-      background-repeat:no-repeat; background-position:center; background-size:21px 21px;
-    }
-    #cal-order-mobile:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
-    /* Kalender: die obere dunkle Zurück-Schaltfläche ist die einzige. */
+    .cal-order-mobile-btn:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+    /* Auf Smartphones wird der Rücksprung bewusst kurz gehalten. */
+    #calendar-view-panel button[onclick="returnFromCalendarToDay()"] .calendar-back-desktop-label { display:none; }
+    #calendar-view-panel button[onclick="returnFromCalendarToDay()"] .calendar-back-mobile-label { display:inline; }
+    #calendar-view-panel button[onclick="returnFromCalendarToDay()"] svg { width:19px; height:19px; stroke-width:3.2; }
+    /* Kalender: die untere zusätzliche Zurück-Schaltfläche bleibt ausgeblendet. */
     #calendar-quarters-container ~ .mt-4 button[onclick="returnFromCalendarToDay()"] { display:none !important; }
+  }
+  @media (min-width:640px) {
+    .calendar-back-mobile-label { display:none; }
   }
   /* Google-Drive-Titel und Status-Badge auf schmalen Displays in einer Zeile halten. */
   @media (max-width:639px) {
@@ -7177,8 +7179,11 @@
               onclick="returnFromCalendarToDay()"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shadow-sm shrink-0 whitespace-nowrap"
             >
-              <span>←</span>
-              <span>Zurück zum Tagesplan</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7"></path>
+              </svg>
+              <span class="calendar-back-desktop-label">Zurück zum Tagesplan</span>
+              <span class="calendar-back-mobile-label">Zurück</span>
             </button>
           </div>
 
@@ -7251,12 +7256,18 @@
                 Present
               </button>
             </div>
-            <label id="cal-order-mobile-wrap" class="cal-order-mobile-wrap" aria-label="Reihenfolge wählen">
-              <select id="cal-order-mobile" aria-label="Reihenfolge: Chronologisch oder Present" onchange="setCalendarSortOrder(this.value)">
-                <option value="chrono">Chronologisch</option>
-                <option value="present">Present</option>
-              </select>
-            </label>
+            <div id="cal-order-mobile-wrap" class="cal-order-mobile-wrap" role="group" aria-label="Kalender-Reihenfolge wählen">
+              <button id="cal-order-mobile-chrono" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('chrono')" aria-label="Chronologisch" aria-pressed="false" title="Chronologisch">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5h5"></path>
+                </svg>
+              </button>
+              <button id="cal-order-mobile-present" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('present')" aria-label="Present – aktuelles Quartal" aria-pressed="false" title="Present – aktuelles Quartal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.2"></circle><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"></path>
+                </svg>
+              </button>
+            </div>
           </div>
           <div id="calendar-stats-controls" class="hidden mt-3 flex items-center justify-end gap-2">
             <label for="calendar-stats-max-hours" class="text-[11px] text-slate-500">Max. Stunden/Tag</label>
@@ -14421,14 +14432,17 @@
       const btnChrono = document.getElementById('cal-order-btn-chrono');
       const btnPresent = document.getElementById('cal-order-btn-present');
       const orderSwitch = document.getElementById('cal-order-switch');
-      const mobileOrder = document.getElementById('cal-order-mobile');
-      const mobileOrderWrap = document.getElementById('cal-order-mobile-wrap');
+      const mobileChrono = document.getElementById('cal-order-mobile-chrono');
+      const mobilePresent = document.getElementById('cal-order-mobile-present');
       if (orderSwitch) orderSwitch.classList.toggle('is-second', !isChrono);
-      if (mobileOrder) {
-        mobileOrder.value = isChrono ? 'chrono' : 'present';
-        mobileOrder.dataset.mode = isChrono ? 'chrono' : 'present';
+      if (mobileChrono) {
+        mobileChrono.classList.toggle('is-active', isChrono);
+        mobileChrono.setAttribute('aria-pressed', String(isChrono));
       }
-      if (mobileOrderWrap) mobileOrderWrap.dataset.mode = isChrono ? 'chrono' : 'present';
+      if (mobilePresent) {
+        mobilePresent.classList.toggle('is-active', !isChrono);
+        mobilePresent.setAttribute('aria-pressed', String(!isChrono));
+      }
 
       if (btnChrono) {
         btnChrono.className = isChrono ? 'is-active' : '';
