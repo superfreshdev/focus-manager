@@ -5007,10 +5007,10 @@
     #guides-page .guide-detail-top .guide-icon-button.edit{width:30px;min-width:30px;height:30px}
     .backup-top-back,.backup-bottom-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1.5px solid #cbd2dc;border-radius:7px;background:#f8fafc;color:#475569;font-size:11px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
     .backup-top-back:hover,.backup-bottom-back:hover{background:#eef1f5;border-color:#9aa5b3;color:#1e293b;box-shadow:0 1px 3px rgba(15,23,42,.07)}
-    .backup-export-top-grid{display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:12px;align-items:stretch}
+    .backup-export-top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
     .backup-export-intro,.backup-export-action-card{background:#fff;min-width:0}
-    .backup-export-action-card{display:flex;align-items:flex-start;padding:0!important;border:0!important;background:transparent!important}
-    .backup-export-create-button{width:100%;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:9px;background:var(--action-solid,var(--accent,#4f46e5));color:var(--action-text,#fff);font-size:13px;font-weight:750;line-height:1.2;transition:background .15s,transform .15s;cursor:pointer}
+    .backup-export-action-card{display:flex;align-items:stretch;padding:0!important;border:0!important;background:transparent!important}
+    .backup-export-create-button{width:100%;min-height:54px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;border-radius:9px;background:var(--action-solid,var(--accent,#4f46e5));color:var(--action-text,#fff);font-size:13px;font-weight:750;line-height:1.2;transition:background .15s,transform .15s;cursor:pointer}
     .backup-export-create-button:hover{background:var(--action-hover,var(--accent,#4338ca))}
     .backup-export-create-button:active{transform:scale(.99)}
     .backup-export-progress{padding:4px 0 2px}
@@ -5024,7 +5024,7 @@
     .backup-export-success-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#dcfce7;color:#15803d;font-size:20px;font-weight:800}
     .backup-export-success-title{font-size:14px;font-weight:750;color:#15803d}
     .backup-export-summary{margin-top:3px;color:#64748b;font-size:11px}
-    @media(max-width:640px){.backup-export-top-grid{grid-template-columns:minmax(0,1fr)}.backup-export-action-card{justify-content:flex-end}.backup-export-create-button{width:116px;min-height:66px;flex-direction:column}}
+    @media(max-width:640px){.backup-export-top-grid{grid-template-columns:minmax(0,1fr)}.backup-export-action-card,.backup-export-create-button{width:100%}.backup-export-create-button{min-height:54px;flex-direction:row}}
     #backup-view [role="tablist"] button{cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
     #backup-view [role="tablist"] button:hover{background:var(--soft-accent,#eef2ff);color:var(--accent,#4f46e5)}
     .backup-view-heading{padding-bottom:10px;border-bottom:1px solid #e2e8f0}
@@ -6629,7 +6629,7 @@
                 <label class="mt-4 flex items-start gap-2 text-xs text-slate-700"><input id="backup-include-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Dokumente exportieren</strong><span class="block mt-1 text-slate-500">Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.</span></span></label>
               </div>
               <div class="backup-export-action-card">
-                <button type="button" onclick="createBackupZip()" class="backup-export-create-button" data-i18n="createExport"><span>Export<br>erstellen</span></button>
+                <button type="button" onclick="createBackupZip()" class="backup-export-create-button" data-i18n="createExport"><span>Export erstellen</span></button>
               </div>
             </div>
             <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-4 space-y-3" aria-live="polite"></div>
@@ -15918,7 +15918,16 @@
       const result = document.getElementById('backup-export-result');
       result.classList.remove('hidden');
       result.innerHTML = `<div class="backup-export-progress"><div class="backup-export-progress-heading"><span class="backup-export-spinner" aria-hidden="true"></span><span>${appLanguage==='en'?'Export (.ZIP) is being created…':'Export (.ZIP) wird erstellt …'}</span></div><p id="backup-export-preparing" class="mt-1 ml-5 text-[11px] text-slate-500">${appLanguage==='en'?'Preparing export…':'Export wird vorbereitet …'}</p><div id="backup-export-progress-details" class="hidden"><div class="flex items-center gap-3 mt-3"><div class="backup-export-progress-track"><div id="backup-export-progress-fill" class="backup-export-progress-fill"></div></div><strong id="backup-export-progress-percent" class="text-xs tabular-nums text-slate-700">0 %</strong></div><div class="backup-export-progress-meta"><span id="backup-export-progress-bytes"></span><span id="backup-export-progress-file" class="truncate"></span></div></div></div>`;
-      if (typeof JSZip === 'undefined') { result.innerHTML=`<p class="text-xs text-red-600">JSZip konnte nicht geladen werden.</p>`; return; }
+      const statusMessages = appLanguage==='en'
+        ? ['Preparing export…','Please wait, your data is being collected…','The ZIP backup is being finalized…']
+        : ['Export wird vorbereitet …','Bitte warten, deine Daten werden zusammengestellt …','Die ZIP-Sicherung wird fertiggestellt …'];
+      let statusMessageIndex = 0;
+      const statusMessageTimer = setInterval(() => {
+        statusMessageIndex = (statusMessageIndex + 1) % statusMessages.length;
+        const statusNode = document.getElementById('backup-export-preparing');
+        if (statusNode) statusNode.textContent = statusMessages[statusMessageIndex];
+      }, 3000);
+      if (typeof JSZip === 'undefined') { clearInterval(statusMessageTimer); result.innerHTML=`<p class="text-xs text-red-600">JSZip konnte nicht geladen werden.</p>`; return; }
       try {
         const year=new Date().getFullYear(), includeGuides=!!document.getElementById('backup-include-guides')?.checked;
         const snapshot=await getBackupSnapshot(false), createdAt=new Date().toISOString(), zip=new JSZip();
@@ -16014,7 +16023,7 @@
           const progressDetails=document.getElementById('backup-export-progress-details');
           const preparing=document.getElementById('backup-export-preparing');
           if(progressDetails)progressDetails.classList.remove('hidden');
-          if(preparing)preparing.classList.add('hidden');
+          if(preparing)preparing.classList.remove('hidden');
           const fileLabel=document.getElementById('backup-export-progress-file');
           if(fill)fill.style.width=percent+'%';
           if(percentLabel)percentLabel.textContent=Math.round(percent)+' %';
@@ -16026,9 +16035,11 @@
         backupZipName=makeBackupZipName(new Date());
         if(backupPreviewObjectUrl)URL.revokeObjectURL(backupPreviewObjectUrl); backupPreviewObjectUrl=URL.createObjectURL(backupZipBlob); backupPreviewOpenIndex=-1;
         const size=backupFormatSize(backupZipBlob.size);
+        clearInterval(statusMessageTimer);
         result.innerHTML=`<div class="backup-export-success"><span class="backup-export-success-icon" aria-hidden="true">✓</span><div class="min-w-0 flex-1"><p class="backup-export-success-title">${appLanguage==='en'?'Export successfully created!':'Export erfolgreich erstellt!'}</p><div class="backup-export-summary"><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span> · ${size}</span></div></div></div><div class="backup-export-actions mt-3"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a>${isGoogleDriveConnected()?`<button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button>`:''}</div><p class="text-[11px] text-slate-500 mt-3">${includeGuides?(appLanguage==='en'?`Focus data and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Fokusdaten sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Focus data is included. Personal guides were excluded.':'Fokusdaten sind enthalten. Persönliche Dokumente wurden nicht mitgesichert.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p><hr class="my-3 border-slate-200">`;
         renderBackupFileList(files);
       } catch(err){
+        clearInterval(statusMessageTimer);
         const message=err?.message||String(err);
         result.innerHTML=`<p class="text-xs text-red-600">${escapeHtml(message)}</p>`;
         // Cloud-Export-Aufrufer muss den echten Fehler erhalten; sonst wird
