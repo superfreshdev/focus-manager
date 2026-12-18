@@ -13170,9 +13170,17 @@
       const categories=guideCategories();
       const guides=appState.guides||[];
       if(!guideDefaultFilterLoaded){
-        try{guideDefaultFilter= fmStorage.getItem(GUIDE_DEFAULT_FILTER_KEY) || 'all';}catch(error){guideDefaultFilter='all';}
-        if(guideDefaultFilter!=='all' && !categories.includes(guideDefaultFilter)) guideDefaultFilter='all';
-        guideFilter=guideDefaultFilter; guideDefaultFilterLoaded=true;
+        // Beim schnellen Start ist IndexedDB noch nicht vollständig eingelesen.
+        // Die Standardkategorie erst nach der Hydration aus dem echten Storage laden,
+        // sonst wird ein vorläufiges 'all' dauerhaft als bereits geladen markiert.
+        if(window.__fmFastBootActive){
+          guideDefaultFilter='all';
+          guideFilter='all';
+        }else{
+          try{guideDefaultFilter= fmStorage.getItem(GUIDE_DEFAULT_FILTER_KEY) || 'all';}catch(error){guideDefaultFilter='all';}
+          if(guideDefaultFilter!=='all' && !categories.includes(guideDefaultFilter)) guideDefaultFilter='all';
+          guideFilter=guideDefaultFilter; guideDefaultFilterLoaded=true;
+        }
       }
       if(guideDefaultFilter!=='all' && !categories.includes(guideDefaultFilter)){guideDefaultFilter='all';try{fmStorage.setItem(GUIDE_DEFAULT_FILTER_KEY,'all');}catch(error){console.warn('Standardkategorie konnte nicht zurückgesetzt werden.',error);}}
       if(guideFilter!=='all' && !categories.includes(guideFilter)) guideFilter=guideDefaultFilter;
@@ -13237,7 +13245,7 @@
       if(!selected)return;
       const value=selected.value; const valid=value==='all'||guideCategories().includes(value);
       if(!valid)return;
-      guideDefaultFilter=value; guideFilter=value;
+      guideDefaultFilter=value; guideFilter=value; guideDefaultFilterLoaded=true;
       try{fmStorage.setItem(GUIDE_DEFAULT_FILTER_KEY,value);}catch(error){console.error('Standardkategorie konnte nicht gespeichert werden.',error);}
       closeGuideDefaultCategorySettings(); renderGuides();
     }
