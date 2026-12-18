@@ -15210,7 +15210,7 @@
     function openBackupView(){ settingsSubView='backup'; document.getElementById('settings-panel-general').classList.add('hidden');document.getElementById('settings-panel-templates').classList.add('hidden');document.getElementById('backup-view').classList.remove('hidden');document.getElementById('backup-view').classList.add('flex');document.getElementById('settings-navigation-row').classList.add('hidden');switchBackupMode('export'); }
     function closeBackupView(){settingsSubView='main';document.getElementById('backup-view').classList.add('hidden');document.getElementById('backup-view').classList.remove('flex');document.getElementById('settings-navigation-row').classList.remove('hidden');switchSettingsTopSection('general');}
     function switchBackupMode(mode){const exp=mode==='export';document.getElementById('backup-export-panel').classList.toggle('hidden',!exp);document.getElementById('backup-import-panel').classList.toggle('hidden',exp);['export','import'].forEach(k=>{const b=document.getElementById('backup-tab-'+k);b.className='flex-1 rounded-md px-3 py-2 text-xs font-bold '+((k===mode)?'bg-white text-slate-900 shadow-sm':'text-slate-500');});if(!exp)syncGoogleDriveImportAvailability();}
-    async function getBackupSnapshot(){if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte einen kurzen Moment und erstelle das Backup erneut.');const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const fullGuides=await Promise.all(liveGuides.map(g=>ensureGuideContentLoaded(g.id)));data[STATE_STORAGE_KEY].guides=fullGuides.filter(Boolean).map(g=>({...g}));}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
+    async function getBackupSnapshot(loadGuideContent=true){if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte einen kurzen Moment und erstelle das Backup erneut.');const data={};BACKUP_KEYS.forEach(k=>{const v=fmStorage.getItem(k);data[k]=(k===THEME_STORAGE_KEY||k===LANGUAGE_STORAGE_KEY)?(v||(k===THEME_STORAGE_KEY?(document.body.getAttribute('data-theme')||'indigo-pro'):'de')):(v===null?null:JSON.parse(v));});if(document.getElementById('backup-include-guides')?.checked){if(!data[STATE_STORAGE_KEY])data[STATE_STORAGE_KEY]={};if(loadGuideContent){const liveGuides=Array.isArray(appState.guides)?appState.guides:[];const fullGuides=[];for(const meta of liveGuides){const record=await ensureGuideContentLoaded(meta.id);if(record)fullGuides.push({...record});}data[STATE_STORAGE_KEY].guides=fullGuides;}else{data[STATE_STORAGE_KEY].guides=[];}}else if(data[STATE_STORAGE_KEY]){delete data[STATE_STORAGE_KEY].guides;}return data;}
     function getQuarterlyPlanning(snapshot,year,q){const raw=snapshot[STATE_STORAGE_KEY]||{};const weeks=raw.weeksStore||{};const startMonth=(q-1)*3;const selected={};Object.entries(weeks).forEach(([id,w])=>{if(Number(w.year)===year && Number(w.monthIndex)>=startMonth && Number(w.monthIndex)<startMonth+3)selected[id]=w;});return {year,quarter:q,periodStart:`${year}-${String(startMonth+1).padStart(2,'0')}-01`,periodEnd:`${year}-${String(startMonth+3).padStart(2,'0')}-${new Date(year,startMonth+3,0).getDate()}`,weeksStore:selected,createdAt:new Date().toISOString()};}
     async function createBackupZip(){const result=document.getElementById('backup-export-result');result.classList.remove('hidden');result.innerHTML='<p class="text-xs text-slate-500">'+(appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…')+'</p>';if(typeof JSZip==='undefined'){result.innerHTML='<p class="text-xs text-red-600">JSZip konnte nicht geladen werden. Bitte Internetverbindung prüfen.</p>';return;}try{await fmStorage.flush();const year=new Date().getFullYear(),snapshot=await getBackupSnapshot(),zip=new JSZip();zip.file('config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,createdAt:new Date().toISOString(),storage:snapshot},null,2));const folder=zip.folder('planning');for(let q=1;q<=4;q++)folder.file(`${year}-Q${q}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));backupZipBlob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6},streamFiles:true});backupZipName=makeBackupZipName(new Date());const size=(backupZipBlob.size/1024).toFixed(1)+' KB';let html=`<div class="flex items-center justify-between gap-2"><div class="min-w-0"><a id="backup-download-link" class="text-xs font-bold text-indigo-700 underline break-all" href="${URL.createObjectURL(backupZipBlob)}" download="${backupZipName}">${backupZipName}</a><p class="text-[11px] text-slate-500 mt-1">${size} · ${new Date().toLocaleString(appLanguage==='en'?'en-GB':'de-DE')}</p></div><span class="text-[10px] font-bold text-emerald-700">${appLanguage==='en'?'READY':'BEREIT'}</span></div><p class="text-xs font-semibold mt-2">${appLanguage==='en'?'Contains:':'Beinhaltet:'}</p><div class="space-y-2">`;const files=[['config.json',JSON.stringify({format:'focus-manager-backup',version:1,year,storage:snapshot},null,2)],...Array.from({length:4},(_,i)=>[`${year}-Q${i+1}.json`,JSON.stringify(getQuarterlyPlanning(snapshot,year,i+1),null,2)])];files.forEach(([name,content],i)=>{html+=`<details class="rounded-md border border-slate-200 p-2"><summary class="cursor-pointer text-xs font-semibold flex justify-between"><span>${name}</span><span class="text-slate-400">${(new Blob([content]).size/1024).toFixed(1)} KB</span></summary><pre class="backup-json-preview mt-2">${escapeHtml(content)}</pre></details>`;});html+='</div>';result.innerHTML=html;}catch(err){result.innerHTML='<p class="text-xs text-red-600">'+escapeHtml(err.message||String(err))+'</p>';}}
     function updateBackupFileLabel(event){const label=document.getElementById('backup-file-name');if(!label)return;const file=event.target.files&&event.target.files[0];label.textContent=file?file.name:(appLanguage==='en'?'No file selected':'Keine Datei ausgewählt');}
@@ -15814,12 +15814,9 @@
       document.querySelectorAll('#backup-file-list .backup-file-row').forEach((button, i) => button.setAttribute('aria-expanded', i === backupPreviewOpenIndex ? 'true' : 'false'));
       document.querySelectorAll('#backup-file-list .backup-file-preview').forEach((panel, i) => panel.classList.toggle('hidden', i !== backupPreviewOpenIndex));
     }
-    function guideDataUrlToBytes(dataUrl) {
-      const match = String(dataUrl).match(/^data:([^;,]+);base64,(.+)$/);
-      if (!match) return null;
-      const binary = atob(match[2]); const bytes = new Uint8Array(binary.length);
-      for (let i=0;i<binary.length;i++) bytes[i]=binary.charCodeAt(i);
-      return {mime:match[1],bytes};
+    function guideDataUrlToBase64(dataUrl) {
+      const match=String(dataUrl).match(/^data:([^;,]+);base64,([\s\S]+)$/);
+      return match?{mime:match[1],base64:match[2]}:null;
     }
     // Restore guide images byte-for-byte. Do not resize, recompress, or change
     // formats during cloud restore: the original aspect ratio, resolution,
@@ -15877,64 +15874,63 @@
       if (typeof JSZip === 'undefined') { result.innerHTML=`<p class="text-xs text-red-600">JSZip konnte nicht geladen werden.</p>`; return; }
       try {
         const year=new Date().getFullYear(), includeGuides=!!document.getElementById('backup-include-guides')?.checked;
-        const snapshot=await getBackupSnapshot(), createdAt=new Date().toISOString(), zip=new JSZip();
+        const snapshot=await getBackupSnapshot(false), createdAt=new Date().toISOString(), zip=new JSZip();
         const guideAssets=[];
-        const guideRecords=snapshot[STATE_STORAGE_KEY]?.guides||[];
+        const guideRecords=includeGuides?(Array.isArray(appState.guides)?appState.guides:[]):[];
         // Muss außerhalb des if-Blocks liegen: Der Index wird weiter unten
         // auch für die kompatible Guides-Übersichtsdatei benötigt.
         let guideIndex=null;
         if(includeGuides && guideRecords.length){
-          // Jedes Dokument erhält einen eigenen Ordner unter planning/documents,
-          // darin liegen document.json und sämtliche zugehörigen Medien.
+          // Dokumente einzeln laden und verarbeiten. Medien bleiben als Base64-Quelle
+          // in JSZip und werden nicht vorab mit atob() in riesige Binärarrays kopiert.
+          const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
+          const guideIndexRows=[];
           for(let gi=0;gi<guideRecords.length;gi++){
-            const guide=guideRecords[gi];
-            const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
-            // Der Ordnername entspricht dem Dokumenttitel (z. B. "Manifest").
-            // Die Kategorie (z. B. "Beziehungen") bleibt Metadatum in der JSON-Datei
-            // und wird ausdrücklich NICHT als zusätzliche Ordnerebene verwendet.
+            const metadata=guideRecords[gi];
+            const guide=await ensureGuideContentLoaded(metadata.id);
+            if(!guide)continue;
             const baseFolderName=slug(guide.title);
-            const duplicateTitle=(guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName));
+            const duplicateTitle=guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName);
             const guideFolderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
             const guideFolder=`planning/documents/${guideFolderName}`;
-            const holder=document.createElement('div'); holder.innerHTML=guide.content||'';
-            const media=Array.from(holder.querySelectorAll('img, video'));
             let imageIndex=0,videoIndex=0;
-            for(const item of media){
-              const isVideo=item.tagName==='VIDEO';
-              const src=item.getAttribute('src')||''; let parsed=guideDataUrlToBytes(src);
-              // Lokale Blob-URLs werden ebenfalls in die ZIP übernommen.
-              if(!parsed && src.startsWith('blob:')){
-                try{const response=await fetch(src);if(response.ok){const blob=await response.blob();const buffer=new Uint8Array(await blob.arrayBuffer());parsed={mime:blob.type||(isVideo?'video/mp4':'image/png'),bytes:buffer};}}catch(e){}
+            let html=String(guide.content||'');
+            const srcPattern=/(<(?:img|video)\b[^>]*?\bsrc\s*=\s*)(["'])(?:data:[^"']+|blob:[^"']+)\2/gi;
+            const matches=[...html.matchAll(srcPattern)];
+            for(const match of matches){
+              const isVideo=/^<video\b/i.test(match[1]);
+              let sourceUrl=match[3];
+              if(sourceUrl.startsWith('blob:')){
+                try{
+                  const response=await fetch(sourceUrl);
+                  if(response.ok){
+                    const blob=await response.blob();
+                    sourceUrl=await guideBlobToDataUrl(blob,blob.type||(isVideo?'video/mp4':'image/png'));
+                  }
+                }catch(_){sourceUrl='';}
               }
-              if(!parsed) continue;
-              const mime=parsed.mime|| (isVideo?'video/mp4':'application/octet-stream');
+              const parsed=sourceUrl?guideDataUrlToBase64(sourceUrl):null;
+              if(!parsed)continue;
+              const mime=parsed.mime||(isVideo?'video/mp4':'application/octet-stream');
               const ext=(mime.split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';
               const folder=isVideo?'videos':'images';
               const number=isVideo?++videoIndex:++imageIndex;
               const prefix=isVideo?'video':'image';
               const path=`${guideFolder}/${folder}/${prefix}-${String(number).padStart(3,'0')}.${ext}`;
-              // Fotos und Videos sind bereits komprimiert. STORE vermeidet unnötige DEFLATE-Arbeit beim Erstellen und späteren Entpacken; Text-/JSON-Dateien bleiben weiterhin komprimierbar.
-              zip.file(path,parsed.bytes,{compression:'STORE'}); guideAssets.push(path); item.setAttribute('src',`__GUIDE_ASSET__:${path}`);
-              if(isVideo)item.dataset.size=String(parsed.bytes.byteLength);
+              // JSZip dekodiert Base64 intern stückweise; keine vollständige atob()-Kopie.
+              zip.file(path,parsed.base64,{base64:true,binary:true,compression:'STORE'});
+              guideAssets.push(path);
+              html=html.replace(match[0],`${match[1]}${match[2]}__GUIDE_ASSET__:${path}${match[2]}`);
             }
-            guide.content=holder.innerHTML;
-            zip.file(`${guideFolder}/document.json`,JSON.stringify(guide,null,2));
+            const exportedGuide={...guide,content:html};
+            zip.file(`${guideFolder}/document.json`,JSON.stringify(exportedGuide));
+            guideIndexRows.push({id:guide.id,title:guide.title,category:guide.category||'',folder:`${guideFolder}/`,file:`${guideFolder}/document.json`});
+            // Den großen Datensatz nach dem Einreihen freigeben, damit nicht alle
+            // Dokumente zusätzlich im Guide-Cache gehalten werden.
+            guideContentCache.delete(String(metadata.id));
+            if(gi%1===0)await new Promise(resolve=>setTimeout(resolve,0));
           }
-          // Zentrale Jahresübersicht: Dokumente, Dateipfade und Medienliste.
-          guideIndex={
-            format:'focus-manager-guides-index',version:1,year,createdAt,
-            guides:guideRecords.map((guide,gi)=>{
-              const slug=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,70)||'ohne-titel';
-              const baseFolderName=slug(guide.title);
-              const duplicateTitle=guideRecords.slice(0,gi).some(item=>slug(item.title)===baseFolderName);
-              const folderName=duplicateTitle?`${baseFolderName}-${slug(guide.id||String(gi+1))}`:baseFolderName;
-              return {id:guide.id,title:guide.title,category:guide.category||'',folder:`planning/documents/${folderName}/`,file:`planning/documents/${folderName}/document.json`};
-            })
-          };
-          guideIndex.format='focus-manager-documents';
-          guideIndex.version=2;
-          guideIndex.guideAssets=guideAssets;
-          // Die zentrale Jahresdatei wird unten einmalig im documents-Ordner abgelegt.
+          guideIndex={format:'focus-manager-documents',version:2,year,createdAt,guides:guideIndexRows,guideAssets};
         }
         // Format v4 keeps guide bodies out of config.json. Each guide lives in its own
         // JSON file and all image/video payloads are separate ZIP entries. This
@@ -16504,19 +16500,16 @@
       if(window.__fmFastBootActive)throw new Error('Der lokale Speicher wird noch geladen. Bitte versuche es gleich erneut.');
     }
     async function cloudSyncEstimateGuideBytes(){
-      // Der Index wird beim schnellen Seitenstart nicht zwingend sofort in appState geladen.
-      // Erst nach Aktivierung der Checkbox laden wir ihn und anschließend die echten Dokumentdatensätze.
+      // Nur den schlanken Dokumentenindex verwenden. Die Checkbox-Schätzung darf
+      // niemals mehrere hundert MB HTML/Base64-Medien laden oder serialisieren.
       const ready=await ensureGuidesLoaded();
       if(!ready)throw new Error('Die Dokumentenliste ist noch nicht verfügbar. Bitte versuche es erneut.');
       const guides=Array.isArray(appState.guides)?appState.guides:[];
       let bytes=0;
-      const encoder=new TextEncoder();
-      for(let i=0;i<guides.length;i++){
-        const metadata=guides[i];
-        const record=await ensureGuideContentLoaded(metadata.id);
-        bytes+=encoder.encode(JSON.stringify(record||metadata)).length;
-        // Regelmäßig den Browser zeichnen lassen, damit der Spinner sichtbar bleibt.
-        if(i%3===2)await cloudSyncEstimateYield();
+      for(const guide of guides){
+        const contentBytes=Number(guide?.contentBytes)||0;
+        bytes+=contentBytes;
+        bytes+=cloudSyncEstimateJsonBytes({id:guide?.id,title:guide?.title,category:guide?.category});
       }
       return bytes;
     }
@@ -17787,7 +17780,7 @@
             <div class="cloud-sync-size-breakdown" aria-live="polite">
               <div><span>Meine Dokumente</span><strong><span id="cloud-sync-guides-size">0 KB</span> <em id="cloud-sync-guides-state">×</em></strong></div>
               <div><span>Meine Fokusdaten</span><strong><span id="cloud-sync-focus-size">0 KB</span> <em class="is-included">✓</em></strong></div>
-              <div class="cloud-sync-size-total"><span class="cloud-sync-sum-symbol" aria-hidden="true">∑</span><span>Geschätzte Originalgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div><small class="block text-[10px] leading-relaxed text-slate-500 mt-1">Unkomprimierte Quelldaten. Die fertige ZIP-Sicherung kann durch Komprimierung kleiner sein; ihre tatsächliche Größe wird nach dem Export angezeigt.</small>
+              <div class="cloud-sync-size-total"><span class="cloud-sync-sum-symbol" aria-hidden="true">∑</span><span>Geschätzte Originalgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div><small class="block text-[10px] leading-relaxed text-slate-500 mt-1">Die fertige ZIP-Sicherung kann durch Komprimierung kleiner sein.</small>
             </div>
             <div class="cloud-sync-create-row">
               <div id="cloud-sync-ready-details" class="cloud-sync-ready-details hidden"><div class="cloud-sync-created-line"><span class="cloud-sync-created-label">Erstellt:</span><strong id="cloud-sync-created-name"></strong></div><small id="cloud-sync-created-size"></small></div>
