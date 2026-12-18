@@ -5007,10 +5007,26 @@
     #guides-page .guide-detail-top .guide-icon-button.edit{width:30px;min-width:30px;height:30px}
     .backup-top-back,.backup-bottom-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1.5px solid #cbd2dc;border-radius:7px;background:#f8fafc;color:#475569;font-size:11px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
     .backup-top-back:hover,.backup-bottom-back:hover{background:#eef1f5;border-color:#9aa5b3;color:#1e293b;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+    .backup-export-top-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,.72fr);gap:12px;align-items:stretch}
+    .backup-export-intro,.backup-export-action-card{background:#fff;min-width:0}
+    .backup-export-action-card{display:flex;align-items:stretch}
+    .backup-export-create-button{width:100%;min-height:112px;display:flex;align-items:center;justify-content:center;gap:12px;border-radius:10px;background:#1e293b;color:#fff;font-size:15px;font-weight:750;line-height:1.35;transition:background .15s,transform .15s;cursor:pointer}
+    .backup-export-create-button:hover{background:#334155}
+    .backup-export-create-button:active{transform:scale(.99)}
+    .backup-export-progress{padding:4px 0 2px}
+    .backup-export-progress-heading{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#1e293b}
+    .backup-export-spinner{width:25px;height:25px;border:3px solid #dbeafe;border-top-color:#2563eb;border-radius:50%;animation:backupExportSpin .8s linear infinite;flex:0 0 auto}
+    @keyframes backupExportSpin{to{transform:rotate(360deg)}}
+    .backup-export-progress-track{height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;flex:1;min-width:0}
+    .backup-export-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#38bdf8);border-radius:999px;transition:width .18s ease}
+    .backup-export-progress-meta{display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:#64748b;font-size:11px;font-variant-numeric:tabular-nums}
+    .backup-export-success{display:flex;align-items:flex-start;gap:12px}
+    .backup-export-success-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#dcfce7;color:#15803d;font-size:20px;font-weight:800}
+    .backup-export-success-title{font-size:14px;font-weight:750;color:#15803d}
+    .backup-export-summary{margin-top:3px;color:#64748b;font-size:11px}
+    @media(max-width:640px){.backup-export-top-grid{grid-template-columns:minmax(0,1fr)}.backup-export-create-button{min-height:66px;flex-direction:row}.backup-export-action-card{padding:12px!important}}
     .backup-view-heading{padding-bottom:10px;border-bottom:1px solid #e2e8f0}
-    .backup-import-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;row-gap:12px;align-items:stretch}
     .backup-import-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:#fff}
-    .backup-import-card #google-drive-import-status{min-height:14px}
     .backup-export-line{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
     .backup-created-label{flex:0 0 auto;color:#278653;font-size:10px;font-weight:500;white-space:nowrap}
     .backup-export-filename{min-width:0;max-width:100%;font-size:11px;font-weight:650;color:#334155;text-decoration:underline;text-decoration-color:#cbd5e1;text-underline-offset:2px;overflow-wrap:anywhere}
@@ -5018,7 +5034,7 @@
     .backup-export-actions{display:flex;align-items:center;gap:7px;margin-left:auto;flex-wrap:wrap}
     .backup-action-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#475569;font-size:10.5px;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
     .backup-action-button:hover{background:#f1f5f9;border-color:#94a3b8;color:#1e293b}
-    @media(max-width:640px){.backup-import-grid{grid-template-columns:minmax(0,1fr)}.backup-export-line{align-items:flex-start;gap:7px}.backup-export-actions{width:100%;margin-left:0}.backup-action-button{flex:1 1 auto}}
+    @media(max-width:640px){.backup-export-line{align-items:flex-start;gap:7px}.backup-export-actions{width:100%;margin-left:0}.backup-action-button{flex:1 1 auto}}
 
     /* Kompakte Statistik-Kurve: Tooltip wird nur am aktiven Punkt eingeblendet. */
     .calendar-stats-year > section { background: transparent; border: 0; padding: 0; }
@@ -6369,7 +6385,7 @@
           <!-- DATENSICHERUNG -->
           <details class="settings-accordion rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <summary>
-              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten importieren / exportieren</span></p>
+              <div class="min-w-0"><p class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2"><svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg><span>Daten exportieren / importieren</span></p>
               <p class="text-[11px] text-slate-500 mt-1">Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.</p></div>
               <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </summary>
@@ -6604,15 +6620,27 @@
             <button id="backup-tab-import" type="button" onclick="switchBackupMode('import')" class="flex-1 rounded-md px-3 py-2 text-xs font-bold" data-i18n="import">Importieren</button>
           </div>
           <section id="backup-export-panel" class="space-y-3">
-            <div class="rounded-lg border border-slate-200 p-3"><p class="text-xs font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p><p class="mt-1 text-[11px] text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p><label class="mt-3 flex items-start gap-2 text-[11px] text-slate-700"><input id="backup-include-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Dokumente exportieren</strong><span class="block text-slate-500">Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.</span></span></label>
-              <button type="button" onclick="createBackupZip()" class="mt-3 rounded-md bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 cursor-pointer" data-i18n="createExport">Export erstellen</button>
+            <div class="backup-export-top-grid">
+              <div class="backup-export-intro rounded-lg border border-slate-200 p-4">
+                <p class="text-sm font-semibold" data-i18n="exportDesc">Erstelle eine ZIP-Sicherung des aktuellen Datenstands.</p>
+                <p class="mt-2 text-xs text-slate-500" data-i18n="exportHint">Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.</p>
+                <label class="mt-4 flex items-start gap-2 text-xs text-slate-700"><input id="backup-include-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Dokumente exportieren</strong><span class="block mt-1 text-slate-500">Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.</span></span></label>
+              </div>
+              <div class="backup-export-action-card rounded-lg border border-slate-200 p-4">
+                <button type="button" onclick="createBackupZip()" class="backup-export-create-button" data-i18n="createExport"><span aria-hidden="true">↓</span><span>Export<br>erstellen</span></button>
+              </div>
             </div>
-            <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
+            <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-4 space-y-3" aria-live="polite"></div>
           </section>
           <section id="backup-import-panel" class="hidden space-y-3">
-            <div class="backup-import-grid">
-              <div class="backup-import-card rounded-lg border border-slate-200 p-3 space-y-2"><p class="text-xs font-semibold" data-i18n="localZipTitle">Lokale ZIP-Sicherung</p><div class="flex flex-wrap items-center gap-2"><label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">ZIP-Datei auswählen</label><span id="backup-file-name" class="text-xs text-slate-500">Keine Datei ausgewählt</span><input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)"></div><p class="text-[11px] text-slate-500" data-i18n="importHint">Importiere eine ZIP-Sicherung von deinem Gerät. Die Datei wird zuerst geprüft; bestehende Daten werden erst nach deiner Bestätigung ersetzt.</p></div>
-              <div id="google-drive-import-card" class="backup-import-card rounded-lg border border-slate-200 p-3 space-y-2" aria-live="polite"><div><p class="text-xs font-semibold" data-i18n="googleDriveImportTitle">Google-Drive-Import</p><p class="text-[11px] text-slate-500 mt-1" data-i18n="googleDriveImportHint">Ein Backup direkt aus deinem verbundenen Google Drive importieren.</p></div><button id="google-drive-import-button" type="button" onclick="loadGoogleDriveBackups()" disabled class="inline-flex items-center gap-2 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-400 cursor-not-allowed opacity-70" data-i18n="googleDriveImportAction">Google Drive synchronisieren</button><p id="google-drive-import-status" class="text-[11px] text-slate-500" aria-live="polite"></p><div id="google-drive-backup-list" class="hidden space-y-2"></div></div>
+            <div class="backup-import-card w-full rounded-lg border border-slate-200 p-4 space-y-3">
+              <p class="text-sm font-semibold" data-i18n="localZipTitle">Lokale ZIP-Sicherung</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <label for="backup-file-input" class="inline-flex items-center rounded-md border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer" data-i18n="chooseFile">ZIP-Datei auswählen</label>
+                <span id="backup-file-name" class="text-xs text-slate-500">Keine Datei ausgewählt</span>
+                <input id="backup-file-input" type="file" accept=".zip,application/zip" class="sr-only" onchange="updateBackupFileLabel(event);inspectBackupZip(event)">
+              </div>
+              <p class="text-[11px] text-slate-500" data-i18n="importHint">Importiere eine ZIP-Sicherung von deinem Gerät. Die Datei wird zuerst geprüft; bestehende Daten werden erst nach deiner Bestätigung ersetzt.</p>
             </div>
             <div id="backup-import-preview" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
             <div id="backup-import-feedback" class="hidden rounded-lg p-3 text-xs font-semibold"></div>
@@ -15042,7 +15070,7 @@
       'Template-Inhalt':'Template Content','Kategorien':'Categories','Kategorien (':'Categories (','Karten':'Cards','Karten (':'Cards (','und':'and','Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template':'Defines the current day and all future days using the selected template','Datum:':'Date:','Alle Daten anzeigen':'Show all dates','Alle Daten anzeigen (':'Show all dates (','Neue Kategorie hinzufügen (z. B. Planung, Fokus, Rückblick)...':'Add a new category (e.g. Planning, Focus, Review)...','z. B. Arbeits-Template, Wochenend-Template oder Lern-Template':'e.g. Work Template, Weekend Template or Learning Template',
       'Lokale Daten löschen':'Delete Local Data','Löscht alle Focus-Manager-Daten aus der IndexedDB und eventuell noch vorhandene lokale Focus-Manager-Daten in diesem Browser. Anschließend wird der Focus Manager auf seine Standardeinstellungen zurückgesetzt.':'Deletes all Focus Manager data from IndexedDB and any remaining local Focus Manager data in this browser. The Focus Manager will then be restored to its default settings.','Alle Focus-Manager-Daten löschen':'Delete all Focus Manager data','Bist du sicher, dass du alle Focus-Manager-Daten aus IndexedDB und dem lokalen Speicher löschen möchtest?':'Are you sure you want to delete all Focus Manager data from IndexedDB and local storage?','Ja':'Yes','Nein':'No',
       'My Quote · Zitat auswählen':'My Quote · Select Quote','Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu':'Choose your active quote or add a new one',
-      'Daten importieren / exportieren':'Import / Export Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
+      'Daten exportieren / importieren':'Export / Import Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
       'Gehe zu':'Go to','Datensicherung':'Backup','Exportiere oder importiere deine Focus Manager Daten.':'Export or import your Focus Manager data.',
       'Erstelle eine ZIP-Sicherung des aktuellen Datenstands.':'Create a ZIP backup of your current data.',
       'Der Export enthält deine Konfiguration und alle vier Quartale des aktuellen Kalenderjahres.':'The export includes your configuration and all four quarters of the current calendar year.',
@@ -15780,8 +15808,7 @@
     let backupPreviewObjectUrl = null;
 
     function backupFormatSize(byteLength) {
-      const kb = byteLength / 1024;
-      return (kb < 10 ? kb.toFixed(1) : kb.toFixed(1)) + ' KB';
+      return (Math.max(0, Number(byteLength) || 0) / (1024 * 1024)).toFixed(1) + ' MB';
     }
     function backupHighlightJson(source) {
       const safe = escapeHtml(source);
@@ -15888,7 +15915,7 @@
     async function createBackupZip(onProgress) {
       const result = document.getElementById('backup-export-result');
       result.classList.remove('hidden');
-      result.innerHTML = `<p class="text-xs text-slate-500">${appLanguage==='en'?'Preparing backup…':'Sicherung wird erstellt…'}</p>`;
+      result.innerHTML = `<div class="backup-export-progress"><div class="backup-export-progress-heading"><span class="backup-export-spinner" aria-hidden="true"></span><span>${appLanguage==='en'?'Export (.ZIP) is being created…':'Export (.ZIP) wird erstellt …'}</span></div><div class="flex items-center gap-3 mt-4"><div class="backup-export-progress-track"><div id="backup-export-progress-fill" class="backup-export-progress-fill"></div></div><strong id="backup-export-progress-percent" class="text-xs tabular-nums text-slate-700">0 %</strong></div><div class="backup-export-progress-meta"><span id="backup-export-progress-bytes">0 MB von 0 MB</span><span id="backup-export-progress-file" class="truncate"></span></div></div>`;
       if (typeof JSZip === 'undefined') { result.innerHTML=`<p class="text-xs text-red-600">JSZip konnte nicht geladen werden.</p>`; return; }
       try {
         const year=new Date().getFullYear(), includeGuides=!!document.getElementById('backup-include-guides')?.checked;
@@ -15970,21 +15997,30 @@
         zip.file('config.json',files[0].content); const folder=zip.folder('planning'); files.slice(1,5).forEach(f=>folder.file(f.name,f.content));
         if(includeGuides){const guideFile=files[5];folder.file(`documents/${guideFile.name}`,guideFile.content);}
         let lastProgressAt=0,lastProgressPercent=0,smoothedRate=0;
+        const estimatedTotalBytes=Object.values(zip.files).reduce((total,entry)=>total+(Number(entry?._data?.uncompressedSize)||0),0);
         backupZipBlob=await zip.generateAsync({type:'blob',compression:'STORE',streamFiles:true},metadata=>{
-          if(typeof onProgress!=='function')return;
           const now=Date.now(),percent=Math.max(0,Math.min(100,Number(metadata?.percent)||0));
           if(lastProgressAt&&now>lastProgressAt&&percent>lastProgressPercent){
             const instantRate=(percent-lastProgressPercent)/((now-lastProgressAt)/1000);
             smoothedRate=smoothedRate?smoothedRate*.65+instantRate*.35:instantRate;
           }
           if(percent>lastProgressPercent){lastProgressPercent=percent;lastProgressAt=now;}
+          const completedBytes=estimatedTotalBytes*percent/100;
+          const fill=document.getElementById('backup-export-progress-fill');
+          const percentLabel=document.getElementById('backup-export-progress-percent');
+          const bytesLabel=document.getElementById('backup-export-progress-bytes');
+          const fileLabel=document.getElementById('backup-export-progress-file');
+          if(fill)fill.style.width=percent+'%';
+          if(percentLabel)percentLabel.textContent=Math.round(percent)+' %';
+          if(bytesLabel)bytesLabel.textContent=backupFormatSize(completedBytes)+' von '+backupFormatSize(estimatedTotalBytes);
+          if(fileLabel)fileLabel.textContent=metadata?.currentFile||'';
           const remaining=percent>=100?0:(smoothedRate>0?(100-percent)/smoothedRate:null);
-          onProgress({percent,remainingSeconds:remaining,currentFile:metadata?.currentFile||''});
+          if(typeof onProgress==='function')onProgress({percent,remainingSeconds:remaining,currentFile:metadata?.currentFile||''});
         });
         backupZipName=makeBackupZipName(new Date());
         if(backupPreviewObjectUrl)URL.revokeObjectURL(backupPreviewObjectUrl); backupPreviewObjectUrl=URL.createObjectURL(backupZipBlob); backupPreviewOpenIndex=-1;
         const size=backupFormatSize(backupZipBlob.size);
-        result.innerHTML=`<div class="backup-export-line"><span class="backup-created-label">${appLanguage==='en'?'Created':'Erstellt'}</span><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span class="backup-export-size">${size}</span><div class="backup-export-actions"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div></div><p class="text-[11px] text-slate-500 mt-2">${includeGuides?(appLanguage==='en'?`Guides and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Dokumente sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Personal guides were excluded as requested.':'Persönliche Dokumente wurden wie gewünscht ausgelassen.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p>`;
+        result.innerHTML=`<div class="backup-export-success"><span class="backup-export-success-icon" aria-hidden="true">✓</span><div class="min-w-0 flex-1"><p class="backup-export-success-title">${appLanguage==='en'?'Export successfully created!':'Export erfolgreich erstellt!'}</p><div class="backup-export-summary"><a id="backup-download-link" class="backup-export-filename" href="${backupPreviewObjectUrl}" download="${backupZipName}">${backupZipName}</a><span> · ${size}</span></div></div></div><div class="backup-export-actions mt-3"><a href="${backupPreviewObjectUrl}" download="${backupZipName}" class="backup-action-button">↓ ${appLanguage==='en'?'Download ZIP':'ZIP herunterladen'}</a><button type="button" onclick="uploadBackupToGoogleDrive()" class="backup-action-button">☁ ${appLanguage==='en'?'Save to Google Drive':'In Google Drive speichern'}</button></div><p class="text-[11px] text-slate-500 mt-3">${includeGuides?(appLanguage==='en'?`Focus data and ${guideAssets.length} image/video file${guideAssets.length===1?'':'s'} are included.`:`Fokusdaten sowie ${guideAssets.length} Bild- und Videodatei(en) sind enthalten.`):(appLanguage==='en'?'Focus data is included. Personal guides were excluded.':'Fokusdaten sind enthalten. Persönliche Dokumente wurden nicht mitgesichert.')}</p><p id="google-drive-upload-status" class="text-[11px] text-slate-500" aria-live="polite"></p><hr class="my-3 border-slate-200">`;
         renderBackupFileList(files);
       } catch(err){
         const message=err?.message||String(err);
@@ -17251,7 +17287,7 @@
       'Kalenderwoche':'Week','Quartalsübersicht':'Quarterly Overview','Monatsübersicht':'Monthly Overview',
       'Neues Zitat eingeben':'Enter a new quote','Akzent-Skin wählen':'Choose Accent Skin',
       'Allgemeines':'General','Template verwalten':'Manage Templates','Template auswählen':'Select Template',
-      'My Quote · Zitat auswählen':'My Quote · Select Quote','Daten importieren / exportieren':'Import / Export Data',
+      'My Quote · Zitat auswählen':'My Quote · Select Quote','Daten exportieren / importieren':'Export / Import Data',
       'Gehe zu':'Go to','Karten-Header':'Card Header','Stunden':'Hours','Minuten':'Minutes','Datei auswählen':'Choose File','Keine Datei ausgewählt':'No file selected','(nicht vergessen)':'(don’t forget)','Zettel · Tagesfazit':'Notes · Daily Reflection','Klicke auf einen beliebigen Tag, um direkt in diese Woche & den Tagesplan zu springen.':'Click any day to jump directly to that week and its daily plan.'
     });
     Object.assign(UI_TRANSLATIONS.en, {
