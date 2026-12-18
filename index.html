@@ -6099,6 +6099,13 @@
   #saved-card-template-manager #saved-template-type-picker { padding:9px 10px; border:1px solid #e2e8f0; border-radius:4px; background:#f8fafc; }
   #saved-card-template-manager .saved-card-template-item { min-height:76px; }
 </style>
+
+<style id="requested-ui-polish-v1">
+  #cloud-sync-modal button[aria-label="Fenster schließen"]{cursor:pointer;transition:background-color .16s ease,color .16s ease,border-color .16s ease}
+  #cloud-sync-modal button[aria-label="Fenster schließen"]:hover{background:#fff1f2!important;border-color:#fda4af!important;color:#be123c!important}
+  #cloud-sync-mode-overwrite{cursor:pointer}
+  #saved-card-template-picker .saved-card-template-manage{margin-right:10px!important;cursor:pointer}
+</style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -7531,13 +7538,21 @@
       </div>
 
       <div id="saved-card-template-manager" class="hidden overflow-y-auto flex-1 py-3 space-y-3">
-        <h2 class="text-base font-bold text-slate-900">Template verwalten</h2>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeSavedCardTemplateManager()" class="flex-1 min-h-[40px] px-3 py-2 rounded-[4px] text-xs font-semibold bg-slate-100 border border-slate-300 cursor-pointer">← Zurück</button>
-          <button id="saved-template-new-button" type="button" onclick="showSavedTemplateTypePicker()" class="flex-1 min-h-[40px] px-3 py-2 rounded-[4px] text-xs font-bold bg-indigo-600 text-white cursor-pointer">+ Neu</button>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900">Karten-Template verwalten</h2>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="closeSavedCardTemplateManager()" class="min-h-[36px] px-3 py-2 rounded-[4px] text-xs font-semibold bg-slate-100 border border-slate-300 cursor-pointer">← Zurück</button>
+            <button id="saved-template-new-button" type="button" onclick="startSavedCardTemplateCreate()" class="min-h-[36px] px-3 py-2 rounded-[4px] text-xs font-bold bg-indigo-600 text-white cursor-pointer">+ Neu</button>
+          </div>
         </div>
-        <div id="saved-template-type-picker" class="hidden items-center justify-between gap-3 flex-wrap"><span class="text-xs font-bold text-slate-600">Kartentyp festlegen</span><div class="card-type-switch"><button id="saved-template-filter-todo" type="button" onclick="setSavedCardTemplateManagerType('todo')" class="card-type-pill is-active">To-Do</button><button id="saved-template-filter-info" type="button" onclick="setSavedCardTemplateManagerType('info')" class="card-type-pill">Info</button></div></div>
-        <div id="saved-card-template-list" class="space-y-2"></div>
+        <div id="saved-template-form-host" class="space-y-3"></div>
+        <details id="saved-card-template-accordion" class="border border-slate-200 rounded-[4px] bg-white">
+          <summary class="px-3 py-2.5 text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+            <span>Meine Karten-Templates (<span id="saved-card-template-count">0</span>)</span>
+            <span aria-hidden="true" class="text-slate-400">⌄</span>
+          </summary>
+          <div id="saved-card-template-list" class="space-y-2 px-3 pb-3"></div>
+        </details>
       </div>
       <div id="card-editor-footer" class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
         <button
@@ -9543,148 +9558,151 @@
       // Die Vorlagenauswahl bleibt bedienbar, damit man ein Template wechseln
       // oder über „Kein Template ausgewählt“ die Bearbeitung wieder freigeben kann.
     }
+    let savedTemplateManagerDomPrepared = false;
+    function prepareSavedTemplateManagerDom() {
+      if (savedTemplateManagerDomPrepared) return;
+      const manager=document.getElementById('saved-card-template-manager');
+      const host=document.getElementById('saved-template-form-host');
+      const header=document.getElementById('card-editor-modal-header');
+      const main=document.getElementById('card-editor-main-content');
+      const footer=document.getElementById('card-editor-footer');
+      if(!manager||!host||!header||!main||!footer)return;
+      manager.insertBefore(header,host);
+      host.appendChild(main);
+      host.appendChild(footer);
+      savedTemplateManagerDomPrepared=true;
+    }
+    function restoreSavedTemplateManagerDom() {
+      if(!savedTemplateManagerDomPrepared)return;
+      const manager=document.getElementById('saved-card-template-manager');
+      const modal=manager?.parentElement;
+      const header=document.getElementById('card-editor-modal-header');
+      const main=document.getElementById('card-editor-main-content');
+      const footer=document.getElementById('card-editor-footer');
+      if(!modal||!header||!main||!footer)return;
+      modal.insertBefore(header,manager);
+      modal.insertBefore(main,manager);
+      modal.appendChild(footer);
+      header.querySelector('#card-editor-modal-header > div:nth-child(2)')?.classList.remove('hidden');
+      const typeLabel=header.querySelector('#card-editor-modal-header > div:first-child span:first-child');
+      if(typeLabel)typeLabel.textContent='Kartentyp';
+      savedTemplateManagerDomPrepared=false;
+    }
+    function setSavedTemplateFormVisible(visible) {
+      prepareSavedTemplateManagerDom();
+      const header=document.getElementById('card-editor-modal-header');
+      const main=document.getElementById('card-editor-main-content');
+      const footer=document.getElementById('card-editor-footer');
+      const manager=document.getElementById('saved-card-template-manager');
+      const newButton=document.getElementById('saved-template-new-button');
+      const typeLabel=header?.querySelector('#card-editor-modal-header > div:first-child span:first-child');
+      if(manager)manager.classList.remove('hidden');
+      if(header)header.classList.toggle('hidden',!visible);
+      if(main)main.classList.toggle('hidden',!visible);
+      if(footer)footer.classList.toggle('hidden',!visible);
+      const titleRow=header?.querySelector('#card-editor-modal-header > div:nth-child(2)');
+      if(titleRow)titleRow.classList.add('hidden');
+      if(typeLabel)typeLabel.textContent='Kartentyp festlegen';
+      if(newButton){newButton.disabled=!!visible;newButton.classList.toggle('opacity-45',!!visible);newButton.classList.toggle('cursor-not-allowed',!!visible);newButton.classList.toggle('cursor-pointer',!visible);}
+      const picker=document.getElementById('saved-card-template-picker');
+      if(picker)picker.classList.add('hidden');
+      const section=document.getElementById('card-editor-section-box');
+      if(section)section.classList.add('hidden');
+      const accordion=document.getElementById('saved-card-template-accordion');
+      if(accordion)accordion.classList.toggle('hidden',!!visible);
+      const heading=document.getElementById('saved-card-template-manager')?.querySelector('h2');
+      if(heading)heading.textContent='Karten-Template verwalten';
+    }
     function renderSavedCardTemplateManager() {
       loadSavedCardTemplates();
-      const list = document.getElementById('saved-card-template-list');
-      if (!list) return;
-      document.getElementById('saved-template-filter-todo')?.classList.toggle('is-active', savedCardTemplateManagerType === 'todo');
-      document.getElementById('saved-template-filter-info')?.classList.toggle('is-active', savedCardTemplateManagerType === 'info');
-      const arr = savedCardTemplates.filter(t => (t.cardType === 'info' ? 'info' : 'todo') === savedCardTemplateManagerType)
-        .sort((a,b) => String(a.title).localeCompare(String(b.title), 'de'));
-      list.innerHTML = arr.length ? arr.map(t => `
-        <div class="saved-card-template-item border border-slate-200 rounded-[4px] p-3 bg-white flex items-start justify-between gap-3">
+      const list=document.getElementById('saved-card-template-list');
+      const count=document.getElementById('saved-card-template-count');
+      if(count)count.textContent=String(savedCardTemplates.length);
+      if(!list)return;
+      const arr=[...savedCardTemplates].sort((a,b)=>String(a.title).localeCompare(String(b.title),'de'));
+      list.innerHTML=arr.length?arr.map(t=>{
+        const tasks=Array.isArray(t.tasks)?t.tasks:[];
+        const isInfo=t.cardType==='info';
+        const mins=isInfo?getInfoCardTotalMinutes(tasks):calculateBlockTotalMinutes(tasks,null);
+        const countLabel=`${tasks.length} ${isInfo?(tasks.length===1?'Info-Punkt':'Info-Punkte'):(tasks.length===1?'To-do':'To-dos')}`;
+        const workload=mins>0?formatMinutesCompact(mins):'–';
+        return `<div class="saved-card-template-item border border-slate-200 rounded-[4px] p-3 bg-white flex items-center justify-between gap-3">
           <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-semibold text-indigo-600 mb-0.5">Typ: ${isInfo?'Info':'To-do'}</div>
             <div class="text-sm font-bold text-slate-900 break-words">${escapeHtml(t.title)}</div>
-            <div class="text-[10px] font-semibold text-indigo-700 mt-0.5">Typ: ${t.cardType === 'info' ? 'Info' : 'To-Do'}</div>
-            <div class="text-xs text-slate-500 mt-1 break-words">${(t.tasks || []).map(x => escapeHtml(x.label)).slice(0,3).join(' · ')}${(t.tasks || []).length > 3 ? ' …' : ''}</div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[11px] text-slate-500"><span>${countLabel}</span><span>Workload: ${escapeHtml(workload)}</span></div>
           </div>
           <div class="flex gap-1 shrink-0">
-            <button type="button" onclick="editSavedCardTemplate('${escapeHtml(t.id)}')" class="p-2 text-slate-500 hover:text-indigo-700 cursor-pointer" title="Bearbeiten" aria-label="Template ${escapeHtml(t.title)} bearbeiten">✎</button>
-            <button type="button" onclick="deleteSavedCardTemplate('${escapeHtml(t.id)}')" class="p-2 text-slate-500 hover:text-rose-600 cursor-pointer" title="Löschen" aria-label="Template ${escapeHtml(t.title)} löschen">⌫</button>
+            <button type="button" onclick="editSavedCardTemplate('${escapeHtml(t.id)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-[4px] text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 cursor-pointer" title="Bearbeiten" aria-label="Template ${escapeHtml(t.title)} bearbeiten">✎</button>
+            <button type="button" onclick="deleteSavedCardTemplate('${escapeHtml(t.id)}')" class="w-8 h-8 inline-flex items-center justify-center rounded-[4px] text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer" title="Löschen" aria-label="Template ${escapeHtml(t.title)} löschen">⌫</button>
           </div>
-        </div>`).join('') :
-        '<div class="text-xs text-slate-400 italic border border-dashed border-slate-200 rounded-[4px] p-4">Noch keine Templates dieses Typs vorhanden.</div>';
+        </div>`;
+      }).join(''):'<div class="text-xs text-slate-400 italic border border-dashed border-slate-200 rounded-[4px] p-4">Noch keine Karten-Templates vorhanden.</div>';
     }
     function showSavedTemplateManagerView() {
-      document.getElementById('card-editor-modal-header')?.classList.add('hidden');
-      document.getElementById('card-editor-main-content')?.classList.add('hidden');
-      document.getElementById('card-editor-footer')?.classList.add('hidden');
-      document.getElementById('saved-card-template-manager')?.classList.remove('hidden');
-      document.getElementById('saved-template-type-picker')?.classList.add('hidden');
-      const add = document.getElementById('saved-template-new-button');
-      if (add) { add.textContent = '+ Neu'; add.onclick = showSavedTemplateTypePicker; }
+      prepareSavedTemplateManagerDom();
+      const manager=document.getElementById('saved-card-template-manager');
+      manager?.classList.remove('hidden');
+      setSavedTemplateFormVisible(false);
+      const add=document.getElementById('saved-template-new-button');
+      if(add){add.textContent='+ Neu';add.disabled=false;add.onclick=startSavedCardTemplateCreate;}
+      const accordion=document.getElementById('saved-card-template-accordion');
+      if(accordion)accordion.open=false;
       renderSavedCardTemplateManager();
     }
     function openSavedCardTemplateManager() {
       loadSavedCardTemplates();
-      if (!savedCardTemplateManagerOpen && cardEditorState.targetContext !== 'saved-card-template') {
-        savedCardTemplateReturnState = cloneSavedCardEditorState(cardEditorState);
-      }
-      savedCardTemplateManagerOpen = true;
+      if(!savedCardTemplateManagerOpen&&cardEditorState.targetContext!=='saved-card-template')savedCardTemplateReturnState=cloneSavedCardEditorState(cardEditorState);
+      savedCardTemplateManagerOpen=true;
+      document.getElementById('card-editor-modal')?.classList.remove('hidden');
       showSavedTemplateManagerView();
     }
-    function showSavedTemplateTypePicker() {
-      const picker = document.getElementById('saved-template-type-picker');
-      picker?.classList.remove('hidden');
-      picker?.classList.add('flex');
-      const add = document.getElementById('saved-template-new-button');
-      if (add) { add.textContent = 'Erstellen →'; add.onclick = createSavedCardTemplate; }
-      renderSavedCardTemplateManager();
+    function startSavedCardTemplateCreate() {
+      if(!savedCardTemplateManagerOpen)return;
+      savedCardTemplateManagerOpen=true;
+      cardEditorState={...cardEditorState,targetContext:'saved-card-template',mode:'create',cardType:'todo',savedTemplateId:null,savedTemplateLocked:false,appliedSavedTemplateId:null,title:'',duration:'',durationAmount:'',durationUnit:'minutes',barColor:'#4f46e5',candidateColor:'#4f46e5',tasks:[],editingDraftTaskId:null,isCustomPaletteOpen:false,isSwatchDeleteMode:false};
+      setSavedTemplateFormVisible(true);
+      const typeTodo=document.getElementById('btn-card-type-todo');
+      const typeInfo=document.getElementById('btn-card-type-info');
+      typeTodo?.classList.add('is-active');typeInfo?.classList.remove('is-active');
+      typeTodo?.setAttribute('aria-selected','true');typeInfo?.setAttribute('aria-selected','false');
+      syncCardEditorModalDom('Neues Template erstellen','Hinzufügen',false);
+      const titleRow=document.querySelector('#card-editor-modal-header > div:nth-child(2)');titleRow?.classList.add('hidden');
+      setSavedTemplateFormVisible(true);
+      const submit=document.getElementById('card-editor-submit-btn');if(submit)submit.textContent='Hinzufügen';
     }
     function closeSavedCardTemplateManager() {
-      savedCardTemplateManagerOpen = false;
+      savedCardTemplateManagerOpen=false;
       document.getElementById('saved-card-template-manager')?.classList.add('hidden');
-      document.getElementById('saved-template-type-picker')?.classList.add('hidden');
-      document.getElementById('saved-template-type-picker')?.classList.remove('flex');
-      if (savedCardTemplateReturnState) {
-        cardEditorState = cloneSavedCardEditorState(savedCardTemplateReturnState);
-        savedCardTemplateReturnState = null;
-      } else {
-        cardEditorState.targetContext = 'day';
-        cardEditorState.savedTemplateLocked = false;
-      }
+      restoreSavedTemplateManagerDom();
+      if(savedCardTemplateReturnState){cardEditorState=cloneSavedCardEditorState(savedCardTemplateReturnState);savedCardTemplateReturnState=null;}
+      else{cardEditorState.targetContext='day';cardEditorState.savedTemplateLocked=false;}
       document.getElementById('card-editor-modal-header')?.classList.remove('hidden');
       document.getElementById('card-editor-main-content')?.classList.remove('hidden');
       document.getElementById('card-editor-footer')?.classList.remove('hidden');
-      const title = cardEditorState.mode === 'edit' ? 'Karteikarte bearbeiten' : 'Neue Karteikarte erstellen';
-      const submit = cardEditorState.mode === 'edit' ? 'Änderungen speichern' : 'Karte hinzufügen';
-      syncCardEditorModalDom(title, submit, cardEditorState.mode === 'edit');
+      const title=cardEditorState.mode==='edit'?'Karteikarte bearbeiten':'Neue Karteikarte erstellen';
+      const submit=cardEditorState.mode==='edit'?'Änderungen speichern':'Karte hinzufügen';
+      syncCardEditorModalDom(title,submit,cardEditorState.mode==='edit');
     }
     function setSavedCardTemplateManagerType(type) {
-      savedCardTemplateManagerType = type === 'info' ? 'info' : 'todo';
-      renderSavedCardTemplateManager();
+      cardEditorState.cardType=type==='info'?'info':'todo';
+      syncCardEditorTypeUi();
+      renderCardEditorTasksList();
     }
-    function createSavedCardTemplate() {
-      const type = savedCardTemplateManagerType === 'info' ? 'info' : 'todo';
-      cardEditorState = {
-        ...cardEditorState,
-        targetContext: 'saved-card-template',
-        mode: 'create',
-        cardType: type,
-        savedTemplateId: null,
-        savedTemplateLocked: false,
-        appliedSavedTemplateId: null,
-        title: '',
-        duration: '',
-        durationAmount: '',
-        durationUnit: 'minutes',
-        barColor: '#4f46e5',
-        candidateColor: '#4f46e5',
-        tasks: [],
-        editingDraftTaskId: null,
-        isCustomPaletteOpen: false,
-        isSwatchDeleteMode: false
-      };
-      savedCardTemplateManagerOpen = false;
-      document.getElementById('saved-card-template-manager')?.classList.add('hidden');
-      document.getElementById('saved-template-type-picker')?.classList.add('hidden');
-      document.getElementById('saved-template-type-picker')?.classList.remove('flex');
-      document.getElementById('card-editor-modal-header')?.classList.remove('hidden');
-      document.getElementById('card-editor-main-content')?.classList.remove('hidden');
-      document.getElementById('card-editor-footer')?.classList.remove('hidden');
-      syncCardEditorModalDom('Neues Template erstellen', 'Hinzufügen', false);
-    }
+    function createSavedCardTemplate() { startSavedCardTemplateCreate(); }
     function editSavedCardTemplate(id) {
-      const t = savedCardTemplates.find(x => x.id === id);
-      if (!t) return;
-      cardEditorState = {
-        ...cardEditorState,
-        targetContext: 'saved-card-template',
-        mode: 'edit',
-        cardType: t.cardType === 'info' ? 'info' : 'todo',
-        savedTemplateId: id,
-        savedTemplateLocked: false,
-        appliedSavedTemplateId: null,
-        title: t.title || '',
-        duration: '',
-        durationAmount: '',
-        durationUnit: 'minutes',
-        barColor: t.barColor || '#4f46e5',
-        candidateColor: t.barColor || '#4f46e5',
-        tasks: (t.tasks || []).map((x,i) => ({
-          id: `tpl-edit-${i}`,
-          label: x.label,
-          done: false,
-          focusDuration: x.focusDuration ? { amount: x.focusDuration.amount, unit: x.focusDuration.unit } : null
-        })),
-        editingDraftTaskId: null,
-        isCustomPaletteOpen: false,
-        isSwatchDeleteMode: false
-      };
-      savedCardTemplateManagerOpen = false;
-      document.getElementById('saved-card-template-manager')?.classList.add('hidden');
-      document.getElementById('card-editor-modal-header')?.classList.remove('hidden');
-      document.getElementById('card-editor-main-content')?.classList.remove('hidden');
-      document.getElementById('card-editor-footer')?.classList.remove('hidden');
-      syncCardEditorModalDom('Template bearbeiten', 'Speichern', false);
+      const t=savedCardTemplates.find(x=>x.id===id);if(!t)return;
+      if(!savedCardTemplateManagerOpen&&cardEditorState.targetContext!=='saved-card-template')savedCardTemplateReturnState=cloneSavedCardEditorState(cardEditorState);
+      savedCardTemplateManagerOpen=true;
+      cardEditorState={...cardEditorState,targetContext:'saved-card-template',mode:'edit',cardType:t.cardType==='info'?'info':'todo',savedTemplateId:id,savedTemplateLocked:false,appliedSavedTemplateId:null,title:t.title||'',duration:'',durationAmount:'',durationUnit:'minutes',barColor:t.barColor||'#4f46e5',candidateColor:t.barColor||'#4f46e5',tasks:(t.tasks||[]).map((x,i)=>({id:`tpl-edit-${i}`,label:x.label,done:false,focusDuration:x.focusDuration?{amount:x.focusDuration.amount,unit:x.focusDuration.unit}:null})),editingDraftTaskId:null,isCustomPaletteOpen:false,isSwatchDeleteMode:false};
+      setSavedTemplateFormVisible(true);
+      syncCardEditorModalDom('Template bearbeiten','Speichern',false);
+      setSavedTemplateFormVisible(true);
+      const submit=document.getElementById('card-editor-submit-btn');if(submit)submit.textContent='Speichern';
     }
     function deleteSavedCardTemplate(id) {
-      const t = savedCardTemplates.find(x => x.id === id);
-      if (!t || !confirm(`Template „${t.title}“ wirklich löschen?`)) return;
-      savedCardTemplates = savedCardTemplates.filter(x => x.id !== id);
-      persistSavedCardTemplates();
-      renderSavedCardTemplateManager();
-      refreshSavedCardTemplatePicker();
+      const t=savedCardTemplates.find(x=>x.id===id);if(!t||!confirm(`Template „${t.title}“ wirklich löschen?`))return;
+      savedCardTemplates=savedCardTemplates.filter(x=>x.id!==id);persistSavedCardTemplates();renderSavedCardTemplateManager();refreshSavedCardTemplatePicker();
     }
 
     // ==================== KARTEN-EDITOR STATE (TAGESPLAN & TEMPLATE) ====================
@@ -15895,7 +15913,7 @@
             const guideFolder=`planning/documents/${guideFolderName}`;
             let imageIndex=0,videoIndex=0;
             let html=String(guide.content||'');
-            const srcPattern=/(<(?:img|video)\b[^>]*?\bsrc\s*=\s*)(["'])(?:data:[^"']+|blob:[^"']+)\2/gi;
+            const srcPattern=/(<(?:img|video)\b[^>]*?\bsrc\s*=\s*)(["'])(data:[^"']+|blob:[^"']+)\2/gi;
             const matches=[...html.matchAll(srcPattern)];
             for(const match of matches){
               const isVideo=/^<video\b/i.test(match[1]);
