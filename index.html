@@ -5007,10 +5007,10 @@
     #guides-page .guide-detail-top .guide-icon-button.edit{width:30px;min-width:30px;height:30px}
     .backup-top-back,.backup-bottom-back{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1.5px solid #cbd2dc;border-radius:7px;background:#f8fafc;color:#475569;font-size:11px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
     .backup-top-back:hover,.backup-bottom-back:hover{background:#eef1f5;border-color:#9aa5b3;color:#1e293b;box-shadow:0 1px 3px rgba(15,23,42,.07)}
-    .backup-export-top-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:stretch}
+    .backup-export-top-grid{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:12px;align-items:stretch}
     .backup-export-intro,.backup-export-action-card{background:#fff;min-width:0}
     .backup-export-action-card{display:flex;align-items:stretch;padding:0!important;border:0!important;background:transparent!important}
-    .backup-export-create-button{width:100%;min-height:54px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;border-radius:9px;background:var(--action-solid,var(--accent,#4f46e5));color:var(--action-text,#fff);font-size:13px;font-weight:750;line-height:1.2;transition:background .15s,transform .15s;cursor:pointer}
+    .backup-export-create-button{width:50px;min-width:50px;height:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:9px;background:var(--action-solid,var(--accent,#4f46e5));color:var(--action-text,#fff);font-size:11px;font-weight:750;line-height:1.2;text-align:center;padding:6px 2px;transition:background .15s,transform .15s;cursor:pointer}
     .backup-export-create-button:hover{background:var(--action-hover,var(--accent,#4338ca))}
     .backup-export-create-button:active{transform:scale(.99)}
     .backup-export-progress{padding:4px 0 2px}
@@ -5024,7 +5024,18 @@
     .backup-export-success-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#dcfce7;color:#15803d;font-size:20px;font-weight:800}
     .backup-export-success-title{font-size:14px;font-weight:750;color:#15803d}
     .backup-export-summary{margin-top:3px;color:#64748b;font-size:11px}
-    @media(max-width:640px){.backup-export-top-grid{grid-template-columns:minmax(0,1fr)}.backup-export-action-card,.backup-export-create-button{width:100%}.backup-export-create-button{min-height:54px;flex-direction:row}}
+    .backup-import-structure{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+    .backup-import-structure-col{min-width:0}
+    .backup-import-structure-col+ .backup-import-structure-col{border-left:1px solid #e2e8f0;padding-left:14px}
+    .backup-import-path-heading{font-size:11px;font-weight:750;color:#334155;padding-bottom:6px;border-bottom:1px solid #e2e8f0;overflow-wrap:anywhere}
+    .backup-import-path-detail{font-size:11px;color:#64748b;margin-top:7px;overflow-wrap:anywhere}
+    .backup-import-folder-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+    .backup-import-folder-tag{font-size:10px;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:5px;padding:3px 6px;overflow-wrap:anywhere}
+    .backup-import-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px}
+    .backup-import-action-button{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#64748b;font-size:11px;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+    .backup-import-action-button:hover{background:#f8fafc;border-color:#94a3b8;color:#334155}
+    .backup-import-action-button.primary{color:#475569;border-color:#aeb8c5}
+    @media(max-width:640px){.backup-export-top-grid{grid-template-columns:minmax(0,1fr)}.backup-export-action-card,.backup-export-create-button{width:100%;min-width:0}.backup-export-create-button{height:auto;min-height:54px;flex-direction:row;font-size:13px;padding:10px}.backup-import-structure{grid-template-columns:minmax(0,1fr);gap:10px}.backup-import-structure-col+ .backup-import-structure-col{border-left:0;border-top:1px solid #e2e8f0;padding-left:0;padding-top:10px}}
     #backup-view [role="tablist"] button{cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
     #backup-view [role="tablist"] button:hover{background:var(--soft-accent,#eef2ff);color:var(--accent,#4f46e5)}
     .backup-view-heading{padding-bottom:10px;border-bottom:1px solid #e2e8f0}
@@ -6629,7 +6640,7 @@
                 <label class="mt-4 flex items-start gap-2 text-xs text-slate-700"><input id="backup-include-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Dokumente exportieren</strong><span class="block mt-1 text-slate-500">Optional: persönliche Dokumente, Kategorien, Galerieboxen und Bilddateien mit sichern. Standardmäßig deaktiviert.</span></span></label>
               </div>
               <div class="backup-export-action-card">
-                <button type="button" onclick="createBackupZip()" class="backup-export-create-button" data-i18n="createExport"><span>Export erstellen</span></button>
+                <button type="button" onclick="createBackupZip()" class="backup-export-create-button" data-i18n="createExport"><span>Export</span><span>erstellen</span></button>
               </div>
             </div>
             <div id="backup-export-result" class="hidden rounded-lg border border-slate-200 p-4 space-y-3" aria-live="polite"></div>
@@ -6644,7 +6655,7 @@
               </div>
               <p class="text-[11px] text-slate-500" data-i18n="importHint">Importiere eine ZIP-Sicherung von deinem Gerät. Die Datei wird zuerst geprüft; bestehende Daten werden erst nach deiner Bestätigung ersetzt.</p>
             </div>
-            <div id="backup-import-preview" class="hidden rounded-lg border border-slate-200 p-3 space-y-3"></div>
+            <div id="backup-import-preview" class="hidden w-full space-y-3"></div>
             <div id="backup-import-feedback" class="hidden rounded-lg p-3 text-xs font-semibold"></div>
           </section>
           <div class="mt-3 pt-1">
@@ -15354,32 +15365,19 @@
         const usage=Number(estimate?.usage||0),quota=Number(estimate?.quota||0),available=Math.max(0,quota-usage);
         const nearLimit=!!quota && payloadBytes>available*0.85;
         const formatBytes=n=>n<1024*1024?`${(n/1024).toFixed(1)} KB`:`${(n/1024/1024).toFixed(2)} MB`;
-        const tree={dirs:{},files:[]};
-        names.forEach(path=>{
-          const parts=String(path).split('/').filter(Boolean);let node=tree;
-          parts.forEach((part,index)=>{
-            if(index===parts.length-1){if(/\.json$/i.test(part))node.files.push(part);}
-            else node=node.dirs[part]||(node.dirs[part]={dirs:{},files:[]});
-          });
-        });
-        const mediaByFolder={};
-        names.forEach(path=>{if(/\.(?:png|jpe?g|gif|webp|svg|mp4|webm|mov|m4v)$/i.test(path)){const folder=path.split('/').slice(0,-1).join('/');mediaByFolder[folder]=(mediaByFolder[folder]||{images:0,videos:0})[/\.(?:mp4|webm|mov|m4v)$/i.test(path)?'videos':'images']+1;}});
-        function renderBackupTree(node,path='',depth=0){
-          const rows=[];
-          Object.keys(node.dirs).sort((a,b)=>a.localeCompare(b,'de')).forEach(name=>{
-            const full=path?path+'/'+name:name,counts=mediaByFolder[full]||{images:0,videos:0};
-            const descendants=Object.keys(mediaByFolder).filter(k=>k===full||k.startsWith(full+'/')).reduce((a,k)=>({images:a.images+mediaByFolder[k].images,videos:a.videos+mediaByFolder[k].videos}),{images:0,videos:0});
-            const countLabel=[descendants.images?`${descendants.images} Bilder`: '',descendants.videos?`${descendants.videos} Videos`: ''].filter(Boolean).join(' · ');
-            rows.push(`<li class="py-0.5"><div class="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span aria-hidden="true">📁</span><strong>${escapeHtml(name)}/</strong>${countLabel?`<span class="text-[10px] text-slate-500">(${countLabel})</span>`:''}</div>${renderBackupTree(node.dirs[name],full,depth+1)}</li>`);
-          });
-          node.files.sort((a,b)=>a.localeCompare(b,'de')).forEach(name=>rows.push(`<li class="py-0.5 flex items-center gap-2"><span aria-hidden="true">▤</span><span>${escapeHtml(name)}</span></li>`));
-          return rows.length?`<ul class="${depth?'ml-4 border-l border-slate-200 pl-3 ':''}space-y-0.5 text-[11px] text-slate-700">${rows.join('')}</ul>`:'';
-        }
-        const dataStructure=`<div class="mt-2 rounded-md border border-slate-200 bg-white p-3"><p class="text-xs font-bold">Erkannte Datenstruktur</p>${renderBackupTree(tree)||'<p class="mt-1 text-[11px] text-slate-500">Keine Verzeichnisstruktur gefunden.</p>'}</div>`;
-        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700 cursor-pointer"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600" onchange="updateBackupImportGuidePreview()"><span><strong>Meine vorhandenen Dokumente mit dem Backup überschreiben</strong><span class="block text-[11px] text-slate-500">Standardmäßig werden nur neue Dokumente ergänzt. Wenn du diese Option aktivierst, werden vorhandene Dokumente durch die Versionen aus dem Backup ersetzt. Andere lokale Dokumente, die im Backup nicht vorkommen, bleiben erhalten.</span></span></label><div id="backup-import-guide-match" class="mt-2"></div>`:'';
+        const planningFiles=names.map(n=>String(n)).filter(n=>/^planning\/[^/]+\.json$/i.test(n)).sort((a,b)=>a.localeCompare(b,'de'));
+        const guideFolderSet=new Set();
+        names.forEach(path=>{const parts=String(path).split('/').filter(Boolean);if(parts.length>=4&&parts[0]==='planning'&&parts[1]==='documents')guideFolderSet.add(parts[2]);});
+        const guideFolders=[...guideFolderSet].sort((a,b)=>a.localeCompare(b,'de'));
+        const documentsIndex=names.map(n=>String(n)).find(n=>/^planning\/documents\/[^/]+-documents\.json$/i.test(n))||'';
+        const rootConfig=names.map(n=>String(n)).find(n=>n.toLowerCase()==='config.json')||'config.json';
+        const folderTags=guideFolders.map(name=>`<span class="backup-import-folder-tag">\\${escapeHtml(name)}</span>`).join('');
+        const planningFileLabels=planningFiles.map(path=>`<div class="backup-import-path-detail">${escapeHtml(path.split('/').pop())}</div>`).join('');
+        const dataStructure=`<div class="mt-2 w-full rounded-lg border border-slate-200 bg-white p-4"><p class="text-xs font-bold text-slate-800">Erkannte Datenstruktur</p><div class="backup-import-structure mt-3"><div class="backup-import-structure-col"><div class="backup-import-path-heading">\\planning</div><div class="backup-import-path-detail">\\documents (${guideFolders.length})</div>${planningFileLabels||'<div class="backup-import-path-detail">Keine Fokusdateien gefunden</div>'}<div class="backup-import-path-detail">\\${escapeHtml(rootConfig)}</div></div><div class="backup-import-structure-col"><div class="backup-import-path-heading">\\planning\\documents</div><div class="backup-import-folder-tags">${folderTags||'<span class="backup-import-path-detail">Keine Dokumentenordner gefunden</span>'}</div>${documentsIndex?`<div class="backup-import-path-detail mt-3">${escapeHtml(documentsIndex.split('/').pop())}</div>`:''}</div></div></div>`;
+        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-3 text-xs text-slate-700 cursor-pointer"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Meine lokalen Dokumente mit Backup überschreiben</strong></span></label>`:'';
         const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
         const target=preview||document.getElementById('cloud-sync-import-confirm');
-        if(preview){preview.innerHTML=`${dataStructure}${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');if(guides.length)await updateBackupImportGuidePreview();}
+        if(preview){preview.innerHTML=`${dataStructure}${capacity}${guideOption}<div class="backup-import-actions"><button type="button" onclick="cancelBackupImportPreview()" class="backup-import-action-button">Abbrechen</button><button type="button" onclick="confirmBackupImport()" class="backup-import-action-button primary">Übernehmen</button></div>`;preview.classList.remove('hidden');}
         report({phase:'Backup vollständig geprüft',percent:100,detail:'Import ist bereit'});
         return true;
       }catch(err){
@@ -15746,6 +15744,13 @@
         }
         throw error;
       }
+    }
+    function cancelBackupImportPreview(){
+      pendingImportData=null; pendingBackupZip=null; pendingBackupGuideMediaBytes=0;
+      const preview=document.getElementById('backup-import-preview');if(preview){preview.innerHTML='';preview.classList.add('hidden');}
+      const input=document.getElementById('backup-file-input');if(input)input.value='';
+      const label=document.getElementById('backup-file-name');if(label)label.textContent=appLanguage==='en'?'No file selected':'Keine Datei ausgewählt';
+      const feedback=document.getElementById('backup-import-feedback');if(feedback){feedback.textContent='';feedback.classList.add('hidden');}
     }
     async function confirmBackupImport(){
       const feedback=document.getElementById('backup-import-feedback');
