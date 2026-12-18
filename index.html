@@ -17740,7 +17740,7 @@
         <div class="flex items-center gap-2"><span class="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6 6 0 0 0-11.5 1.8A3.8 3.8 0 0 0 7 17h3"/><path d="m14 13-4 4m0-4 4 4"/></svg></span><h2 id="cloud-sync-not-configured-title" class="text-sm font-bold text-slate-900">Kein Cloud-Zugang eingerichtet</h2></div>
         <button type="button" onclick="closeCloudSyncNotConfigured()" aria-label="Schließen" class="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 text-slate-500 hover:bg-slate-50">×</button>
       </div>
-      <p class="mt-3 text-xs leading-relaxed text-slate-600">Richte zuerst Google Drive in den Einstellungen ein. Danach kannst du deine Daten in die Cloud hochladen oder den lokalen Stand aus einer Cloud-Sicherung wiederherstellen.</p>
+      <p class="mt-3 text-xs leading-relaxed text-slate-600">Richte zuerst Google Drive in den Einstellungen ein. Danach kannst du deine Daten in die Cloud hochladen oder den lokalen Stand mit dem Stand aus der Cloud überschreiben.</p>
       <div class="mt-5 flex justify-end gap-2">
         <button type="button" onclick="closeCloudSyncNotConfigured()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Schließen</button>
         <button type="button" onclick="closeCloudSyncNotConfigured();openSettingsModal();setTimeout(()=>{const section=document.getElementById('google-drive-settings');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'center'});}},80)" class="rounded-md bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-700">Einstellungen öffnen</button>
@@ -17896,11 +17896,25 @@
 
 
 <style id="focus-manager-category-filter-final-spacing">
-  /* Kategorien-Dropdown: gewünschte Innenabstände und kompakter, header-identischer Einstellungsbutton. */
-  #guides-page #guide-category-filter{padding-left:12px!important;background-position:right 12px center!important;padding-right:34px!important;}
-  #guides-page .guide-category-settings-button{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important;padding:0!important;align-self:center!important;color:#94a3b8!important;border-color:#d1d5db!important;background:#fff!important;}
+  /* Kategorien-Dropdown: Text und Pfeil etwas weiter nach innen ausrichten. */
+  #guides-page #guide-category-filter{
+    padding-left:8px!important;
+    padding-right:44px!important;
+    background-position:right 18px center!important;
+  }
+  /* Der Button bleibt kompakt; das originale Header-Zahnrad sitzt exakt mittig. */
+  #guides-page .guide-category-settings-button{
+    width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;
+    flex:0 0 30px!important;padding:0!important;margin:0!important;align-self:center!important;
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    line-height:0!important;box-sizing:border-box!important;
+    color:#94a3b8!important;border-color:#d1d5db!important;background:#fff!important;
+  }
   #guides-page .guide-category-settings-button:hover{color:#64748b!important;background:#f8fafc!important;border-color:#cbd5e1!important;}
-  #guides-page .guide-category-settings-button svg{width:17px!important;height:17px!important;fill:currentColor!important;stroke:none!important;}
+  #guides-page .guide-category-settings-button svg{
+    display:block!important;width:18px!important;height:18px!important;flex:0 0 18px!important;
+    margin:0!important;padding:0!important;fill:currentColor!important;stroke:none!important;
+  }
 </style>
 </body>
 </html>
