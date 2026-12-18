@@ -15354,11 +15354,32 @@
         const usage=Number(estimate?.usage||0),quota=Number(estimate?.quota||0),available=Math.max(0,quota-usage);
         const nearLimit=!!quota && payloadBytes>available*0.85;
         const formatBytes=n=>n<1024*1024?`${(n/1024).toFixed(1)} KB`:`${(n/1024/1024).toFixed(2)} MB`;
-        const fileList=names.map(n=>`<li class="text-xs text-slate-700">${escapeHtml(n)}</li>`).join('');
-        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600"><span><strong>Meine Dokumente und Bilder mit übernehmen</strong><span class="block text-[11px] text-slate-500">${guides.length} Dokument(e), ${guideImageCount} Bild(er), ca. ${formatBytes(guideImageBytes)} Bilddaten. Aktiviere die Option nur, wenn du private Dokumente und Bilder übernehmen möchtest.</span></span></label>`:'';
+        const tree={dirs:{},files:[]};
+        names.forEach(path=>{
+          const parts=String(path).split('/').filter(Boolean);let node=tree;
+          parts.forEach((part,index)=>{
+            if(index===parts.length-1){if(/\.json$/i.test(part))node.files.push(part);}
+            else node=node.dirs[part]||(node.dirs[part]={dirs:{},files:[]});
+          });
+        });
+        const mediaByFolder={};
+        names.forEach(path=>{if(/\.(?:png|jpe?g|gif|webp|svg|mp4|webm|mov|m4v)$/i.test(path)){const folder=path.split('/').slice(0,-1).join('/');mediaByFolder[folder]=(mediaByFolder[folder]||{images:0,videos:0})[/\.(?:mp4|webm|mov|m4v)$/i.test(path)?'videos':'images']+1;}});
+        function renderBackupTree(node,path='',depth=0){
+          const rows=[];
+          Object.keys(node.dirs).sort((a,b)=>a.localeCompare(b,'de')).forEach(name=>{
+            const full=path?path+'/'+name:name,counts=mediaByFolder[full]||{images:0,videos:0};
+            const descendants=Object.keys(mediaByFolder).filter(k=>k===full||k.startsWith(full+'/')).reduce((a,k)=>({images:a.images+mediaByFolder[k].images,videos:a.videos+mediaByFolder[k].videos}),{images:0,videos:0});
+            const countLabel=[descendants.images?`${descendants.images} Bilder`: '',descendants.videos?`${descendants.videos} Videos`: ''].filter(Boolean).join(' · ');
+            rows.push(`<li class="py-0.5"><div class="flex flex-wrap items-center gap-x-2 gap-y-0.5"><span aria-hidden="true">📁</span><strong>${escapeHtml(name)}/</strong>${countLabel?`<span class="text-[10px] text-slate-500">(${countLabel})</span>`:''}</div>${renderBackupTree(node.dirs[name],full,depth+1)}</li>`);
+          });
+          node.files.sort((a,b)=>a.localeCompare(b,'de')).forEach(name=>rows.push(`<li class="py-0.5 flex items-center gap-2"><span aria-hidden="true">▤</span><span>${escapeHtml(name)}</span></li>`));
+          return rows.length?`<ul class="${depth?'ml-4 border-l border-slate-200 pl-3 ':''}space-y-0.5 text-[11px] text-slate-700">${rows.join('')}</ul>`:'';
+        }
+        const dataStructure=`<div class="mt-2 rounded-md border border-slate-200 bg-white p-3"><p class="text-xs font-bold">Erkannte Datenstruktur</p>${renderBackupTree(tree)||'<p class="mt-1 text-[11px] text-slate-500">Keine Verzeichnisstruktur gefunden.</p>'}</div>`;
+        const guideOption=guides.length?`<label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 bg-white p-2 text-xs text-slate-700 cursor-pointer"><input id="cloud-sync-restore-guides" type="checkbox" class="mt-0.5 accent-indigo-600" onchange="updateBackupImportGuidePreview()"><span><strong>Meine vorhandenen Dokumente mit dem Backup überschreiben</strong><span class="block text-[11px] text-slate-500">Standardmäßig werden nur neue Dokumente ergänzt. Wenn du diese Option aktivierst, werden vorhandene Dokumente durch die Versionen aus dem Backup ersetzt. Andere lokale Dokumente, die im Backup nicht vorkommen, bleiben erhalten.</span></span></label><div id="backup-import-guide-match" class="mt-2"></div>`:'';
         const capacity=quota?`<div class="mt-3 rounded-md border ${nearLimit?'border-amber-300 bg-amber-50':'border-slate-200 bg-slate-50'} p-2 text-[11px] ${nearLimit?'text-amber-900':'text-slate-600'}"><strong>IndexedDB-Speicher dieses Browsers</strong><div class="mt-1">Belegt: ${formatBytes(usage)} · verfügbar: ${formatBytes(available)} · geschätzter Import: ${formatBytes(payloadBytes)}</div><div class="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"><div class="h-full rounded-full bg-indigo-500" style="width:${Math.min(100,usage/quota*100).toFixed(1)}%"></div></div>${nearLimit?'<p class="mt-1 font-semibold">Achtung: Der Import könnte zu groß sein. Du kannst die Anleitungen beim Einrichten auslassen.</p>':'<p class="mt-1">Die Schätzung ist unverbindlich; Browser können zusätzliche Speichergrenzen anwenden.</p>'}</div>`:'<p class="mt-2 text-[11px] text-slate-500">Die Speicherbelegung konnte von diesem Browser nicht ermittelt werden.</p>';
         const target=preview||document.getElementById('cloud-sync-import-confirm');
-        if(preview){preview.innerHTML=`<p class="text-xs font-bold">Erkannte Dateien</p><ul class="mt-2 list-disc pl-5 space-y-1">${fileList}</ul>${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');}
+        if(preview){preview.innerHTML=`${dataStructure}${capacity}${guideOption}<p class="mt-3 text-xs font-semibold">Möchtest du diese Daten in deinen Focus Manager übernehmen?</p><button type="button" onclick="confirmBackupImport()" class="mt-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-bold text-white">Ja, Daten übernehmen</button>`;preview.classList.remove('hidden');if(guides.length)await updateBackupImportGuidePreview();}
         report({phase:'Backup vollständig geprüft',percent:100,detail:'Import ist bereit'});
         return true;
       }catch(err){
@@ -15367,6 +15388,35 @@
         return false;
       }
     }
+    async function updateBackupImportGuidePreview(){
+      const target=document.getElementById('backup-import-guide-match');
+      const checkbox=document.getElementById('cloud-sync-restore-guides');
+      if(!target||!checkbox||!pendingImportData)return;
+      const guides=Array.isArray(pendingImportData[STATE_STORAGE_KEY]?.guides)?pendingImportData[STATE_STORAGE_KEY].guides:[];
+      if(!guides.length){target.innerHTML='';return;}
+      if(!await ensureGuidesLoaded()){
+        target.innerHTML='<p class="text-[11px] text-slate-500">Der lokale Dokumenten-Abgleich wird vorbereitet …</p>';return;
+      }
+      const plan=cloudSyncBuildGuideMergePlan(Array.isArray(appState.guides)?appState.guides:[],guides);
+      const replacing=checkbox.checked;
+      const rows=guides.map(guide=>{
+        const title=String(guide?.title||'Ohne Titel');
+        const normalized=cloudSyncNormalizeGuideTitle(title);
+        const existing=plan.skip.find(item=>cloudSyncNormalizeGuideTitle(item.title)===normalized&&item.localTitle);
+        const isNew=plan.add.some(item=>cloudSyncNormalizeGuideTitle(item.title)===normalized);
+        const status=replacing
+          ?(existing?'<span class="font-semibold text-indigo-700">Wird überschrieben</span>':'<span class="font-semibold text-emerald-700">Wird importiert</span>')
+          :(existing?'<span class="font-semibold text-amber-700">Lokal vorhanden · bleibt erhalten</span>':(isNew?'<span class="font-semibold text-emerald-700">Wird neu importiert</span>':'<span class="font-semibold text-amber-700">Doppelter Eintrag · übersprungen</span>'));
+        return `<li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-100 py-1.5 last:border-0"><span class="min-w-0 break-words">${escapeHtml(title)}</span><span class="text-[10px]">${status}</span></li>`;
+      }).join('');
+      const localMatches=plan.skip.filter(item=>item.localTitle).length;
+      const duplicateEntries=plan.skip.length-localMatches;
+      const summary=replacing
+        ?`${localMatches} vorhandene Dokumente werden aktualisiert · ${plan.add.length} neue Dokumente kommen hinzu${duplicateEntries?` · ${duplicateEntries} doppelte Einträge werden ignoriert`:''}.`
+        :`${plan.add.length} neue Dokumente werden ergänzt · ${localMatches} lokal vorhandene bleiben erhalten${duplicateEntries?` · ${duplicateEntries} doppelte Einträge werden ignoriert`:''}.`;
+      target.innerHTML=`<div class="rounded-md border border-slate-200 bg-slate-50 p-2"><div class="flex flex-wrap items-center justify-between gap-2"><strong class="text-[11px]">Dokumenten-Abgleich</strong><span class="text-[10px] text-slate-500">${escapeHtml(summary)}</span></div><ul class="mt-1 text-[11px]">${rows}</ul></div>`;
+    }
+
     // Low-memory restore path for "replace": only one guide is expanded and
     // serialized at a time. Full guide records are staged in IndexedDB under
     // temporary keys, then promoted in one transaction after every record is ready.
@@ -15526,7 +15576,7 @@
       const next={...pendingImportData};
       const restoreSignal=options.signal||null;
       cloudRestoreThrowIfAborted(restoreSignal);
-      const guideMode=options.guideMode||document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without';
+      const guideMode=options.guideMode||(document.getElementById('backup-import-preview')?.contains(document.getElementById('cloud-sync-restore-guides'))?(document.getElementById('cloud-sync-restore-guides')?.checked?'mergeReplace':'extend'):(document.querySelector('select[name="cloud-sync-guide-mode"]')?.value||'without'));
       // A retry must start from untouched guide HTML. Clone only the guide records
       // (strings remain shared until replaced) instead of deep-copying the whole backup.
       const importedState=next[STATE_STORAGE_KEY]&&typeof next[STATE_STORAGE_KEY]==='object'?{...next[STATE_STORAGE_KEY]}:{};
@@ -15577,14 +15627,15 @@
         return;
       }
       let extendPlan=null;
-      if(guideMode==='extend'){
+      if(guideMode==='extend'||guideMode==='mergeReplace'){
         if(!await ensureGuidesLoaded())throw new Error('Der lokale Datenabgleich läuft noch. Bitte warte kurz und starte den Import erneut.');
         const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
         extendPlan=cloudSyncBuildGuideMergePlan(localMetadata,cloudGuides);
-        // Ausschließlich vollständig neue Dokumente samt Medien weiterverarbeiten.
-        cloudGuides.splice(0,cloudGuides.length,...extendPlan.add);
+        // Im Standardmodus nur neue Dokumente laden; beim gezielten Überschreiben
+        // zusätzlich die passenden Backup-Versionen der lokal vorhandenen laden.
+        if(guideMode==='extend')cloudGuides.splice(0,cloudGuides.length,...extendPlan.add);
       }
-      if((guideMode==='replace'||guideMode==='extend')&&cloudGuides.length){
+      if((guideMode==='replace'||guideMode==='extend'||guideMode==='mergeReplace')&&cloudGuides.length){
         await materializePendingBackupGuides(cloudGuides);
       }else if(guideMode==='without'){
         // Release the parsed archive without expanding its image/video payloads.
@@ -15609,10 +15660,35 @@
         }else{
           delete importedState.guides;
         }
+      }else if(guideMode==='mergeReplace'){
+        const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
+        const localGuides=(await Promise.all(localMetadata.map(g=>ensureGuideContentLoaded(g.id)))).filter(Boolean);
+        const localByTitle=new Map(localGuides.map(g=>[cloudSyncNormalizeGuideTitle(g?.title),g]));
+        const usedIds=new Set(localGuides.map(g=>String(g?.id??'')).filter(Boolean));
+        const backupByTitle=new Map();
+        cloudGuides.forEach(guide=>{const key=cloudSyncNormalizeGuideTitle(guide?.title);if(key&&!backupByTitle.has(key))backupByTitle.set(key,guide);});
+        const merged=localGuides.map(local=>{
+          const backup=backupByTitle.get(cloudSyncNormalizeGuideTitle(local?.title));
+          if(!backup)return local;
+          const replacement={...backup,id:String(local.id)};
+          usedIds.add(String(local.id));
+          return replacement;
+        });
+        const appendedTitles=new Set();
+        cloudGuides.forEach(backup=>{
+          const key=cloudSyncNormalizeGuideTitle(backup?.title);
+          if(localByTitle.has(key)||appendedTitles.has(key))return;
+          appendedTitles.add(key);
+          const copy={...backup};
+          if(copy.id==null||usedIds.has(String(copy.id)))copy.id=cloudSyncCreateUniqueGuideId(usedIds);
+          else usedIds.add(String(copy.id));
+          merged.push(copy);
+        });
+        importedState.guides=merged;
       }else if(guideMode==='replace'){
         importedState.guides=cloudGuides;
       }
-      const updateGuides=guideMode==='replace'||(guideMode==='extend'&&!!extendPlan?.add?.length);
+      const updateGuides=guideMode==='replace'||guideMode==='mergeReplace'||(guideMode==='extend'&&!!extendPlan?.add?.length);
       const importedGuides = updateGuides
         ? (Array.isArray(importedState.guides) ? importedState.guides : []) : null;
       // Guides belong in their dedicated IndexedDB key. Keeping a second copy
@@ -15622,10 +15698,10 @@
         next[STATE_STORAGE_KEY] = importedState;
       }
       cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-        guideMode==='extend'&&extendPlan?.add?.length?'Fokus-Daten und neue Dokumente werden vorbereitet':'Nur Fokus-Daten werden zum Speichern vorbereitet',
+        (guideMode==='extend'||guideMode==='mergeReplace')&&extendPlan?.add?.length?'Fokus-Daten und Dokumente werden vorbereitet':'Fokus-Daten und Dokumente werden zum Speichern vorbereitet',
         null,
-        guideMode==='extend'&&extendPlan?.add?.length
-          ? `${extendPlan.add.length} neue Dokument${extendPlan.add.length===1?'':'e'} · vorhandene Dokumente bleiben unverändert`
+        (guideMode==='extend'||guideMode==='mergeReplace')&&extendPlan?.add?.length
+          ? `${extendPlan.add.length} neue Dokument${extendPlan.add.length===1?'':'e'} · ${guideMode==='extend'?'vorhandene Dokumente bleiben unverändert':'übereinstimmende Dokumente werden aktualisiert'}`
           : 'To-dos, Checkboxen, Notizen und Planungsdaten');
       await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
       const entries=[];
@@ -15651,7 +15727,7 @@
       }
       try{
         cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-          guideMode==='extend'&&extendPlan?.add?.length?'Fokus-Daten und Dokumente werden gespeichert':'Nur Fokus-Daten werden überschrieben',
+          (guideMode==='extend'||guideMode==='mergeReplace')&&extendPlan?.add?.length?'Fokus-Daten und Dokumente werden gespeichert':'Fokus-Daten und Dokumente werden gespeichert',
           78,
           `${entries.length} Datengruppen werden in den lokalen Speicher geschrieben`);
         await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
