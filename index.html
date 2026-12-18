@@ -15493,7 +15493,7 @@
     let cloudRestoreAbortController=null;
     let cloudRestoreCommitStarted=false;
     function cloudRestoreThrowIfAborted(signal){if(signal?.aborted){const error=new Error('Wiederherstellung wurde abgebrochen.');error.name='AbortError';throw error;}}
-    async function materializePendingBackupGuidesToTemp(guides,signal){
+    async function materializePendingBackupGuidesToTemp(guides,signal,writeDirectlyToFinalKeys=false){
       if(!Array.isArray(guides)||!guides.length)return {metadata:[],tempPairs:[]};
       if(!pendingBackupZip)throw new Error('Die ZIP-Mediendaten sind nicht mehr verfügbar. Bitte wähle das Backup erneut aus.');
       if(typeof fmStorage.promoteTempGuideRecords!=='function')throw new Error('Die speicherschonende Wiederherstellung ist in diesem Browser nicht verfügbar.');
@@ -15556,14 +15556,17 @@
         holder.innerHTML='';
         const normalized={...guide,id:String(guide.id)};
         metadata.push(guideMetadataFromRecord(normalized));
-        const tempKey=`my_focus_manager_restore_tmp_${Date.now()}_${guideIndex}_${Math.random().toString(36).slice(2,8)}`;
+        const finalKey=guideStorageKey(normalized.id);
+        const tempKey=writeDirectlyToFinalKeys?finalKey:`my_focus_manager_restore_tmp_${Date.now()}_${guideIndex}_${Math.random().toString(36).slice(2,8)}`;
         // Serialize/write one record, then release its large HTML/Base64 payload
         // before expanding the next guide. Never build one giant guides JSON string.
+        // Beim Erweitern direkt unter einer noch nicht indexierten ID speichern:
+        // so muss später kein 100+ Dateien großer Promote-Transfer kopiert werden.
         cloudRestoreThrowIfAborted(signal);
         fmStorage.setItem(tempKey,JSON.stringify(normalized));
         await fmStorage.flush();
         cloudRestoreThrowIfAborted(signal);
-        tempPairs.push({tempKey,finalKey:guideStorageKey(normalized.id)});
+        tempPairs.push({tempKey,finalKey});
         normalized.content=''; guide.content=''; sourceGuide.content='';
         guideIndex++;
         await new Promise(resolve=>setTimeout(resolve,0));
@@ -15640,6 +15643,55 @@
       do{id=(window.crypto?.randomUUID?window.crypto.randomUUID():'guide-'+Date.now()+'-'+Math.random().toString(36).slice(2,12));}while(existingIds.has(String(id)));
       existingIds.add(String(id));return String(id);
     }
+    // Extend-Import auf Low-Memory-Geräten: neue Dokumente einzeln in temporäre
+    // IndexedDB-Datensätze schreiben und erst danach den kleinen Index aktualisieren.
+    // Bereits vorhandene Dokumentdatensätze werden weder geladen noch neu geschrieben.
+    async function applyPendingBackupExtendImport(next, importedState, guidesToAdd, signal){
+      const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
+      const usedIds=new Set(localMetadata.map(g=>String(g?.id??'')).filter(Boolean));
+      if(typeof fmStorage.listKeys==='function')fmStorage.listKeys('my_focus_manager_guide_record_v1_').forEach(key=>usedIds.add(String(key).slice('my_focus_manager_guide_record_v1_'.length)));
+      const additions=guidesToAdd.map(source=>{
+        const guide={...source};
+        if(guide.id==null||usedIds.has(String(guide.id)))guide.id=cloudSyncCreateUniqueGuideId(usedIds);
+        else usedIds.add(String(guide.id));
+        return guide;
+      });
+      let staged={metadata:[],tempPairs:[]};
+      try{
+        staged=await materializePendingBackupGuidesToTemp(additions,signal,true);
+        cloudRestoreThrowIfAborted(signal);
+        if(next[STATE_STORAGE_KEY]){
+          delete importedState.guides;
+          next[STATE_STORAGE_KEY]=importedState;
+        }
+        const entries=[];
+        BACKUP_KEYS.forEach(key=>{
+          const value=next[key];
+          if(value!==null&&typeof value!=='undefined')entries.push({key,value:(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value)});
+        });
+        const combinedMetadata=[...localMetadata.map(guideMetadataFromRecord),...staged.metadata];
+        entries.push({key:GUIDES_INDEX_KEY,value:JSON.stringify(combinedMetadata)});
+        cloudRestoreCommitStarted=true;
+        cloudSyncSetTaskCancelAvailable(false);
+        // Die großen Datensätze liegen bereits einzeln unter ihren endgültigen,
+        // aber noch nicht indexierten IDs. Der Commit schreibt nur Fokusdaten
+        // und den kleinen Index; bestehende Dokumente werden nicht angefasst.
+        await fmStorage.replaceKeys([...BACKUP_KEYS,GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY],entries);
+        await fmStorage.flush();
+        cloudRestoreCommitStarted=false;
+        window.__fmPendingRestoreTempPairs=[];
+        guideContentCache.clear();guideContentPromises.clear();
+        appState.guides=combinedMetadata;guidesLoaded=true;pendingLegacyGuides=null;
+      }catch(error){
+        cloudRestoreCommitStarted=false;
+        const cleanup=window.__fmPendingRestoreTempPairs||staged.tempPairs||[];
+        cleanup.forEach(pair=>fmStorage.removeItem(pair.tempKey));
+        try{await fmStorage.flush();}catch(_){}
+        window.__fmPendingRestoreTempPairs=[];
+        throw error;
+      }
+    }
+
     async function applyPendingBackupImport(options={}){
       if(!pendingImportData) throw new Error(googleDriveText('Es liegt keine geprüfte Sicherung zum Import vor. Bitte wähle die Sicherung erneut aus.','No validated backup is ready to import. Please select the backup again.'));
       if(typeof fmStorage.replaceKeys!=='function') throw new Error('Der sichere IndexedDB-Import ist in dieser Version nicht verfügbar.');
@@ -15704,6 +15756,13 @@
         // Im Standardmodus nur neue Dokumente laden; beim gezielten Überschreiben
         // zusätzlich die passenden Backup-Versionen der lokal vorhandenen laden.
         if(guideMode==='extend')cloudGuides.splice(0,cloudGuides.length,...extendPlan.add);
+        if(guideMode==='extend'&&cloudGuides.length){
+          // Nicht alle lokalen und neuen Anleitungen gleichzeitig im RAM halten.
+          // Fokusdaten + neue Datensätze werden in einem atomaren Promote-Schritt
+          // übernommen; vorhandene Dokumente bleiben bytegenau unangetastet.
+          await applyPendingBackupExtendImport(next,importedState,cloudGuides,restoreSignal);
+          return;
+        }
       }
       if((guideMode==='replace'||guideMode==='extend'||guideMode==='mergeReplace')&&cloudGuides.length){
         await materializePendingBackupGuides(cloudGuides);
