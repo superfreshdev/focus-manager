@@ -15545,22 +15545,27 @@
       if(guideMode==='without'){
         delete importedState.guides;
       }else if(guideMode==='extend'){
-        // Lokale Dokumente bleiben vollständig unangetastet. Nur neue Titel
-        // werden ergänzt; bei ID-Kollision erhält das neue Dokument eine neue ID.
-        const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
-        const localIds=new Set(localMetadata.map(g=>String(g?.id??'')).filter(Boolean));
-        const localGuides=(await Promise.all(localMetadata.map(g=>ensureGuideContentLoaded(g.id)))).filter(Boolean);
-        const importedNew=cloudGuides.map(g=>{
-          const copy={...g};
-          if(copy.id==null||localIds.has(String(copy.id)))copy.id=cloudSyncCreateUniqueGuideId(localIds);
-          else localIds.add(String(copy.id));
-          return copy;
-        });
-        importedState.guides=[...localGuides,...importedNew];
+        // Ohne neue Cloud-Dokumente bleiben lokale Anleitungen vollständig
+        // unangetastet: insbesondere keine großen Bild-/Videodaten nachladen.
+        if(extendPlan?.add?.length){
+          const localMetadata=Array.isArray(appState.guides)?appState.guides:[];
+          const localIds=new Set(localMetadata.map(g=>String(g?.id??'')).filter(Boolean));
+          const localGuides=(await Promise.all(localMetadata.map(g=>ensureGuideContentLoaded(g.id)))).filter(Boolean);
+          const importedNew=cloudGuides.map(g=>{
+            const copy={...g};
+            if(copy.id==null||localIds.has(String(copy.id)))copy.id=cloudSyncCreateUniqueGuideId(localIds);
+            else localIds.add(String(copy.id));
+            return copy;
+          });
+          importedState.guides=[...localGuides,...importedNew];
+        }else{
+          delete importedState.guides;
+        }
       }else if(guideMode==='replace'){
         importedState.guides=cloudGuides;
       }
-      const importedGuides = (guideMode==='replace'||guideMode==='extend')
+      const updateGuides=guideMode==='replace'||(guideMode==='extend'&&!!extendPlan?.add?.length);
+      const importedGuides = updateGuides
         ? (Array.isArray(importedState.guides) ? importedState.guides : []) : null;
       // Guides belong in their dedicated IndexedDB key. Keeping a second copy
       // inside STATE_STORAGE_KEY makes every reload parse huge base64 payloads twice.
@@ -15581,7 +15586,7 @@
         if(value!==null && typeof value!=='undefined') entries.push({key,value:(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY)?String(value):JSON.stringify(value)});
       });
       const replaceKeys=[...BACKUP_KEYS];
-      if(guideMode==='replace'||guideMode==='extend'){
+      if(updateGuides){
         // Vorhandenen Index lesen, damit bei "Überschreiben" keine alten
         // Einzeldateien übrig bleiben. Der Index selbst enthält keine Bilddaten.
         let oldIndex=[];
@@ -15606,7 +15611,7 @@
         cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
           'Änderungen werden dauerhaft gespeichert',92,'Lokalen Speicher synchronisieren');
         await fmStorage.flush();
-        if(guideMode==='replace'||guideMode==='extend'){
+        if(updateGuides){
           guideContentCache.clear();guideContentPromises.clear();
           appState.guides=(importedGuides||[]).filter(g=>g&&g.id!=null).map(guideMetadataFromRecord);
           guidesLoaded=true;pendingLegacyGuides=null;
