@@ -6339,7 +6339,7 @@
         </button>
         <button type="button" class="mobile-header-menu-item" onclick="closeMobileHeaderMenu();openCloudSyncModal()">
           <span class="mobile-header-menu-icon" aria-hidden="true">⟳</span>
-          <span class="mobile-header-menu-copy"><strong>Synchronisation</strong><small>Cloud-Backup und Wiederherstellung</small></span>
+          <span class="mobile-header-menu-copy"><strong>Hochladen / Überschreiben</strong><small>Cloud-Speicher und Backups</small></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </button>
       </div>
@@ -18260,8 +18260,8 @@
         <button type="button" onclick="closeCloudSyncModal()" aria-label="Fenster schließen" title="Schließen" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="mt-3 mb-3 rounded-lg bg-slate-100 p-1 grid grid-cols-2 gap-1" role="group" aria-label="Cloud-Aktion">
-        <button id="cloud-sync-mode-upload" type="button" onclick="setCloudSyncMode('upload')" aria-pressed="true" class="cloud-sync-mode-tab is-active">Hochladen ↑</button>
-        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="cloud-sync-mode-tab">Von Cloud überschreiben ↓</button>
+        <button id="cloud-sync-mode-upload" type="button" onclick="setCloudSyncMode('upload')" aria-pressed="true" class="cloud-sync-mode-tab is-active"><span class="cloud-upload-tab-content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg><span>In Cloud hochladen</span></span></button>
+        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="cloud-sync-mode-tab">Überschreiben</button>
       </div>
       <section id="cloud-sync-upload-panel" class="cloud-sync-panel">
         <div class="cloud-sync-upload-layout">
@@ -18540,4 +18540,33 @@
   #saved-card-template-picker #saved-card-template-select{padding-right:48px!important}
   #saved-card-template-picker #saved-card-template-lock-note{padding-left:3px!important}
   #saved-card-template-manager .min-h-\[40px\]{min-height:40px}
+</style>
+
+<style id="focus-manager-final-responsive-and-cloud-labels-v2">
+  /* Mobile: zwei gleich breite Dokumenten-Tabs in einer Zeile. */
+  @media (max-width: 600px) {
+    #guides-page > .settings-page-shell > div[role="tablist"] { width:100%!important; }
+    #guides-page .guides-segmented-switch {
+      display:grid!important; grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+      flex-direction:initial!important; width:100%!important; gap:2px!important;
+    }
+    #guides-page .guides-tab {
+      width:100%!important; min-width:0!important; min-height:40px!important;
+      display:flex!important; flex-direction:row!important; align-items:center!important;
+      justify-content:center!important; gap:5px!important; padding:7px 4px!important;
+      white-space:nowrap!important; overflow:hidden!important; text-overflow:clip!important;
+      text-align:center!important; font-size:11px!important; line-height:1.15!important;
+    }
+    #guides-page .guides-tab span:first-child { white-space:nowrap!important; min-width:0!important; }
+    #guides-page .guides-tab + .guides-tab { border-top:0!important; border-left:1px solid #cbd5e1!important; }
+    #guides-page .switch-count { flex:0 0 auto!important; margin:0!important; }
+    #guides-page .guide-filter-row { grid-template-columns:minmax(0,1fr) 40px!important; }
+    #guides-page #guide-category-filter { padding-left:10px!important; padding-right:40px!important; background-position:right 12px center!important; }
+  }
+  @media (max-width: 360px) {
+    #guides-page .guides-tab { font-size:10px!important; gap:3px!important; padding-left:2px!important; padding-right:2px!important; }
+  }
+  .cloud-upload-tab-content { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
+  .cloud-upload-tab-content svg { width:19px; height:19px; flex:0 0 19px; fill:none; stroke:currentColor; stroke-width:3.1; stroke-linecap:round; stroke-linejoin:round; }
+  #cloud-sync-mode-overwrite { text-transform:none; }
 </style>
