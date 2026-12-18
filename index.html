@@ -6135,6 +6135,70 @@
   #cloud-sync-mode-overwrite{cursor:pointer}
   #saved-card-template-picker .saved-card-template-manage{margin-right:10px!important;cursor:pointer}
 </style>
+
+<style id="focus-manager-mobile-finetuning-v1">
+  /* Mobile: kompakter Icon-Umschalter; Desktop behält die zwei Text-Schaltflächen. */
+  .cal-order-mobile-wrap { display:none; }
+  @media (max-width:639px) {
+    #cal-view-switch { min-width:0; }
+    #cal-order-switch { display:none !important; }
+    .cal-order-mobile-wrap {
+      display:inline-flex; position:relative; flex:0 0 38px; width:38px; height:36px;
+      align-items:center; justify-content:center; margin-left:auto;
+      border:1px solid #cbd5e1; border-radius:6px; background:#fff;
+      box-shadow:0 1px 2px rgba(15,23,42,.06);
+    }
+    #cal-order-mobile {
+      appearance:none; -webkit-appearance:none; position:absolute; inset:0;
+      width:100%; height:100%; padding:0; margin:0; border:0; border-radius:6px;
+      color:transparent; background-color:transparent; cursor:pointer; outline:none;
+      font-size:0;
+    }
+    #cal-order-mobile-wrap[data-mode="chrono"] {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'/%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position:center; background-size:21px 21px;
+    }
+    #cal-order-mobile-wrap[data-mode="present"] {
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%23334155' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='14' rx='2'/%3E%3Cpath d='M8 22h8m-4-4v4M7 9h4m-4 4h7'/%3E%3C/svg%3E");
+      background-repeat:no-repeat; background-position:center; background-size:21px 21px;
+    }
+    #cal-order-mobile:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+    /* Kalender: die obere dunkle Zurück-Schaltfläche ist die einzige. */
+    #calendar-quarters-container ~ .mt-4 button[onclick="returnFromCalendarToDay()"] { display:none !important; }
+  }
+  /* Google-Drive-Titel und Status-Badge auf schmalen Displays in einer Zeile halten. */
+  @media (max-width:639px) {
+    #google-drive-settings > summary > div:first-child { min-width:0 !important; width:100%; }
+    #google-drive-settings > summary > div:first-child > p:first-child {
+      display:flex !important; flex-wrap:nowrap !important; align-items:center !important;
+      gap:5px !important; min-width:0 !important; white-space:nowrap !important;
+      letter-spacing:normal !important;
+    }
+    #google-drive-settings > summary > div:first-child > p:first-child > span:nth-of-type(1) {
+      min-width:0 !important; white-space:nowrap !important; flex:0 1 auto !important;
+      letter-spacing:normal !important;
+    }
+    #google-drive-heading-status {
+      flex:0 0 auto !important; margin-left:0 !important; white-space:nowrap !important;
+      padding-left:6px !important; padding-right:6px !important; font-size:8px !important;
+    }
+    #google-drive-settings > summary > div:first-child > p:first-child > svg {
+      flex:0 0 18px !important; width:18px !important; height:18px !important;
+    }
+  }
+  /* Zusätzliche Verdichtung der Google-Drive-Zeile bei 320px-Geräten. */
+  @media (min-width:320px) and (max-width:360px) {
+    #google-drive-settings > summary > div:first-child > p:first-child > span:nth-of-type(1) { font-size:10px !important; }
+    #google-drive-heading-status { font-size:7.5px !important; padding-left:5px !important; padding-right:5px !important; }
+  }
+  /* Nur auf sehr kleinen Smartphones: Markenname und Markenzeichen +3px. */
+  @media (min-width:320px) and (max-width:360px) {
+    #brand-home-button h1 { font-size:calc(clamp(13px, 4vw, 15px) + 3px) !important; }
+    #brand-home-button .brand-mark { width:27px !important; height:27px !important; min-width:27px !important; flex:0 0 27px !important; }
+    #brand-home-button .brand-mark svg { width:25px !important; height:25px !important; }
+  }
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -7183,6 +7247,12 @@
                 Present
               </button>
             </div>
+            <label id="cal-order-mobile-wrap" class="cal-order-mobile-wrap" aria-label="Reihenfolge wählen">
+              <select id="cal-order-mobile" aria-label="Reihenfolge: Chronologisch oder Present" onchange="setCalendarSortOrder(this.value)">
+                <option value="chrono">Chronologisch</option>
+                <option value="present">Present</option>
+              </select>
+            </label>
           </div>
           <div id="calendar-stats-controls" class="hidden mt-3 flex items-center justify-end gap-2">
             <label for="calendar-stats-max-hours" class="text-[11px] text-slate-500">Max. Stunden/Tag</label>
@@ -7196,16 +7266,8 @@
 
           <div id="calendar-quarters-container" class="mt-3.5 space-y-4"></div>
 
-          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="mt-4 pt-3 border-t border-slate-200">
             <span class="text-xs text-slate-500">Klicke auf einen beliebigen Tag, um direkt in diese Woche &amp; den Tagesplan zu springen.</span>
-            <button
-              type="button"
-              onclick="returnFromCalendarToDay()"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer"
-            >
-              <span>←</span>
-              <span>Zurück zum Tagesplan</span>
-            </button>
           </div>
         </div>
       </div>
@@ -14330,7 +14392,14 @@
       const btnChrono = document.getElementById('cal-order-btn-chrono');
       const btnPresent = document.getElementById('cal-order-btn-present');
       const orderSwitch = document.getElementById('cal-order-switch');
+      const mobileOrder = document.getElementById('cal-order-mobile');
+      const mobileOrderWrap = document.getElementById('cal-order-mobile-wrap');
       if (orderSwitch) orderSwitch.classList.toggle('is-second', !isChrono);
+      if (mobileOrder) {
+        mobileOrder.value = isChrono ? 'chrono' : 'present';
+        mobileOrder.dataset.mode = isChrono ? 'chrono' : 'present';
+      }
+      if (mobileOrderWrap) mobileOrderWrap.dataset.mode = isChrono ? 'chrono' : 'present';
 
       if (btnChrono) {
         btnChrono.className = isChrono ? 'is-active' : '';
