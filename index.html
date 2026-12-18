@@ -13043,7 +13043,7 @@
       const totalVideoBytes=guideVideoUsedBytes(null);
       const totalVideoFree=Math.max(0,GUIDE_VIDEO_LIMIT_BYTES-totalVideoBytes);
       const totalVideoLabel=bytes=>bytes===0?'0 MB':`${(bytes/1024/1024).toLocaleString(appLanguage==='en'?'en-US':'de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})} MB`;
-      const filterMarkup=`<div class="guide-filter-row"><label class="guide-filter-label" for="guide-category-filter">${appLanguage==='en'?'Categories':'Kategorien'} (${categories.length})</label><select id="guide-category-filter" onchange="guideFilter=this.value;renderGuides()"><option value="all" ${guideFilter==='all'?'selected':''}>${uiText('Alle anzeigen')}</option>${categories.map(c=>`<option value="${guideEscape(c)}" ${guideFilter===c?'selected':''}>${guideEscape(c)}</option>`).join('')}</select><button type="button" class="guide-category-settings-button" onclick="openGuideDefaultCategorySettings()" aria-label="${appLanguage==='en'?'Set default category':'Standardkategorie einstellen'}" title="${appLanguage==='en'?'Default category':'Standardkategorie'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.8 1.8 0 0 1-2.5 2.5l-.1-.1a1.8 1.8 0 0 0-3 .9v.2a1.8 1.8 0 0 1-3.6 0v-.2a1.8 1.8 0 0 0-3-.9l-.1.1a1.8 1.8 0 1 1-2.5-2.5l.1-.1a1.8 1.8 0 0 0-.9-3h-.2a1.8 1.8 0 0 1 0-3.6h.2a1.8 1.8 0 0 0 .9-3l-.1-.1a1.8 1.8 0 1 1 2.5-2.5l.1.1a1.8 1.8 0 0 0 3-.9v-.2a1.8 1.8 0 0 1 3.6 0v.2a1.8 1.8 0 0 0 3 .9l.1-.1a1.8 1.8 0 1 1 2.5 2.5l-.1.1a1.8 1.8 0 0 0 .9 3h.2a1.8 1.8 0 0 1 0 3.6h-.2a1.8 1.8 0 0 0-.9 3Z"/></svg></button><span class="guide-global-video-usage-wrap"><small class="guide-global-video-usage-label">${appLanguage==='en'?'Allowed video storage':'Erlaubter Videospeicher'}</small><span class="guide-global-video-usage" title="${uiText('Gesamter Videospeicher aller Anleitungen')}">${totalVideoLabel(totalVideoBytes)} / 250 MB ${appLanguage==='en'?'used':'belegt'}</span></span></div>`;
+      const filterMarkup=`<div class="guide-filter-row"><label class="guide-filter-label" for="guide-category-filter">${appLanguage==='en'?'Categories':'Kategorien'} (${categories.length})</label><select id="guide-category-filter" onchange="guideFilter=this.value;renderGuides()"><option value="all" ${guideFilter==='all'?'selected':''}>${uiText('Alle anzeigen')}</option>${categories.map(c=>`<option value="${guideEscape(c)}" ${guideFilter===c?'selected':''}>${guideEscape(c)}</option>`).join('')}</select><button type="button" class="guide-category-settings-button" onclick="openGuideDefaultCategorySettings()" aria-label="${appLanguage==='en'?'Set default category':'Standardkategorie einstellen'}" title="${appLanguage==='en'?'Default category':'Standardkategorie'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.31.06-.62.06-.94s-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.3 7.3 0 0 0-1.63-.95l-.36-2.54A.49.49 0 0 0 13.88 2h-3.76a.49.49 0 0 0-.49.41L9.27 4.95c-.59.23-1.14.55-1.63.95l-2.39-.96a.5.5 0 0 0-.61.22L2.72 8.48a.5.5 0 0 0 .12.64l2.03 1.58a6.3 6.3 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.12.21.37.3.61.22l2.39-.96c.49.4 1.04.72 1.63.95l.36 2.54c.04.24.24.41.49.41h3.76c.25 0 .45-.17.49-.41l.36-2.54c.59-.23 1.14-.55 1.63-.95l2.39.96c.24.08.49-.01.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" clip-rule="evenodd"/></svg></button><span class="guide-global-video-usage-wrap"><small class="guide-global-video-usage-label">${appLanguage==='en'?'Allowed video storage':'Erlaubter Videospeicher'}</small><span class="guide-global-video-usage" title="${uiText('Gesamter Videospeicher aller Anleitungen')}">${totalVideoLabel(totalVideoBytes)} / 250 MB ${appLanguage==='en'?'used':'belegt'}</span></span></div>`;
       let mineContent='';
       let deferredGuideContent=null;
       if(activeGuideId && guideById(activeGuideId)){
@@ -17751,12 +17751,12 @@
   <div id="cloud-sync-modal" class="hidden fixed inset-0 z-[120] items-center justify-center bg-slate-950/55 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="cloud-sync-title" onclick="if(event.target===this)closeCloudSyncModal()">
     <div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 sm:p-4 shadow-2xl">
       <div class="mb-1 flex items-start justify-between gap-3">
-        <div class="min-w-0"><h2 id="cloud-sync-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">In Cloud hochladen / Aus Cloud wiederherstellen</h2><p id="cloud-sync-drive-status" class="mt-0.5 text-[10px] sm:text-[11px] leading-tight text-slate-500" aria-live="polite"><span class="cloud-drive-state">Google Drive: nicht eingerichtet</span></p></div>
+        <div class="min-w-0"><h2 id="cloud-sync-title" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">In Cloud hochladen / Von Cloud überschreiben</h2><p id="cloud-sync-drive-status" class="mt-0.5 text-[10px] sm:text-[11px] leading-tight text-slate-500" aria-live="polite"><span class="cloud-drive-state">Google Drive: nicht eingerichtet</span></p></div>
         <button type="button" onclick="closeCloudSyncModal()" aria-label="Fenster schließen" title="Schließen" class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-800"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="mt-3 mb-3 rounded-lg bg-slate-100 p-1 grid grid-cols-2 gap-1" role="group" aria-label="Cloud-Aktion">
         <button id="cloud-sync-mode-upload" type="button" onclick="setCloudSyncMode('upload')" aria-pressed="true" class="cloud-sync-mode-tab is-active">Hochladen ↑</button>
-        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="cloud-sync-mode-tab">Wiederherstellen ↓</button>
+        <button id="cloud-sync-mode-overwrite" type="button" onclick="setCloudSyncMode('overwrite')" aria-pressed="false" class="cloud-sync-mode-tab">Von Cloud überschreiben ↓</button>
       </div>
       <section id="cloud-sync-upload-panel" class="cloud-sync-panel">
         <div class="cloud-sync-upload-layout">
@@ -17894,6 +17894,14 @@
   }
 </style>
 
+
+<style id="focus-manager-category-filter-final-spacing">
+  /* Kategorien-Dropdown: gewünschte Innenabstände und kompakter, header-identischer Einstellungsbutton. */
+  #guides-page #guide-category-filter{padding-left:12px!important;background-position:right 12px center!important;padding-right:34px!important;}
+  #guides-page .guide-category-settings-button{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;flex:0 0 30px!important;padding:0!important;align-self:center!important;color:#94a3b8!important;border-color:#d1d5db!important;background:#fff!important;}
+  #guides-page .guide-category-settings-button:hover{color:#64748b!important;background:#f8fafc!important;border-color:#cbd5e1!important;}
+  #guides-page .guide-category-settings-button svg{width:17px!important;height:17px!important;fill:currentColor!important;stroke:none!important;}
+</style>
 </body>
 </html>
 
