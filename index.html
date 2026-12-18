@@ -7791,6 +7791,7 @@
     const GUIDES_STORAGE_KEY = 'my_focus_manager_guides_v1'; // Legacy-Gesamtdatensatz
     const GUIDES_INDEX_KEY = 'my_focus_manager_guides_index_v1';
     const GUIDE_RECORD_PREFIX = 'my_focus_manager_guide_record_v1_';
+    const GUIDE_MEDIA_PREFIX = 'my_focus_manager_guide_media_v1_';
     const CALENDAR_PREFS_STORAGE_KEY = 'my_focus_manager_calendar_prefs_v1';
     let calendarMetricsRevision = 0;
     const calendarMetricsCache = new Map();
@@ -10186,6 +10187,13 @@
     const guideContentCache = new Map();
     const guideContentPromises = new Map();
     const pendingGuideImagePayloads = new Map();
+    const guideBlobObjectUrls = new Map();
+    const guideBlobObjectUrlKeys = new Map();
+    function guideMediaStorageKey(guideId,path){return GUIDE_MEDIA_PREFIX+encodeURIComponent(String(guideId))+'_'+encodeURIComponent(String(path))+'_'+(window.__fmRestoreMediaSession||(window.__fmRestoreMediaSession=Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8)));}
+    function guideMediaKeysForGuide(guideId){const prefix=GUIDE_MEDIA_PREFIX+encodeURIComponent(String(guideId))+'_';return typeof fmStorage.listKeys==='function'?fmStorage.listKeys(prefix):[];}
+    async function releaseGuideBlobUrls(guideId=null){const prefix=guideId==null?null:String(guideId)+'|';for(const [key,url] of Array.from(guideBlobObjectUrls.entries())){if(prefix===null||key.startsWith(prefix)){try{URL.revokeObjectURL(url);}catch(_){}guideBlobObjectUrls.delete(key);guideBlobObjectUrlKeys.delete(url);}}}
+    async function hydrateGuideBlobReferences(root,guideId){if(!root)return;const id=String(guideId??'');const nodes=Array.from(root.querySelectorAll('[src^="__GUIDE_BLOB__:"]'));const videoBlocks=new Set();for(const node of nodes){const storageKey=node.getAttribute('src').slice('__GUIDE_BLOB__:'.length);try{const blob=await fmStorage.getBlobAsync(storageKey);if(!blob)throw new Error('Mediendatei fehlt');const cacheKey=id+'|'+storageKey;let url=guideBlobObjectUrls.get(cacheKey);if(!url){url=URL.createObjectURL(blob);guideBlobObjectUrls.set(cacheKey,url);guideBlobObjectUrlKeys.set(url,storageKey);}node.setAttribute('src',url);if(node.tagName==='IMG'){node.loading='lazy';node.decoding='async';}const block=node.closest('.guide-video-block');if(block)videoBlocks.add(block);}catch(error){node.removeAttribute('src');node.setAttribute('data-guide-media-missing','true');}}videoBlocks.forEach(block=>buildGuideVideoUI(block,!!document.getElementById('guide-editor-modal')));}
+
 
     function guideStorageKey(id) { return GUIDE_RECORD_PREFIX + encodeURIComponent(String(id)); }
     function guideMetadataFromRecord(guide) {
@@ -13128,6 +13136,8 @@
     function guideById(id){return (appState.guides||[]).find(g=>String(g.id)===String(id));}
     function guideCategories(){return [...new Set((appState.guides||[]).map(g=>(g.category||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));}
     function renderGuides(deferDetailContent=false){
+      const activeIdForUrls=activeGuideId==null?null:String(activeGuideId);
+      for(const key of Array.from(guideBlobObjectUrls.keys())){if(activeIdForUrls===null||!key.startsWith(activeIdForUrls+'|')){const url=guideBlobObjectUrls.get(key);try{URL.revokeObjectURL(url);}catch(_){}guideBlobObjectUrls.delete(key);guideBlobObjectUrlKeys.delete(url);}}
       const mine=document.getElementById('guides-panel-mine'), manage=document.getElementById('guides-panel-manage'); if(!mine||!manage)return;
       if (!guidesLoaded) {
         // Der kleine Index wird beim IndexedDB-Hydrieren bereits in den
@@ -13231,10 +13241,11 @@
       const imagePayloads=[];
       // Große Data-URLs nicht zusammen mit dem gesamten HTML durch den Parser
       // schicken. Zuerst leichte Platzhalter rendern, Bildquellen danach gestaffelt setzen.
-      const lightHtml=String(html||'').replace(/(<img\b[^>]*?)\s+src=(["'])(data:image\/[^"']*)\2/gi,(match,prefix,quote,dataUrl)=>{
+      let lightHtml=String(html||'').replace(/(<img\b[^>]*?)\s+src=(["'])(data:image\/[^"']*)\2/gi,(match,prefix,quote,dataUrl)=>{
         const index=imagePayloads.push(dataUrl)-1;
         return `${prefix} data-guide-image-index="${index}"`;
       });
+      lightHtml=lightHtml.replace(/(<(?:img|video)\b[^>]*?)\s+src=(["'])__GUIDE_BLOB__:([^"']+)\2/gi,(match,prefix,quote,key)=>`${prefix} data-guide-blob-key="${key}"`);
       if(guideId!=null)pendingGuideImagePayloads.set(String(guideId),imagePayloads);
       const d=document.createElement('div');
       d.innerHTML=lightHtml;
@@ -13264,8 +13275,10 @@
     }
     function hydrateGuideImages(root,guideId){
       const payloads=pendingGuideImagePayloads.get(String(guideId))||[];
-      if(!root||!payloads.length)return;
+      if(!root)return;
       pendingGuideImagePayloads.delete(String(guideId));
+      root.querySelectorAll('[data-guide-blob-key]').forEach(node=>node.setAttribute('src','__GUIDE_BLOB__:'+node.dataset.guideBlobKey));
+      hydrateGuideBlobReferences(root,guideId);
       const images=Array.from(root.querySelectorAll('img[data-guide-image-index]'));
       let cursor=0;
       const applyBatch=()=>{
@@ -13292,13 +13305,13 @@
       const old=document.getElementById('guide-editor-modal'); if(old)old.remove();
       const modal=document.createElement('div'); modal.id='guide-editor-modal'; modal.className='guide-editor-backdrop'; modal.dataset.guideId=g?.id||'';
       modal.innerHTML=`<section class="guide-editor" role="dialog" aria-modal="true" aria-label="${g?uiText('Dokument bearbeiten'):uiText('Neues Dokument anlegen')}"><header><div><h3>${g?uiText('Dokument bearbeiten'):uiText('Neues Dokument')}</h3><p>${uiText('Gestalte dein Dokument mit Text, Listen und Galerieboxen.')}</p></div><button type="button" class="guide-icon-button" onclick="closeGuideEditor()" aria-label="${uiText('Schließen')}">×</button></header><label class="guide-field-label">${uiText('Titel / Kurzbeschreibung')}<textarea id="guide-title" rows="2" maxlength="1000" placeholder="${uiText('z. B. Meine Morgenroutine')}">${guideEscape(g?.title||'')}</textarea></label><div class="guide-editor-meta"><label class="guide-field-label"><span>${uiText('Kategorie')} <span class="guide-optional-hint">(${uiText('Optional')})</span></span><input id="guide-category" list="guide-category-options" placeholder="${uiText('z. B. Essen, Morgenroutine')}" value="${guideEscape(g?.category||'')}"><datalist id="guide-category-options">${guideCategories().map(c=>`<option value="${guideEscape(c)}"></option>`).join('')}</datalist></label><label class="guide-field-label">${uiText('Icon / Emoji')}<input id="guide-icon" maxlength="8" value="${guideEscape(g?.icon||'✦')}" placeholder="✦"></label><label class="guide-field-label">${uiText('Farbe')}<input id="guide-color" type="color" value="${guideEscape(g?.color||'#6366f1')}"></label></div><div class="guide-toolbar" onmousedown="preserveGuideSelection(event)"><button type="button" onclick="guideFormat('bold')" title="Fett"><b>F</b></button><button type="button" onclick="guideFormat('italic')" title="Kursiv"><i>K</i></button><button type="button" onclick="guideFormat('underline')" title="Unterstrichen"><u>U</u></button><span></span><label class="guide-color-control" title="${uiText('Schriftfarbe')}" aria-label="${uiText('Schriftfarbe')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16M7 16l5-12 5 12M9 12h6"/></svg><span class="guide-color-swatch" id="guide-text-color-swatch" style="background:${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}"></span><input id="guide-text-color" type="color" value="${guideEscape(guideColorPreference('guideTextColor','#16a34a'))}" aria-label="${uiText('Schriftfarbe')}" onchange="applyGuideColor('foreColor',this.value)"></label><label class="guide-color-control" title="${uiText('Textmarker')}" aria-label="${uiText('Textmarker')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 3 12 12-6 6L3 9zM3 21h18"/><path d="m14 8 3 3"/></svg><span class="guide-color-swatch" id="guide-highlight-color-swatch" style="background:${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}"></span><input id="guide-highlight-color" type="color" value="${guideEscape(guideColorPreference('guideHighlightColor','#fef08a'))}" aria-label="${uiText('Textmarker')}" onchange="applyGuideColor('hiliteColor',this.value)"></label><span></span><button type="button" onclick="guideFormat('insertOrderedList')">${uiText('Nummerierte Liste')}</button><button type="button" onclick="guideFormat('insertUnorderedList')">• ${uiText('Aufzählung')}</button><button type="button" onclick="insertGuideGallery()">▧ ${uiText('Galeriebox hinzufügen')}</button><button type="button" onclick="insertGuideVideo()">▶ ${uiText('Videobox hinzufügen')}</button><button type="button" id="guide-table-toggle" onclick="toggleGuideTablePanel()">▦ ${uiText('Tabelle hinzufügen')}</button><div class="guide-table-inline" id="guide-table-inline" hidden><label>${uiText('Spalten')} <input id="guide-table-cols" type="number" min="1" max="12" value="3"></label><label>${uiText('Zeilen')} <input id="guide-table-rows" type="number" min="1" max="30" value="3"></label><button type="button" class="guide-primary" onclick="confirmGuideTable()">${uiText('OK')}</button><button type="button" class="guide-table-cancel" onclick="closeGuideTablePanel()" aria-label="${uiText('Schließen')}" title="${uiText('Schließen')}">×</button></div></div><div id="guide-editor-content" class="guide-editable" contenteditable="true" data-placeholder="${uiText('Schreibe hier dein Dokument …')}">${sanitizeGuideHtml(g?.content||'')}</div><footer><button type="button" class="guide-secondary" onclick="closeGuideEditor()">${uiText('Abbrechen')}</button><button type="button" class="guide-primary" onclick="saveGuide('${g?.id||''}')">${uiText('Speichern')}</button></footer></section>`;
-      document.body.appendChild(modal); const guideEditor=document.getElementById('guide-editor-content');bindGuideEditorEditing(guideEditor); document.querySelectorAll('#guide-editor-content .guide-video-block').forEach(block=>buildGuideVideoUI(block,true)); updateGuideVideoUsage(); setTimeout(()=>document.getElementById('guide-title')?.focus(),30);
+      document.body.appendChild(modal); const guideEditor=document.getElementById('guide-editor-content');guideEditor.querySelectorAll('[src^="__GUIDE_BLOB__:"]').forEach(node=>{const key=node.getAttribute('src').slice('__GUIDE_BLOB__:'.length);node.dataset.guideBlobKey=key;});hydrateGuideBlobReferences(guideEditor,g?.id||'editor');bindGuideEditorEditing(guideEditor); document.querySelectorAll('#guide-editor-content .guide-video-block').forEach(block=>buildGuideVideoUI(block,true)); updateGuideVideoUsage(); setTimeout(()=>document.getElementById('guide-title')?.focus(),30);
     }
     let guideSavedRange=null;
     function guideColorPreference(key,fallback){try{return fmStorage.getItem(key)||fallback;}catch(e){return fallback;}}
     function preserveGuideSelection(event){const editor=document.getElementById('guide-editor-content');const sel=window.getSelection();if(editor&&sel&&sel.rangeCount&&editor.contains(sel.anchorNode)){guideSavedRange=sel.getRangeAt(0).cloneRange();}}
     function restoreGuideSelection(){const editor=document.getElementById('guide-editor-content');if(!editor)return false;editor.focus();const sel=window.getSelection();if(guideSavedRange&&sel){sel.removeAllRanges();sel.addRange(guideSavedRange);return true;}return false;}
-    function closeGuideEditor(){document.getElementById('guide-editor-modal')?.remove();guideSavedRange=null;}
+    function closeGuideEditor(){const modal=document.getElementById('guide-editor-modal');const guideId=modal?.dataset.guideId||'editor';modal?.remove();releaseGuideBlobUrls(guideId);guideSavedRange=null;}
     function guideFormat(command){
       if(command==='insertOrderedList'||command==='insertUnorderedList'){
         const editor=document.getElementById('guide-editor-content');restoreGuideSelection();
@@ -13495,6 +13508,8 @@
         block.querySelector('.guide-video-thumbs')?.remove();
         block.querySelector('.guide-video-placeholder')?.remove();
       });
+      clone.querySelectorAll('[src^="blob:"]').forEach(node=>{const key=guideBlobObjectUrlKeys.get(node.getAttribute('src'));if(key)node.setAttribute('src','__GUIDE_BLOB__:'+key);});
+      clone.querySelectorAll('[data-guide-blob-key]').forEach(node=>node.setAttribute('src','__GUIDE_BLOB__:'+node.dataset.guideBlobKey));
       return sanitizeGuideHtml(clone.innerHTML.trim());
     }
     document.addEventListener('click',event=>{
@@ -13548,7 +13563,7 @@
       fmStorage.setItem(guideStorageKey(key),JSON.stringify(record));
       persistGuidesState();persistFullState();closeGuideEditor();renderGuides();updateGuidesCounts();
     }
-    function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));guideContentCache.delete(String(id));fmStorage.removeItem(guideStorageKey(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistGuidesState();persistFullState();renderGuides();}
+    function deleteGuide(id){const g=guideById(id);if(!g||!confirm(`${appLanguage==='en'?'Delete':'Löschen'} “${g.title}”?`))return;appState.guides=appState.guides.filter(x=>String(x.id)!==String(id));guideContentCache.delete(String(id));fmStorage.removeItem(guideStorageKey(id));guideMediaKeysForGuide(id).forEach(key=>fmStorage.removeBlobAsync(key).catch(()=>{}));releaseGuideBlobUrls(String(id));if(String(activeGuideId)===String(id))activeGuideId=null;persistGuidesState();persistFullState();renderGuides();}
     function handleGuideContentClick(event){const img=event.target.closest('.guide-gallery-block img');if(!img)return;const gallery=img.closest('.guide-gallery-block');const guide=guideById(activeGuideId);if(!guide)return;const imgs=Array.from(gallery.querySelectorAll('img'));openGuideLightbox(guide.id,imgs.indexOf(img),gallery);}
     function openGuideLightbox(guideId,index,gallery){const imgs=Array.from(gallery.querySelectorAll('img'));const modal=document.createElement('div');modal.className='guide-lightbox';modal.id='guide-lightbox';modal.innerHTML=`<button type="button" class="guide-lightbox-close" onclick="closeGuideLightbox()" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="guide-lightbox-prev" onclick="moveGuideLightbox(-1)" aria-label="Vorheriges Bild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg></button><img id="guide-lightbox-image" src="${imgs[index].src}" alt=""><button type="button" class="guide-lightbox-next" onclick="moveGuideLightbox(1)" aria-label="Nächstes Bild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg></button><div class="guide-lightbox-strip">${imgs.map((im,i)=>`<button onclick="setGuideLightbox(${i})" class="${i===index?'active':''}"><img src="${im.src}" alt=""></button>`).join('')}</div>`;document.body.appendChild(modal);guideLightbox={guideId,index,images:imgs.map(im=>im.src)};}
     function setGuideLightbox(index){if(!guideLightbox.images?.length)return;guideLightbox.index=(index+guideLightbox.images.length)%guideLightbox.images.length;document.getElementById('guide-lightbox-image').src=guideLightbox.images[guideLightbox.index];document.querySelectorAll('.guide-lightbox-strip button').forEach((b,i)=>b.classList.toggle('active',i===guideLightbox.index));}
@@ -15498,6 +15513,7 @@
       if(!pendingBackupZip)throw new Error('Die ZIP-Mediendaten sind nicht mehr verfügbar. Bitte wähle das Backup erneut aus.');
       if(typeof fmStorage.promoteTempGuideRecords!=='function')throw new Error('Die speicherschonende Wiederherstellung ist in diesem Browser nicht verfügbar.');
       const zip=pendingBackupZip, metadata=[], tempPairs=[];
+      window.__fmRestoreMediaSession=Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8);
       window.__fmPendingRestoreTempPairs=tempPairs;
       let totalMedia=0, completedMedia=0;
       for(const guide of guides){
@@ -15519,32 +15535,16 @@
           let assetBlob;
           try{
             assetBlob=await asset.async('blob',meta=>{
-              cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-                'Anleitungsmedien werden einzeln entpackt',
-                8+((completedMedia+(Math.max(0,Math.min(100,Number(meta?.percent)||0))/100))/Math.max(1,totalMedia))*55,
+              const pct=8+((completedMedia+(Math.max(0,Math.min(100,Number(meta?.percent)||0))/100))/Math.max(1,totalMedia))*55;
+              cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Mediendateien werden einzeln gespeichert',pct,
                 `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
             });
-          }catch(readError){throw new Error(`Anleitung „${guide.title||guide.id}“, Datei „${path}“ konnte aus dem ZIP nicht entpackt werden: ${readError?.message||readError}`);}
-          const ext=path.split('.').pop().toLowerCase();
-          const mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':ext==='png'?'image/png':ext==='webp'?'image/webp':ext==='gif'?'image/gif':ext==='mp4'?'video/mp4':ext==='webm'?'video/webm':'application/octet-stream';
-          let dataUrl;
-          try{
-            dataUrl=await (mime.startsWith('image/')?guideImageBlobToCompactDataUrl(assetBlob,mime,fraction=>{
-              cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-                'Bilder werden unverändert gespeichert',
-                8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
-                `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
-            }):guideBlobToDataUrl(assetBlob,mime,fraction=>{
-              cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),
-                'Videodaten werden vorbereitet',
-                8+((completedMedia+fraction)/Math.max(1,totalMedia))*55,
-                `Anleitung ${guideIndex+1} von ${guides.length} · Datei ${completedMedia+1} von ${totalMedia}`);
-            }));
-          }catch(conversionError){
-            throw new Error(`Anleitung „${guide.title||guide.id}“, Mediendatei „${path}“ (${cloudSyncFormatHumanSize(assetBlob.size)}): ${conversionError?.name||'Fehler'} – ${conversionError?.message||conversionError}`);
-          }
-          cloudRestoreThrowIfAborted(signal);
-          media.setAttribute('src',dataUrl);
+          }catch(readError){throw new Error(`Anleitung „${guide.title||guide.id}“, Datei „${path}“ konnte aus dem ZIP gelesen werden: ${readError?.message||readError}`);}
+          const mediaKey=guideMediaStorageKey(guide.id,path);
+          try{await fmStorage.setBlobAsync(mediaKey,assetBlob);}
+          catch(storeError){throw new Error(`Mediendatei „${path}“ (${cloudSyncFormatHumanSize(assetBlob.size)}) konnte nicht separat gespeichert werden: ${storeError?.message||storeError}`);}
+          (window.__fmPendingRestoreMediaKeys||(window.__fmPendingRestoreMediaKeys=[])).push(mediaKey);
+          media.setAttribute('src','__GUIDE_BLOB__:'+mediaKey);
           if(media.tagName==='VIDEO')media.dataset.size=String(assetBlob.size);
           assetBlob=null;
           completedMedia++;
@@ -15671,23 +15671,28 @@
         });
         const combinedMetadata=[...localMetadata.map(guideMetadataFromRecord),...staged.metadata];
         entries.push({key:GUIDES_INDEX_KEY,value:JSON.stringify(combinedMetadata)});
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Neue Dokumente werden abgeschlossen',78,`${staged.metadata.length} neue Dokumente vorbereitet · vorhandene bleiben unverändert`);
         cloudRestoreCommitStarted=true;
         cloudSyncSetTaskCancelAvailable(false);
         // Die großen Datensätze liegen bereits einzeln unter ihren endgültigen,
         // aber noch nicht indexierten IDs. Der Commit schreibt nur Fokusdaten
         // und den kleinen Index; bestehende Dokumente werden nicht angefasst.
         await fmStorage.replaceKeys([...BACKUP_KEYS,GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY],entries);
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Änderungen werden dauerhaft gespeichert',92,'Dokumentenindex und Fokusdaten synchronisieren');
         await fmStorage.flush();
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Import fast abgeschlossen',100,'Alle fehlenden Dokumente wurden gespeichert');
         cloudRestoreCommitStarted=false;
         window.__fmPendingRestoreTempPairs=[];
+        window.__fmPendingRestoreMediaKeys=[];
         guideContentCache.clear();guideContentPromises.clear();
         appState.guides=combinedMetadata;guidesLoaded=true;pendingLegacyGuides=null;
       }catch(error){
         cloudRestoreCommitStarted=false;
         const cleanup=window.__fmPendingRestoreTempPairs||staged.tempPairs||[];
         cleanup.forEach(pair=>fmStorage.removeItem(pair.tempKey));
+        for(const key of (window.__fmPendingRestoreMediaKeys||[])){try{await fmStorage.removeBlobAsync(key);}catch(_){}}
         try{await fmStorage.flush();}catch(_){}
-        window.__fmPendingRestoreTempPairs=[];
+        window.__fmPendingRestoreTempPairs=[];window.__fmPendingRestoreMediaKeys=[];
         throw error;
       }
     }
@@ -15712,11 +15717,13 @@
         catch(stageError){
           const cleanupPairs=window.__fmPendingRestoreTempPairs||staged.tempPairs||[];
           cleanupPairs.forEach(pair=>fmStorage.removeItem(pair.tempKey));
+          for(const key of (window.__fmPendingRestoreMediaKeys||[])){try{await fmStorage.removeBlobAsync(key);}catch(_){}}
           try{await fmStorage.flush();}catch(_){}
-          window.__fmPendingRestoreTempPairs=[];
+          window.__fmPendingRestoreTempPairs=[];window.__fmPendingRestoreMediaKeys=[];
           throw stageError;
         }
         cloudRestoreThrowIfAborted(restoreSignal);
+        cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Dokumente sind vorbereitet',76,`${staged.metadata.length} Dokumente · Mediendateien separat gespeichert`);
         delete importedState.guides;
         if(next[STATE_STORAGE_KEY])next[STATE_STORAGE_KEY]=importedState;
         const entries=[];
@@ -15729,18 +15736,26 @@
           const oldRaw=typeof fmStorage.getItemAsync==='function'?await fmStorage.getItemAsync(GUIDES_INDEX_KEY):fmStorage.getItem(GUIDES_INDEX_KEY);
           const parsed=oldRaw?JSON.parse(oldRaw):[]; if(Array.isArray(parsed))oldIndex=parsed;
         }catch(_){}
-        const replaceKeys=[...BACKUP_KEYS,...oldIndex.filter(g=>g&&g.id!=null).map(g=>guideStorageKey(g.id)),GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY];
+        const oldGuideIds=oldIndex.filter(g=>g&&g.id!=null).map(g=>String(g.id));
+        const replaceKeys=[...BACKUP_KEYS,...oldGuideIds.map(id=>guideStorageKey(id)),GUIDES_INDEX_KEY,GUIDES_STORAGE_KEY];
         entries.push({key:GUIDES_INDEX_KEY,value:JSON.stringify(staged.metadata)});
         try{
           cloudRestoreCommitStarted=true;
           cloudSyncSetTaskCancelAvailable(false);
           await fmStorage.promoteTempGuideRecords(replaceKeys,staged.tempPairs,entries);
+          cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Dokumentenindex wird übernommen',92,'Alle Dokumente werden freigeschaltet');
           await fmStorage.flush();
+          cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'Import abgeschlossen',100,'Alle Dokumente wurden gespeichert');
           cloudRestoreCommitStarted=false;
+          const retainedMedia=new Set((window.__fmPendingRestoreMediaKeys||[]));
+          for(const oldId of oldGuideIds){for(const key of guideMediaKeysForGuide(oldId)){if(!retainedMedia.has(key)){try{await fmStorage.removeBlobAsync(key);}catch(_){}}}}
+          window.__fmPendingRestoreMediaKeys=[];
         }catch(promoteError){
           cloudRestoreCommitStarted=false;
           staged.tempPairs.forEach(pair=>fmStorage.removeItem(pair.tempKey));
+          for(const key of (window.__fmPendingRestoreMediaKeys||[])){try{await fmStorage.removeBlobAsync(key);}catch(_){}}
           try{await fmStorage.flush();}catch(_){}
+          window.__fmPendingRestoreMediaKeys=[];
           throw promoteError;
         }
         window.__fmPendingRestoreTempPairs=[];
@@ -15974,7 +15989,8 @@
       const fileId=cloudSyncSelectedBackupMeta?.id;
       if(!fileId)throw new Error('Das ausgewählte Cloud-Backup ist nicht mehr verfügbar.');
       let entries=manifest.zipEntries;
-      if(!entries||typeof entries!=='object'||!Object.keys(entries).length){
+      const manifestEntriesUsable=entries&&typeof entries==='object'&&Object.keys(entries).length&&Object.values(entries).every(entry=>entry&&Number.isFinite(Number(entry.localOffset))&&Number.isFinite(Number(entry.compressedSize))&&Number.isFinite(Number(entry.method)));
+      if(!manifestEntriesUsable){
         cloudSyncShowImportProgress(document.getElementById('cloud-sync-import-status'),'ZIP-Verzeichnis wird selektiv geprüft',null,'Nur die kleinen Positionsdaten werden abgerufen');
         entries=await cloudSyncReadRemoteZipEntryDirectory(fileId,signal);
         manifest.zipEntries=entries;
@@ -16006,12 +16022,25 @@
           if(hv.byteLength<30||hv.getUint32(0,true)!==0x04034b50)throw new Error('Ungültiger ZIP-Dateikopf für '+path);
           const headerLength=30+hv.getUint16(26,true)+hv.getUint16(28,true);
           const dataStart=entry.localOffset+headerLength,dataEnd=dataStart+entry.compressedSize-1;
-          const blob=entry.compressedSize===0?new Blob([]):await cloudSyncDriveRange(fileId,dataStart,dataEnd,signal);
+          // Medien in kleinen Range-Blöcken laden. Auch eine einzelne große Videodatei
+          // darf keinen hunderte MB großen Fetch-Blob auf einmal im Renderer erzeugen.
+          const parts=[];let assetDone=0;const rangeChunkSize=2*1024*1024;
+          for(let offset=dataStart;offset<=dataEnd;offset+=rangeChunkSize){
+            cloudRestoreThrowIfAborted(signal);
+            const partEnd=Math.min(dataEnd,offset+rangeChunkSize-1);
+            const part=await cloudSyncDriveRange(fileId,offset,partEnd,signal);
+            parts.push(part);assetDone+=part.size;
+            const partialDone=focusTotal+downloaded+assetDone,total=focusTotal+totalMedia;
+            const pct=70*Math.min(1,partialDone/Math.max(1,total));
+            cloudSyncUpdateTaskOverlay('Fehlende Mediendateien werden in kleinen Blöcken geladen',pct,`${cloudSyncFormatHumanSize(partialDone)} von ${cloudSyncFormatHumanSize(total)} · Datei ${assetIndex+1} von ${assets.size}`);
+            if(typeof onUpdate==='function')onUpdate({percent:assetDone/Math.max(1,entry.compressedSize)*100});
+            await new Promise(resolve=>setTimeout(resolve,0));
+          }
+          const blob=new Blob(parts);
           if(blob.size!==size)throw new Error(`Mediendatei „${path}“ unvollständig: ${cloudSyncFormatHumanSize(blob.size)} von ${cloudSyncFormatHumanSize(size)}.`);
           downloaded+=blob.size;assetIndex++;
-          if(typeof onUpdate==='function')onUpdate({percent:100});
           const done=focusTotal+downloaded,total=focusTotal+totalMedia;
-          cloudSyncUpdateTaskOverlay('Nur fehlende Dokumentmedien werden geladen',Math.min(70,Math.round(done/Math.max(1,total)*70)),`${cloudSyncFormatHumanSize(done)} von ${cloudSyncFormatHumanSize(total)} · Datei ${assetIndex} von ${assets.size}`);
+          cloudSyncUpdateTaskOverlay('Nur benötigte Dokumentmedien werden gespeichert',Math.min(70,Math.round(done/Math.max(1,total)*70)),`${cloudSyncFormatHumanSize(done)} von ${cloudSyncFormatHumanSize(total)} · Datei ${assetIndex} von ${assets.size}`);
           return blob;
         }};
       }};
@@ -16052,15 +16081,14 @@
           cloudSyncShowImportProgress(status,'Dokumente werden abgeglichen',null,hasNewCloudDocuments?`${initialMergePlan.add.length} neue Dokumente gefunden`:'Keine neuen Dokumente – Cloud-Dokumente sind bereits lokal vorhanden');
           await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
         }
-        if(pendingBackupManifest&&guideMode==='extend'&&hasNewCloudDocuments){
-          cloudSyncShowImportProgress(status,'Nur fehlende Dokumentmedien werden vorbereitet',null,'ZIP-Verzeichnis und Medien werden selektiv abgerufen');
-          await cloudSyncDownloadSelectedGuideAssets(initialMergePlan.add,cloudRestoreAbortController.signal,focusBytes,cloudSyncEstimateJsonBytes(initialMergePlan.add));
-        }else if(pendingBackupManifest&&!pendingBackupZip&&guideMode==='replace'){
-          cloudSyncShowImportProgress(status,'Dokumente werden geladen',null,'Alle Dokumente samt benötigten Bildern und Videos');
-          const token=await ensureGoogleDriveToken();
-          const zipFile=await cloudSyncDownloadDriveFile(cloudSyncSelectedBackupMeta?.id||'',token,info=>cloudSyncShowImportProgress(status,info.phase,info.percent,info.detail));
-          pendingBackupZip=await JSZip.loadAsync(zipFile);
-          await cloudSyncCleanupTempDownload();
+        if(pendingBackupManifest&&((guideMode==='extend'&&hasNewCloudDocuments)||(guideMode==='replace'&&(pendingImportData?.[STATE_STORAGE_KEY]?.guides||[]).length))){
+          const selectedGuides=guideMode==='extend'?initialMergePlan.add:(pendingImportData?.[STATE_STORAGE_KEY]?.guides||[]);
+          const selectedBytes=cloudSyncEstimateJsonBytes(selectedGuides);
+          cloudSyncShowImportProgress(status,guideMode==='extend'?'Nur fehlende Dokumentmedien werden vorbereitet':'Dokumente werden speicherschonend vorbereitet',null,
+            guideMode==='extend'?'ZIP-Verzeichnis und ausschließlich fehlende Medien werden selektiv abgerufen':'ZIP-Verzeichnis und benötigte Medien werden selektiv abgerufen');
+          await cloudSyncDownloadSelectedGuideAssets(selectedGuides,cloudRestoreAbortController.signal,focusBytes,selectedBytes);
+        }else if(guideMode==='replace'&&!pendingBackupZip&&!pendingBackupManifest){
+          throw new Error('Das Cloud-Backup kann nicht selektiv gelesen werden. Bitte wähle es erneut aus. Ein vollständiger Download wird auf diesem Gerät aus Speichergründen nicht gestartet.');
         }
         await applyPendingBackupImport({guideMode,signal:cloudRestoreAbortController.signal});
         cloudSyncShowImportProgress(status,'Daten werden dauerhaft in IndexedDB gespeichert',null,'Bitte das Fenster geöffnet lassen');
@@ -16272,11 +16300,17 @@
             const guideFolder=`planning/documents/${guideFolderName}`;
             let imageIndex=0,videoIndex=0;
             let html=String(guide.content||'');
-            const srcPattern=/(<(?:img|video)\b[^>]*?\bsrc\s*=\s*)(["'])(data:[^"']+|blob:[^"']+)\2/gi;
+            const srcPattern=/(<(?:img|video)\b[^>]*?\bsrc\s*=\s*)(["'])(data:[^"']+|blob:[^"']+|__GUIDE_BLOB__:[^"']+)\2/gi;
             const matches=[...html.matchAll(srcPattern)];
             for(const match of matches){
               const isVideo=/^<video\b/i.test(match[1]);
               let sourceUrl=match[3];
+              if(sourceUrl.startsWith('__GUIDE_BLOB__:')){
+                const storageKey=sourceUrl.slice('__GUIDE_BLOB__:'.length);
+                const blob=await fmStorage.getBlobAsync(storageKey);
+                if(blob){const ext=(blob.type.split('/')[1]||'bin').toLowerCase().replace('jpeg','jpg').replace(/[^a-z0-9]/g,'')||'bin';const folder=isVideo?'videos':'images';const number=isVideo?++videoIndex:++imageIndex;const prefix=isVideo?'video':'image';const path=`${guideFolder}/${folder}/${prefix}-${String(number).padStart(3,'0')}.${ext}`;zip.file(path,blob,{binary:true,compression:'STORE'});guideAssets.push(path);html=html.replace(match[0],`${match[1]}${match[2]}__GUIDE_ASSET__:${path}${match[2]}`);continue;}
+                sourceUrl='';
+              }
               if(sourceUrl.startsWith('blob:')){
                 try{
                   const response=await fetch(sourceUrl);
@@ -17292,6 +17326,7 @@
       document.getElementById('cloud-sync-task-detail').textContent=detail||'';
       const restoreSteps=document.getElementById('cloud-sync-restore-steps');if(restoreSteps){restoreSteps.innerHTML='';restoreSteps.classList.add('hidden');}
       document.querySelector('#cloud-sync-task-progress>span').style.width=Number.isFinite(Number(percent))?Math.max(0,Math.min(100,Number(percent)))+'%':'34%';
+      const pct=document.getElementById('cloud-sync-task-percent');if(pct)pct.textContent=Number.isFinite(Number(percent))?Math.round(Math.max(0,Math.min(100,Number(percent))))+' %':'…';
       const close=document.getElementById('cloud-sync-task-close');close.disabled=true;close.textContent='Schließen';
       const retry=document.getElementById('cloud-sync-task-retry');if(retry){retry.classList.add('hidden');retry.disabled=false;}
       const icon=document.getElementById('cloud-sync-task-icon');if(icon)icon.textContent='✓';
@@ -17301,7 +17336,7 @@
       const overlay=document.getElementById('cloud-sync-task-overlay');if(!overlay||overlay.classList.contains('hidden'))return;
       if(title)document.getElementById('cloud-sync-task-message').textContent=title;
       overlay.classList.toggle('is-indeterminate',!(percent!==null&&percent!==undefined&&Number.isFinite(Number(percent))));
-      if(percent!==null&&percent!==undefined&&Number.isFinite(Number(percent)))document.querySelector('#cloud-sync-task-progress>span').style.width=Math.max(0,Math.min(100,Number(percent)))+'%';
+      if(percent!==null&&percent!==undefined&&Number.isFinite(Number(percent))){const value=Math.max(0,Math.min(100,Number(percent)));document.querySelector('#cloud-sync-task-progress>span').style.width=value+'%';const pct=document.getElementById('cloud-sync-task-percent');if(pct)pct.textContent=Math.round(value)+' %';}
       if(detail)document.getElementById('cloud-sync-task-detail').textContent=detail;
     }
     function cloudSyncCompleteTaskOverlay(title,message,kind='success',returnToToday=true){
@@ -17312,6 +17347,7 @@
       document.getElementById('cloud-sync-task-message').textContent=message;
       document.getElementById('cloud-sync-task-detail').textContent='';
       document.querySelector('#cloud-sync-task-progress>span').style.width=kind==='success'?'100%':'0%';
+      const pct=document.getElementById('cloud-sync-task-percent');if(pct)pct.textContent=kind==='success'?'100 %':'0 %';
       const icon=document.getElementById('cloud-sync-task-icon');if(icon)icon.textContent=kind==='error'?'⚠':'✓';
       const retry=document.getElementById('cloud-sync-task-retry');if(retry){retry.classList.toggle('hidden',kind!=='error'||!pendingImportData);retry.disabled=false;}
       const close=document.getElementById('cloud-sync-task-close');close.disabled=false;close.textContent=kind==='success'?'Schließen':'Zurück';
@@ -17811,6 +17847,9 @@
       listKeys(prefix='') { return Array.from(values.keys()).filter(key=>String(key).startsWith(String(prefix))); },
       get length() { return values.size; },
       async flush() {},
+      async getBlobAsync(key) { return null; },
+      async setBlobAsync(key, blob) { throw new Error('Der lokale Browser-Speicher ist noch nicht bereit, um Mediendateien separat zu speichern.'); },
+      async removeBlobAsync(key) { return; },
       async replaceKeys(keys, entries) {
         keys.map(String).forEach(key => { values.delete(key); dirtyKeys.add(key); });
         entries.forEach(entry => { const key=String(entry.key); values.set(key,String(entry.value)); dirtyKeys.add(key); });
@@ -17873,6 +17912,24 @@
         const value = String(record.value);
         if(!key.startsWith('my_focus_manager_guide_record_v1_')&&!key.startsWith('my_focus_manager_restore_tmp_'))cache.set(key, value);
         return value;
+      },
+      async getBlobAsync(key) {
+        key=String(key);
+        const tx=db.transaction(STORE_NAME,'readonly');
+        const record=await new Promise((resolve,reject)=>{const req=tx.objectStore(STORE_NAME).get(key);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error||new Error('Mediendatei konnte nicht aus IndexedDB gelesen werden.'));});
+        return record&&record.value instanceof Blob?record.value:null;
+      },
+      async setBlobAsync(key, blob) {
+        key=String(key);
+        if(!(blob instanceof Blob))throw new Error('Ungültige Mediendatei.');
+        await facade.flush();
+        const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).put({key,value:blob});
+        await transactionDone(tx);cache.delete(key);knownKeys.add(key);
+      },
+      async removeBlobAsync(key) {
+        key=String(key);await facade.flush();
+        const tx=db.transaction(STORE_NAME,'readwrite');tx.objectStore(STORE_NAME).delete(key);await transactionDone(tx);
+        cache.delete(key);knownKeys.delete(key);
       },
       setItem(key, value) {
         key = String(key); value = String(value);
@@ -17983,7 +18040,7 @@
         if (!cursor) { resolve({result, existing}); return; }
         const key = String(cursor.key);
         existing.add(key);
-        if (!deferredKeys.has(key) && !key.startsWith('my_focus_manager_guide_record_v1_')) {
+        if (!deferredKeys.has(key) && !key.startsWith('my_focus_manager_guide_record_v1_') && !key.startsWith('my_focus_manager_guide_media_v1_')) {
           const entry = cursor.value;
           result.set(key, String(entry.value));
         }
@@ -18257,7 +18314,7 @@
         <button id="cloud-sync-task-cancel" type="button" onclick="cloudSyncCancelTask()" aria-label="Überschreibung abbrechen" title="Überschreibung abbrechen" style="position:absolute;top:10px;right:10px;width:30px;height:30px;border:0;border-radius:999px;background:rgba(255,255,255,.82);color:#64748b;font-size:20px;line-height:1;cursor:pointer">×</button>
         <h3 id="cloud-sync-task-title" class="text-base font-bold text-slate-900">Vorgang läuft</h3>
         <p id="cloud-sync-task-message" class="mt-2 text-xs leading-relaxed text-slate-600">Bitte warte, bis der Vorgang abgeschlossen ist.</p>
-        <div id="cloud-sync-task-progress"><span></span></div>
+        <div class="flex items-center justify-between mt-4"><span class="text-[11px] font-semibold text-slate-500">Fortschritt</span><strong id="cloud-sync-task-percent" class="text-xs tabular-nums text-slate-700">0 %</strong></div><div id="cloud-sync-task-progress"><span></span></div>
         <div id="cloud-sync-restore-steps" class="hidden mt-3 space-y-2 text-left" aria-live="polite"></div>
         <p id="cloud-sync-task-detail" class="mt-2 text-[11px] text-slate-500"></p>
         <div class="flex items-center justify-center gap-2"><button id="cloud-sync-task-retry" type="button" class="hidden" onclick="cloudSyncRetryRestore()">Erneut versuchen</button><button id="cloud-sync-task-close" type="button" onclick="cloudSyncFinishTaskOverlay()" disabled>Schließen</button></div>
