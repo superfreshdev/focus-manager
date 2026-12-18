@@ -7289,7 +7289,7 @@
             </span>
             <div class="min-w-0 flex flex-col">
               <h2 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Meine Dokumente</h2>
-              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practice, Inspiration, Manifeste, …</span>
+              <span class="guides-page-subtitle text-xs font-medium text-slate-500 leading-tight">Nachschlagewerke, Abläufe, Best Practice, Inspirationen, Manifeste, …</span>
             </div>
           </div>
           <button type="button" onclick="closeGuidesView()" aria-label="Meine Dokumente schließen und zum Tagesplan zurückkehren" title="Meine Dokumente schließen" class="settings-close-x settings-back-top inline-flex items-center justify-center w-9 h-9 min-w-[36px] rounded-md border text-white transition cursor-pointer" style="flex:0 0 36px"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -18420,6 +18420,116 @@
   #guides-page .guide-category-settings-button svg{
     display:block!important;width:18px!important;height:18px!important;flex:0 0 18px!important;
     margin:0!important;padding:0!important;fill:currentColor!important;stroke:none!important;
+  }
+</style>
+
+
+<style id="focus-manager-documents-mobile-layout-v1">
+  /* Mobile Optimierung der Dokumente-Übersicht: nur kleine Displays, Desktop bleibt unverändert. */
+  @media (max-width: 600px) {
+    #guides-page .guides-page-subtitle {
+      font-weight: 400 !important;
+      line-height: 1.25 !important;
+      font-size: 12px !important;
+    }
+
+    /* Die beiden Bereichs-Tabs nutzen auf schmalen Displays jeweils die volle Breite. */
+    #guides-page > .settings-page-shell > div[role="tablist"] {
+      width: 100% !important;
+      justify-content: stretch !important;
+      margin-top: 14px !important;
+    }
+    #guides-page .guides-segmented-switch {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      width: 100% !important;
+      max-width: none !important;
+      gap: 2px !important;
+    }
+    #guides-page .guides-tab {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 38px !important;
+      padding: 8px 12px !important;
+      font-size: 12px !important;
+      text-align: left !important;
+    }
+    #guides-page .guides-tab + .guides-tab {
+      border-left: 0 !important;
+      border-top: 1px solid #cbd5e1 !important;
+    }
+
+    /* Speicherverbrauch nach oben rechts; Kategorie-Beschriftung über dem Filter. */
+    #guides-page .guide-filter-row {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) 40px !important;
+      grid-template-areas:
+        "usage usage"
+        "label label"
+        "select settings" !important;
+      align-items: center !important;
+      column-gap: 9px !important;
+      row-gap: 8px !important;
+      padding: 12px !important;
+    }
+    #guides-page .guide-global-video-usage-wrap {
+      grid-area: usage !important;
+      justify-self: end !important;
+      align-items: flex-end !important;
+      margin: 0 !important;
+      max-width: 100% !important;
+    }
+    #guides-page .guide-global-video-usage-label {
+      font-size: 10px !important;
+      line-height: 1.25 !important;
+    }
+    #guides-page .guide-global-video-usage {
+      font-size: 12px !important;
+      line-height: 1.25 !important;
+    }
+    #guides-page .guide-filter-label {
+      grid-area: label !important;
+      display: block !important;
+      align-self: end !important;
+      margin: 2px 0 0 !important;
+      font-size: 11px !important;
+      line-height: 1.25 !important;
+      font-weight: 600 !important;
+    }
+    #guides-page #guide-category-filter {
+      grid-area: select !important;
+      display: block !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      box-sizing: border-box !important;
+      min-height: 40px !important;
+      padding: 8px 36px 8px 10px !important;
+      appearance: none !important;
+      -webkit-appearance: none !important;
+      background-color: #fff !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+      background-repeat: no-repeat !important;
+      background-position: right 11px center !important;
+      background-size: 16px 16px !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 7px !important;
+      font-size: 13px !important;
+      line-height: 1.25 !important;
+    }
+    #guides-page .guide-category-settings-button {
+      grid-area: settings !important;
+      width: 40px !important;
+      height: 40px !important;
+      min-width: 40px !important;
+      min-height: 40px !important;
+      justify-self: end !important;
+      align-self: stretch !important;
+    }
   }
 </style>
 </body>
