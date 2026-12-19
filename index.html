@@ -18630,6 +18630,67 @@
     stroke-linecap:round; stroke-linejoin:round;
   }
 </style>
+
+<style id="notes-mobile-header-and-theme-heading-fix">
+  /* Notiz-Header: Pfeil bleibt in jeder mobilen Breite ganz rechts;
+     Titel/Zähler dürfen innerhalb des linken Bereichs flexibel umbrechen. */
+  @media (max-width: 600px) {
+    #notes-section .reflection-zone-card > div[role="button"] {
+      display:flex !important;
+      flex-direction:row !important;
+      align-items:center !important;
+      justify-content:space-between !important;
+      gap:8px !important;
+      padding-top:12px !important;
+      padding-bottom:12px !important;
+    }
+    #notes-section .reflection-zone-card > div[role="button"] > div:first-child {
+      display:flex !important;
+      flex:1 1 0% !important;
+      min-width:0 !important;
+      align-items:center !important;
+      gap:9px !important;
+    }
+    #notes-section .reflection-zone-card > div[role="button"] > div:first-child h2 {
+      display:flex !important;
+      flex:1 1 auto !important;
+      min-width:0 !important;
+      flex-wrap:wrap !important;
+      align-items:baseline !important;
+      white-space:normal !important;
+      overflow:visible !important;
+      text-overflow:clip !important;
+      font-size:12px !important;
+      line-height:1.25 !important;
+      overflow-wrap:anywhere !important;
+    }
+    #notes-section .reflection-zone-card > div[role="button"] > div:first-child h2 > span {
+      display:inline !important;
+      line-height:1.25 !important;
+    }
+    #notes-section .reflection-zone-card > div[role="button"] > div:nth-child(2) {
+      display:flex !important;
+      flex:0 0 28px !important;
+      width:28px !important;
+      min-width:28px !important;
+      margin-left:auto !important;
+      align-items:center !important;
+      justify-content:flex-end !important;
+    }
+    #notes-section #notes-toggle-icon { width:18px !important; height:18px !important; }
+    #notes-section .reflection-zone-card > div[role="button"] > div:nth-child(2) > span[aria-hidden="true"] {
+      display:flex !important;
+      width:28px !important;
+      height:28px !important;
+      flex:0 0 28px !important;
+      align-items:center !important;
+      justify-content:center !important;
+    }
+  }
+
+  /* Die Zettel-Überschrift folgt stets der aktiven Theme-Akzentfarbe. */
+  #notes-section #notes-list-heading { color:var(--accent, #4f46e5) !important; }
+</style>
 </body>
 </html>
 
