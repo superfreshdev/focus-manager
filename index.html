@@ -7205,41 +7205,7 @@
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Jahr auswählen">
-              <button
-                id="cal-year-btn-2026"
-                type="button"
-                onclick="selectCalendarYear(2026)"
-                class="px-3 py-1 rounded-[4px] text-xs font-bold transition cursor-pointer"
-              >
-                2026
-              </button>
-              <button
-                id="cal-year-btn-2027"
-                type="button"
-                onclick="selectCalendarYear(2027)"
-                class="px-3 py-1 rounded-[4px] text-xs font-bold transition cursor-pointer"
-              >
-                2027
-              </button>
-              <button
-                id="cal-year-btn-archive"
-                type="button"
-                onclick="toggleCalendarArchiveDrawer()"
-                class="px-3 py-1 rounded-[4px] text-xs font-bold transition cursor-pointer inline-flex items-center gap-1"
-              >
-                <span>Archiv</span>
-                <span id="cal-archive-caret" class="text-[10px] opacity-75">▾</span>
-              </button>
-
-              <button
-                id="cal-year-btn-2025"
-                type="button"
-                onclick="selectCalendarYear(2025)"
-                class="hidden px-3 py-1 rounded-[4px] text-xs font-bold transition cursor-pointer"
-                aria-label="Kalenderjahr 2025 auswählen"
-              >
-                2025
-              </button>
+              <div id="calendar-dynamic-year-buttons" class="inline-flex flex-wrap items-center gap-1.5"></div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
@@ -14294,20 +14260,25 @@
     }
 
     // ==================== QUARTALS- & MONATSKALENDER (4 × 3) ====================
+    // Dynamisches Kalenderfenster: aktuelles Jahr, Folgejahr und Vorjahr-Archiv.
+    function getCalendarYearWindow() {
+      const currentYear = getTodayDateParts().year;
+      return { currentYear, nextYear: currentYear + 1, archiveYear: currentYear - 1 };
+    }
+
     function selectCalendarYear(year) {
-      appState.calendarViewYear = year;
-      appState.currentYear = year;
-      if (year === 2025) {
-        appState.isCalendarArchiveOpen = true;
-      }
+      const { currentYear, nextYear, archiveYear } = getCalendarYearWindow();
+      const selectedYear = Number(year);
+      if (![currentYear, nextYear, archiveYear].includes(selectedYear)) return;
+      appState.calendarViewYear = selectedYear;
+      appState.currentYear = selectedYear;
+      appState.isCalendarArchiveOpen = selectedYear === archiveYear;
       persistCalendarPreferences();
       renderWeekStrip();
-      renderCalendarQuarterView(year);
+      renderCalendarQuarterView(selectedYear);
     }
 
     function toggleCalendarArchiveDrawer() {
-      // Das Archiv ist eine reine Jahres-Auswahl: Öffnen zeigt 2025,
-      // schließt die Auswahl wieder, verschwindet der Jahrespunkt.
       appState.isCalendarArchiveOpen = !appState.isCalendarArchiveOpen;
       syncCalendarYearButtons();
     }
@@ -14533,34 +14504,26 @@
     }
 
     function syncCalendarYearButtons() {
-      const viewYear = appState.calendarViewYear;
-      const btn2026 = document.getElementById('cal-year-btn-2026');
-      const btn2027 = document.getElementById('cal-year-btn-2027');
-      const btnArchive = document.getElementById('cal-year-btn-archive');
-      const archiveCaret = document.getElementById('cal-archive-caret');
-      const btn2025 = document.getElementById('cal-year-btn-2025');
-
+      const { currentYear, nextYear, archiveYear } = getCalendarYearWindow();
+      const viewYear = Number(appState.calendarViewYear);
+      const host = document.getElementById('calendar-dynamic-year-buttons');
+      if (!host) return;
       const activeClass = 'px-3 py-1 rounded-[4px] text-xs font-bold bg-indigo-600 text-white border border-indigo-700 shadow-2xs transition cursor-pointer';
       const inactiveClass = 'px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer';
-
-      if (btn2026) btn2026.className = viewYear === 2026 ? activeClass : inactiveClass;
-      if (btn2027) btn2027.className = viewYear === 2027 ? activeClass : inactiveClass;
-
-      const isArchiveSelected = viewYear === 2025;
-      if (btnArchive) {
-        btnArchive.className = appState.isCalendarArchiveOpen
-          ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400 shadow-2xs transition cursor-pointer inline-flex items-center gap-1'
-          : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer inline-flex items-center gap-1';
-      }
-      if (archiveCaret) {
-        archiveCaret.textContent = appState.isCalendarArchiveOpen ? '▴' : '▾';
-      }
-      if (btn2025) {
-        btn2025.classList.toggle('hidden', !appState.isCalendarArchiveOpen);
-        btn2025.className = (appState.isCalendarArchiveOpen ? '' : 'hidden ') + (isArchiveSelected
-          ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400 shadow-2xs transition cursor-pointer'
-          : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer');
-      }
+      const archiveClass = appState.isCalendarArchiveOpen
+        ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400 shadow-2xs transition cursor-pointer inline-flex items-center gap-1'
+        : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer inline-flex items-center gap-1';
+      const archiveYearClass = viewYear === archiveYear
+        ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400 shadow-2xs transition cursor-pointer'
+        : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer';
+      host.innerHTML = `
+        <button id="cal-year-btn-current" type="button" onclick="selectCalendarYear(${currentYear})" class="${viewYear === currentYear ? activeClass : inactiveClass}" aria-label="Kalenderjahr ${currentYear} auswählen">${currentYear}</button>
+        <button id="cal-year-btn-next" type="button" onclick="selectCalendarYear(${nextYear})" class="${viewYear === nextYear ? activeClass : inactiveClass}" aria-label="Kalenderjahr ${nextYear} auswählen">${nextYear}</button>
+        <button id="cal-year-btn-archive" type="button" onclick="toggleCalendarArchiveDrawer()" class="${archiveClass}" aria-expanded="${appState.isCalendarArchiveOpen ? 'true' : 'false'}">
+          <span>${appLanguage === 'en' ? 'Archive' : 'Archiv'}</span><span id="cal-archive-caret" class="text-[10px] opacity-75">${appState.isCalendarArchiveOpen ? '▴' : '▾'}</span>
+        </button>
+        ${appState.isCalendarArchiveOpen ? `<button id="cal-year-btn-archive-year" type="button" onclick="selectCalendarYear(${archiveYear})" class="${archiveYearClass}" aria-label="Kalenderjahr ${archiveYear} auswählen">${archiveYear}</button>` : ''}
+      `;
     }
 
     function isDayActuallyPlanned(dayRec) {
