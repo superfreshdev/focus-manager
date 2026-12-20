@@ -7094,7 +7094,7 @@
 
                 <!-- Rechts: Live-Zähler + +/- Schaltfläche -->
                 <div class="flex items-center gap-2 shrink-0">
-                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[3px] text-[11px] font-bold text-slate-800 border border-transparent bg-transparent">
+                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold text-[#94a3b8] border border-[#94a3b8] bg-transparent">
                     0
                   </span>
                   <span class="w-7 h-7 flex items-center justify-center text-slate-600 shrink-0" aria-hidden="true"><svg id="reflection-toggle-icon" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
@@ -15234,6 +15234,9 @@
       'Einstellungen':'Settings','Allgemeines':'General','Template verwalten':'Manage Templates','My Quotes and Themes':'My Quotes and Themes','Template auswählen':'Select Template',
       'Template-Inhalt':'Template Content','Kategorien':'Categories','Kategorien (':'Categories (','Karten':'Cards','Karten (':'Cards (','und':'and','Definiert den aktuellen Tag sowie alle zukünftigen Tage mit dem gewählten Template':'Defines the current day and all future days using the selected template','Datum:':'Date:','Alle Daten anzeigen':'Show all dates','Alle Daten anzeigen (':'Show all dates (','Neue Kategorie hinzufügen (z. B. Planung, Fokus, Rückblick)...':'Add a new category (e.g. Planning, Focus, Review)...','z. B. Arbeits-Template, Wochenend-Template oder Lern-Template':'e.g. Work Template, Weekend Template or Learning Template',
       'Lokale Daten löschen':'Delete Local Data','Löscht alle Focus-Manager-Daten aus der IndexedDB und eventuell noch vorhandene lokale Focus-Manager-Daten in diesem Browser. Anschließend wird der Focus Manager auf seine Standardeinstellungen zurückgesetzt.':'Deletes all Focus Manager data from IndexedDB and any remaining local Focus Manager data in this browser. The Focus Manager will then be restored to its default settings.','Alle Focus-Manager-Daten löschen':'Delete all Focus Manager data','Bist du sicher, dass du alle Focus-Manager-Daten aus IndexedDB und dem lokalen Speicher löschen möchtest?':'Are you sure you want to delete all Focus Manager data from IndexedDB and local storage?','Ja':'Yes','Nein':'No',
+      'Löscht deine gespeicherten Focus-Manager-Daten und persönlichen Einstellungen in diesem Browser. Der Focus Manager wird anschließend auf seine Standardeinstellungen zurückgesetzt.':'Deletes your saved Focus Manager data and personal settings in this browser. Focus Manager will then be reset to its default settings.','IndexedDB-Daten löschen':'Delete IndexedDB Data',
+      'Tag Templates verwalten':'Manage Day Templates','Wähle ein Tag Template aus und weise es einzelnen Wochentagen oder der gesamten Woche zu.':'Choose a day template and assign it to individual weekdays or the entire week.','Erstelle Tag Templates mit eigenen Kategorien und Karten oder bearbeite vorhandene.':'Create day templates with your own categories and cards, or edit existing ones.','Tag Template auswählen':'Select Day Template',
+      'Videobox hinzufügen':'Add Video Box','Statistik':'Statistics','Max. Stunden/Tag':'Max. Hours/Day','Max. Stunden pro Tag':'Max. Hours per Day','4 Stunden':'4 Hours','6 Stunden':'6 Hours','8 Stunden':'8 Hours','10 Stunden':'10 Hours','12 Stunden':'12 Hours','14 Stunden':'14 Hours','16 Stunden':'16 Hours','Aktueller Monat':'Current Month','Ganzes Jahr':'Full Year','Statistikzeitraum':'Statistics period',
       'My Quote · Zitat auswählen':'My Quote · Select Quote','Wähle per Radio-Button dein aktives Zitat oder füge neue hinzu':'Choose your active quote or add a new one',
       'Daten exportieren / importieren':'Export / Import Data','Sichere deine Einstellungen und Planungsdaten oder stelle eine Sicherung wieder her.':'Back up your settings and planning data or restore a backup.',
       'Gehe zu':'Go to','Datensicherung':'Backup','Exportiere oder importiere deine Focus Manager Daten.':'Export or import your Focus Manager data.',
@@ -15349,6 +15352,10 @@
       document.documentElement.lang=appLanguage;
       const select=document.getElementById('settings-language-select');if(select)select.value=appLanguage;
       const dateFilterLabel=document.querySelector('label[for="modal-date-filter"]');if(dateFilterLabel)dateFilterLabel.textContent=appLanguage==='en'?'Date:':'Datum:';
+      const statsLabel=document.querySelector('label[for="calendar-stats-max-hours"]');if(statsLabel)statsLabel.textContent=appLanguage==='en'?'Max. Hours/Day':'Max. Stunden/Tag';
+      const statsMax=document.getElementById('calendar-stats-max-hours');if(statsMax){Array.from(statsMax.options).forEach(option=>{option.textContent=appLanguage==='en'?`${option.value} Hours`:`${option.value} Stunden`;});statsMax.setAttribute('aria-label',appLanguage==='en'?'Max. Hours per Day':'Max. Stunden pro Tag');}
+      const statsPeriod=document.getElementById('calendar-stats-period');if(statsPeriod){const month=statsPeriod.querySelector('option[value="month"]'),year=statsPeriod.querySelector('option[value="year"]');if(month)month.textContent=appLanguage==='en'?'Current Month':'Aktueller Monat';if(year)year.textContent=appLanguage==='en'?'Full Year':'Ganzes Jahr';statsPeriod.setAttribute('aria-label',appLanguage==='en'?'Statistics period':'Statistikzeitraum');}
+      const statsButton=document.getElementById('cal-view-btn-statistics');if(statsButton)statsButton.textContent=appLanguage==='en'?'Statistics':'Statistik';
       updateLocalizedCalendarNames();
     }
     function uiText(value){return appLanguage==='en'?(UI_TRANSLATIONS.en[value]||value):value;}
