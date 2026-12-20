@@ -6207,10 +6207,15 @@
 
 
   <style id="focus-manager-final-adjustments">
-    /* Tagesfazit-Zähler übernimmt den Hintergrund der aufklappbaren Karte. */
+    /* Dezente, abgerundete Umrandung für den Tagesfazit-Zähler.
+       Zahl und 1px-Rahmen verwenden denselben zurückhaltenden Grauton;
+       der Kartenhintergrund bleibt durchscheinend sichtbar. */
     [data-theme] #reflection-header-badge {
+      color: #64748b !important;
       background-color: transparent !important;
-      border-color: transparent !important;
+      border: 1px solid #64748b !important;
+      border-radius: 6px !important;
+      box-sizing: border-box !important;
     }
     /* Beide Zettel-Überschriften verwenden exakt die aktive Theme-Akzentfarbe. */
     #notes-section #notes-list-heading,
