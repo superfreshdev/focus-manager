@@ -6207,13 +6207,12 @@
 
 
   <style id="focus-manager-final-adjustments">
-    /* Dezente, abgerundete Umrandung für den Tagesfazit-Zähler.
-       Zahl und 1px-Rahmen verwenden denselben zurückhaltenden Grauton;
-       der Kartenhintergrund bleibt durchscheinend sichtbar. */
+    /* Tagesfazit-Zähler: gleicher Grauton wie der inaktive "General"-Tab
+       im Add-Note-Bereich (Tailwind slate-700). */
     [data-theme] #reflection-header-badge {
-      color: #e2e8f0 !important;
+      color: #334155 !important;
       background-color: transparent !important;
-      border: 1px solid #e2e8f0 !important;
+      border: 1px solid #334155 !important;
       border-radius: 6px !important;
       box-sizing: border-box !important;
     }
@@ -7094,7 +7093,7 @@
 
                 <!-- Rechts: Live-Zähler + +/- Schaltfläche -->
                 <div class="flex items-center gap-2 shrink-0">
-                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold text-[#94a3b8] border border-[#94a3b8] bg-transparent">
+                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold text-[#334155] border border-[#334155] bg-transparent">
                     0
                   </span>
                   <span class="w-7 h-7 flex items-center justify-center text-slate-600 shrink-0" aria-hidden="true"><svg id="reflection-toggle-icon" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
