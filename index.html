@@ -6205,6 +6205,19 @@
   }
 </style>
 
+
+  <style id="focus-manager-final-adjustments">
+    /* Tagesfazit-Zähler übernimmt den Hintergrund der aufklappbaren Karte. */
+    [data-theme] #reflection-header-badge {
+      background-color: transparent !important;
+      border-color: transparent !important;
+    }
+    /* Beide Zettel-Überschriften verwenden exakt die aktive Theme-Akzentfarbe. */
+    #notes-section #notes-list-heading,
+    #reflection-section #reflection-list-container > div > span:first-child {
+      color: var(--accent, #4f46e5) !important;
+    }
+  </style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -7047,7 +7060,7 @@
             <!-- Rahmenlose, blanco Zettel-/Paper-Fläche darunter -->
             <div id="notes-list-container" class="hidden paper-sheet-surface px-2 py-1.5">
               <div class="flex items-center justify-between gap-2 mb-1 px-1">
-                <span id="notes-list-heading" class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <span id="notes-list-heading" class="settings-accent-text text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Zettel · Heute
                 </span>
                 <span id="notes-list-count-badge" class="text-[11px] font-semibold text-slate-600">
@@ -7076,7 +7089,7 @@
 
                 <!-- Rechts: Live-Zähler + +/- Schaltfläche -->
                 <div class="flex items-center gap-2 shrink-0">
-                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[3px] text-[11px] font-bold bg-white/85 text-slate-800 border border-slate-400/70">
+                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[3px] text-[11px] font-bold text-slate-800 border border-transparent bg-transparent">
                     0
                   </span>
                   <span class="w-7 h-7 flex items-center justify-center text-slate-600 shrink-0" aria-hidden="true"><svg id="reflection-toggle-icon" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
@@ -7151,7 +7164,7 @@
             <!-- Rahmenlose, blanco Zettel-/Paper-Fläche darunter -->
             <div id="reflection-list-container" class="hidden paper-sheet-surface px-2 py-1.5">
               <div class="flex items-center justify-between gap-2 mb-2 px-1">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <span class="settings-accent-text text-[11px] font-bold uppercase tracking-wider text-slate-600">
                   Zettel · Tagesfazit
                 </span>
                 <span id="reflection-list-count-badge" class="text-[11px] font-semibold text-slate-600">
@@ -13464,7 +13477,7 @@
     function insertGuideGallery(){
       const editor=document.getElementById('guide-editor-content'); if(!editor)return; editor.focus();
       const id='gallery-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
-      const html=`<div class="guide-gallery-block" contenteditable="false" data-gallery-id="${id}"><div class="guide-gallery-toolbar"><strong>${uiText('Galeriebox')}</strong><span class="guide-gallery-count">0 / 12 ${uiText('Bilder')}</span><button type="button" data-guide-gallery-add="${id}">＋ ${uiText('Bilder hinzufügen')}</button><input id="${id}-input" data-guide-gallery-input="${id}" type="file" accept="image/*" multiple hidden></div><div class="guide-gallery-thumbs" data-gallery-thumbs="${id}"><span class="guide-gallery-placeholder">＋ ${uiText('Füge bis zu 12 Bilder hinzu')}</span></div></div><p><br></p>`;
+      const html=`<div class="guide-gallery-block" contenteditable="false" data-gallery-id="${id}"><div class="guide-gallery-toolbar"><strong>${uiText('Galeriebox')}</strong><span class="guide-gallery-count">0 / 20 ${uiText('Bilder')}</span><button type="button" data-guide-gallery-add="${id}">＋ ${uiText('Bilder hinzufügen')}</button><input id="${id}-input" data-guide-gallery-input="${id}" type="file" accept="image/*" multiple hidden></div><div class="guide-gallery-thumbs" data-gallery-thumbs="${id}"><span class="guide-gallery-placeholder">＋ ${uiText('Füge bis zu 20 Bilder hinzu')}</span></div></div><p><br></p>`;
       document.execCommand('insertHTML',false,html);
     }
     function insertGuideTable(cols=3,rows=3){
@@ -13612,9 +13625,9 @@
     });
     function addGuideGalleryImages(id,files){
       const block=document.querySelector(`[data-gallery-id="${id}"]`); if(!block)return;
-      const thumbs=block.querySelector('.guide-gallery-thumbs'); const current=thumbs.querySelectorAll('img').length; const accepted=Array.from(files||[]).filter(f=>f.type.startsWith('image/')).slice(0,Math.max(0,12-current));
-      if(!accepted.length){if(current>=12)alert('Maximal 12 Bilder pro Galeriebox.');return;}
-      accepted.forEach(file=>{const reader=new FileReader();reader.onload=()=>{const img=document.createElement('img');img.src=reader.result;img.alt=file.name;img.title=file.name;thumbs.querySelector('.guide-gallery-placeholder')?.remove();thumbs.appendChild(img);block.querySelector('.guide-gallery-count').textContent=`${thumbs.querySelectorAll('img').length} / 12 ${uiText('Bilder')}`;};reader.readAsDataURL(file);});
+      const thumbs=block.querySelector('.guide-gallery-thumbs'); const current=thumbs.querySelectorAll('img').length; const accepted=Array.from(files||[]).filter(f=>f.type.startsWith('image/')).slice(0,Math.max(0,20-current));
+      if(!accepted.length){if(current>=20)alert('Maximal 20 Bilder pro Galeriebox.');return;}
+      accepted.forEach(file=>{const reader=new FileReader();reader.onload=()=>{if(thumbs.querySelectorAll('img').length>=20)return;const img=document.createElement('img');img.src=reader.result;img.alt=file.name;img.title=file.name;thumbs.querySelector('.guide-gallery-placeholder')?.remove();thumbs.appendChild(img);block.querySelector('.guide-gallery-count').textContent=`${thumbs.querySelectorAll('img').length} / 20 ${uiText('Bilder')}`;};reader.readAsDataURL(file);});
     }
     document.addEventListener('click',event=>{const button=event.target.closest('[data-guide-gallery-add]');if(button){document.getElementById(`${button.dataset.guideGalleryAdd}-input`)?.click();}});
     document.addEventListener('change',event=>{const input=event.target.closest('[data-guide-gallery-input]');if(input){addGuideGalleryImages(input.dataset.guideGalleryInput,input.files);input.value='';}});
@@ -15329,7 +15342,7 @@
        'Bearbeiten':'Edit','Löschen':'Delete','Nummerierte Liste':'Numbered List','Aufzählung':'Bulleted List',
        'Bitte gib deiner Anleitung einen Titel.':'Please enter a title for your guide.','Bitte gib deinem Dokument einen Titel.':'Please enter a title for your document.',
        'Schreibe hier deine Anleitung …':'Write your guide here…','Schreibe hier dein Dokument …':'Write your document here…','Galeriebox':'Image Gallery',
-       'Bilder hinzufügen':'Add Images','Füge bis zu 12 Bilder hinzu':'Add up to 12 images',
+       'Bilder hinzufügen':'Add Images','Füge bis zu 20 Bilder hinzu':'Add up to 20 images',
        'Wie viele Spalten? (1–12)':'How many columns? (1–12)','Wie viele Zeilen? (1–30)':'How many rows? (1–30)',
        'Spalte':'Column','Linienfarbe':'Line Color','Kopffarbe':'Header Color','Bilder':'images','Tabelle':'Table','Linienfarbe':'Line Color','Kopffarbe':'Header Color'
     }};
