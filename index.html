@@ -5097,6 +5097,11 @@
     .calendar-stats-year .calendar-stat-month-card .calendar-stat-month-header:active{filter:brightness(.96)}
     .calendar-stat-tooltip .calendar-stat-date { fill:rgba(255,255,255,.78); }
     .calendar-stat-tooltip .calendar-stat-value { fill:#fff; }
+    @media (max-width: 640px) {
+      .calendar-stat-single-month .calendar-stat-summary { font-size: 11px; gap: 5px; margin-bottom: 6px; }
+      .calendar-stat-single-month .calendar-stat-summary > span { padding: 5px 3px; line-height: 1.25; }
+      .calendar-stat-single-month .calendar-stat-summary > span b { font-size: 11px; }
+    }
     @media (prefers-reduced-motion: reduce) { .calendar-stat-tooltip, .calendar-stat-dot { transition: none; } }
 </style>
   <script id="google-identity-services" src="https://accounts.google.com/gsi/client" async defer></script>
@@ -7270,7 +7275,7 @@
             </select>
           </div>
 
-          <div id="calendar-quarters-container" class="mt-3.5 space-y-4"></div>
+          <div id="calendar-quarters-container" class="mt-3.5 space-y-4" onclick="clearCalendarStatPoint(event)"></div>
 
           <div class="mt-4 pt-3 border-t border-slate-200">
             <span class="text-xs text-slate-500">Klicke auf einen beliebigen Tag, um direkt in diese Woche &amp; den Tagesplan zu springen.</span>
@@ -14332,6 +14337,12 @@
       if (!wasPinned) point.classList.add('is-pinned');
     }
 
+    function clearCalendarStatPoint(event) {
+      if (event && event.target && event.target.closest && event.target.closest('.calendar-stat-point')) return;
+      const container = document.getElementById('calendar-quarters-container');
+      if (container) container.querySelectorAll('.calendar-stat-point.is-pinned').forEach(el => el.classList.remove('is-pinned'));
+    }
+
     function syncCalendarDisplayModeButtons() {
       const mode = appState.calendarDisplayMode;
       const buttons = {
@@ -14392,11 +14403,12 @@
       const average = hasData ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
       const fmt = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}${appLanguage === 'en' ? 'h' : ' Std.'}`;
       const fmtMonth = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}h`;
-      const chartWidth = 720, baseChartHeight = compact ? 374 : 300;
+      const chartCompact = compact || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+      const chartWidth = 720, baseChartHeight = chartCompact ? 374 : 300;
       // Give the compact yearly charts a much taller plot area and keep the zero
       // baseline anchored at the lower-left corner. Scale upward when needed.
-      const left = compact ? 34 : 36, right = compact ? 12 : 24;
-      const baseTop = compact ? 14 : 30, bottom = compact ? 44 : 30;
+      const left = chartCompact ? 34 : 36, right = chartCompact ? 12 : 24;
+      const baseTop = chartCompact ? 14 : 30, bottom = chartCompact ? 44 : 30;
       const plotWidth = chartWidth - left - right;
       const plotHeight = baseChartHeight - baseTop - bottom;
       const axisMax = Math.max(calendarStatsMaxHours, Math.ceil(max / 2) * 2);
@@ -14408,46 +14420,46 @@
       // Both views use a consistent two-hour scale; the single-month view
       // keeps the requested 0, 2, 4, 6, 8, 10 progression.
       for (let tick = 0; tick <= axisMax; tick += 2) ticks.push(tick);
-      const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity="${compact?'.24':'.20'}" stroke-dasharray="${compact?'4 5':'3 4'}" stroke-width="${compact?'1.35':'1.15'}"/><text x="${left-(compact?11:21)}" y="${y(tick)+(compact?7:4)}" text-anchor="end" font-size="${compact?21:12}" font-weight="${compact?600:400}" fill="${compact?'currentColor':'#94a3b8'}" opacity="${compact?'.78':'.95'}">${Number.isInteger(tick)?tick:tick.toLocaleString(appLanguage==='en'?'en-US':'de-DE',{maximumFractionDigits:1})}</text></g>`).join('');
+      const grid = ticks.map(tick => `<g><line x1="${left}" x2="${chartWidth-right}" y1="${y(tick)}" y2="${y(tick)}" stroke="currentColor" opacity="${chartCompact?'.24':'.20'}" stroke-dasharray="${chartCompact?'4 5':'3 4'}" stroke-width="${chartCompact?'1.35':'1.15'}"/><text x="${left-(chartCompact?11:21)}" y="${y(tick)+(chartCompact?7:4)}" text-anchor="end" font-size="${chartCompact?21:12}" font-weight="${chartCompact?600:400}" fill="${chartCompact?'currentColor':'#94a3b8'}" opacity="${chartCompact?'.78':'.95'}">${Number.isInteger(tick)?tick:tick.toLocaleString(appLanguage==='en'?'en-US':'de-DE',{maximumFractionDigits:1})}</text></g>`).join('');
       const path = values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(2)},${y(value).toFixed(2)}`).join(' ');
       const points = values.map((value, index) => {
         const day = index + 1;
         const dateLabel = `${String(day).padStart(2,'0')}.${String(monthIndex+1).padStart(2,'0')}.${year}`;
         const px = x(index), py = y(value);
-        const tooltipWidth = compact ? 190 : 104;
-        const tooltipHeight = compact ? 90 : 42;
+        const tooltipWidth = chartCompact ? 190 : 104;
+        const tooltipHeight = chartCompact ? 90 : 42;
         const tooltipX = Math.max(4, Math.min(chartWidth - tooltipWidth - 4, px - tooltipWidth / 2));
         const tooltipY = py < 82 ? py + 16 : py - tooltipHeight - 12;
         return `<g class="calendar-stat-point" tabindex="0" role="button" onclick="toggleCalendarStatPoint(event,this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleCalendarStatPoint(event,this)}" aria-label="${escapeHtml(`${dateLabel} · ${fmt(value)}`)}" transform="translate(${px},${py})">
           <line class="calendar-stat-guide" x1="0" y1="0" x2="0" y2="${(top + plotHeight) - py}" />
-          <circle class="calendar-stat-hit" cx="0" cy="0" r="9" fill="transparent" />
-          <circle class="calendar-stat-dot" cx="0" cy="0" r="${compact ? (value > 0 ? 7 : 6) : (value > 0 ? 4.9 : 4.1)}" fill="#111827" stroke="white" stroke-width="1.5" />
+          <circle class="calendar-stat-hit" cx="0" cy="0" r="14" fill="transparent" />
+          <circle class="calendar-stat-dot" cx="0" cy="0" r="${chartCompact ? (value > 0 ? 7 : 6) : (value > 0 ? 5.5 : 5)}" fill="#111827" stroke="white" stroke-width="1.5" />
           <g class="calendar-stat-tooltip" transform="translate(${tooltipX-px},${tooltipY-py})" aria-hidden="true">
             <rect x="0" y="0" width="${tooltipWidth}" height="${tooltipHeight}" rx="8" stroke-width="1.2" />
-            <text class="calendar-stat-date" x="${compact ? 12 : 8}" y="${compact ? 29 : 16}" font-size="${compact ? 22 : 12.5}">${String(day).padStart(2,'0')}.${String(monthIndex+1).padStart(2,'0')}.</text>
-            <text class="calendar-stat-value" x="${compact ? 12 : 8}" y="${compact ? 66 : 34}" font-size="${compact ? 30 : 15.5}" font-weight="700">${fmt(value)}</text>
+            <text class="calendar-stat-date" x="${chartCompact ? 12 : 8}" y="${chartCompact ? 29 : 16}" font-size="${chartCompact ? 22 : 12.5}">${String(day).padStart(2,'0')}.${String(monthIndex+1).padStart(2,'0')}.</text>
+            <text class="calendar-stat-value" x="${chartCompact ? 12 : 8}" y="${chartCompact ? 66 : 34}" font-size="${chartCompact ? 30 : 15.5}" font-weight="700">${fmt(value)}</text>
           </g>
         </g>`;
       }).join('');
-      const dateTicks = [...new Set([1,5,10,15,20,25,daysInMonth])].map(day => `<text x="${x(day-1) - (!compact && day === daysInMonth ? 20 : 0)}" y="${compact ? chartHeight-2 : chartHeight-6}" text-anchor="middle" font-size="${compact?21:12}" font-weight="${compact?600:400}" fill="${compact?'currentColor':'#94a3b8'}" opacity="${compact?'.88':'.95'}">${day}</text>`).join('');
+      const dateTicks = [...new Set([1,5,10,15,20,25,daysInMonth])].map(day => `<text x="${x(day-1) - (!compact && day === daysInMonth ? 20 : 0)}" y="${chartCompact ? chartHeight-2 : chartHeight-6}" text-anchor="middle" font-size="${chartCompact?21:12}" font-weight="${chartCompact?600:400}" fill="${chartCompact?'currentColor':'#94a3b8'}" opacity="${chartCompact?'.88':'.95'}">${day}</text>`).join('');
       // Gleiche Badge-Struktur in Jahres- und Einzelmonatsansicht;
       // im fokussierten Einzelmonat etwas großzügiger dimensioniert.
-      const statLine = compact
+      const statLine = chartCompact
         ? `<div class="grid grid-cols-3 gap-1.5 mb-1.5 text-[10px] tabular-nums">
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-white/80 px-1.5 py-1 text-center text-slate-600">Min.: <b class="font-bold text-slate-500">${fmt(min)}</b></span>
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-white/80 px-1.5 py-1 text-center text-slate-600">${appLanguage==='en'?'Avg.':'Ø'}: <b class="font-bold text-slate-500">${fmt(average)}</b></span>
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-white/80 px-1.5 py-1 text-center text-slate-600">Max.: <b class="font-bold text-slate-500">${fmt(max)}</b></span>
           </div>`
-        : `<div class="grid grid-cols-3 gap-2 mb-2 text-xs sm:text-sm tabular-nums">
+        : `<div class="calendar-stat-summary grid grid-cols-3 gap-2 mb-2 text-xs sm:text-sm tabular-nums">
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2.5 sm:px-3 py-2 text-center text-slate-600">Min.: <b class="font-bold text-slate-800">${fmtMonth(min)}</b></span>
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2.5 sm:px-3 py-2 text-center text-slate-600">${appLanguage==='en'?'Avg.':'Ø'}: <b class="font-bold text-slate-800">${fmtMonth(average)}</b></span>
             <span class="whitespace-nowrap rounded-md border border-slate-200 bg-slate-100 px-2.5 sm:px-3 py-2 text-center text-slate-600">Max.: <b class="font-bold text-slate-800">${fmtMonth(max)}</b></span>
           </div>`;
-      const noData = `<div class="${compact?'flex flex-1 min-h-0':'flex'} items-center justify-center w-full ${compact?'':'h-[300px]'}"><span class="text-[20px] font-medium tracking-wide text-slate-400/75">No Data</span></div>`;
-      const chart = hasData ? `<div class="relative w-full overflow-visible ${compact?'calendar-stat-chart-wrap':''}">
+      const noData = `<div class="${chartCompact?'flex flex-1 min-h-0':'flex'} items-center justify-center w-full ${chartCompact?'':'h-[300px]'}"><span class="text-[20px] font-medium tracking-wide text-slate-400/75">No Data</span></div>`;
+      const chart = hasData ? `<div class="relative w-full overflow-visible ${chartCompact?'calendar-stat-chart-wrap':''}">
           <svg viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${escapeHtml(`${monthName} ${year} – ${appLanguage==='en'?'daily focus hours':'tägliche Fokusstunden'}`)}" class="w-full h-auto calendar-stat-chart" style="display:block">
             ${grid}
-            <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="${compact?5.8:4.8}" stroke-linecap="round" stroke-linejoin="round"/>${points}
+            <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="${chartCompact?5.8:4.8}" stroke-linecap="round" stroke-linejoin="round"/>${points}
             ${dateTicks}
             
           </svg>
