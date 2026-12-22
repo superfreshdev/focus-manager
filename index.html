@@ -6955,7 +6955,7 @@
             <button id="btn-create-card" type="button" onclick="openCreateCardModal()" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold bg-white/75 hover:bg-white text-slate-600 hover:text-slate-800 border border-slate-300/90 hover:border-slate-400 transition cursor-pointer inline-flex items-center gap-1.5">
               <span class="text-xs leading-none text-slate-500">+</span><span>Karte erstellen</span>
             </button>
-            <button id="btn-move-cards" type="button" onclick="openMoveCardsModal()" aria-label="Karten verschieben" title="Karten verschieben" class="h-[34px] min-w-[42px] px-3 rounded-[6px] bg-white/75 hover:bg-white text-slate-500 hover:text-slate-800 border border-slate-300/90 hover:border-slate-400 transition inline-flex items-center justify-center text-base leading-none cursor-pointer" aria-haspopup="dialog"><span aria-hidden="true" style="font-size:19px;line-height:1">⋮</span></button>
+            <button id="btn-move-cards" type="button" onclick="openMoveCardsModal()" aria-label="Karten verschieben" title="Karten verschieben" class="move-cards-trigger bg-white/75 hover:bg-white text-slate-500 hover:text-slate-800 border border-slate-300/90 hover:border-slate-400 transition inline-flex items-center justify-center cursor-pointer" aria-haspopup="dialog"><span class="move-trigger-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
           </div>
         </div>
 
@@ -18820,14 +18820,36 @@
 .move-calendar button.is-today{box-shadow:inset 0 0 0 1px var(--accent)}
 .move-calendar button:disabled{opacity:.25;cursor:not-allowed}
 @media(max-width:420px){#move-cards-overlay{padding:9px;align-items:center}#move-cards-dialog{max-height:91vh;border-radius:12px;overflow:auto}.move-card-choice{padding:9px 10px}#move-calendar-panel{right:-2px}}
+
+/* Final layout refinement: source date belongs directly beneath the modal title. */
+#btn-move-cards.move-cards-trigger{height:34px!important;min-height:34px!important;width:40px!important;min-width:40px!important;padding:0!important;border-radius:9999px!important;vertical-align:middle}
+#btn-move-cards .move-trigger-dots{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#btn-move-cards .move-trigger-dots i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
+#move-cards-dialog .move-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px 15px;border-bottom:1px solid #e2e8f0}
+#move-cards-dialog .move-modal-header h2{margin:0;color:#1e293b;font-size:16px;line-height:1.3;font-weight:700}
+#move-cards-dialog .move-source-date{margin-top:7px;color:#64748b;font-size:13px;line-height:1.35;font-weight:550}
+#move-cards-dialog .move-close{flex:0 0 34px}
+#move-cards-dialog .move-modal-body{padding:0 18px 16px}
+#move-cards-dialog .move-target-section{padding:18px 0 17px;border-bottom:1px solid #e2e8f0}
+#move-cards-dialog #move-target-label{font-size:14px;line-height:1.4;margin-top:4px;color:#334155}
+#move-cards-dialog #move-calendar-toggle{width:38px;height:38px;border-radius:9px}
+#move-cards-dialog .move-cards-section{padding-top:14px}
+#move-cards-dialog .move-cards-section > div:first-child{font-weight:400!important;color:#94a3b8!important;margin-bottom:9px!important}
+#move-cards-dialog .move-modal-footer{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:12px 18px;border-top:1px solid #e2e8f0}
+#move-cards-dialog .move-cancel{padding:8px 14px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;color:#64748b;font-size:12px;font-weight:600;transition:background .15s,border-color .15s,color .15s}
+#move-cards-dialog .move-cancel:hover{background:#f1f5f9;border-color:#cbd5e1;color:#334155}
+#move-cards-dialog .move-confirm{padding:8px 16px;border:1px solid var(--accent);border-radius:8px;color:#fff;font-size:12px;font-weight:650;transition:filter .15s,opacity .15s}
+#move-cards-dialog .move-confirm:hover:not(:disabled){filter:brightness(.94)}
+#move-cards-dialog button{cursor:pointer}
+@media(max-width:420px){#move-cards-dialog .move-modal-header{padding:15px 14px 13px}#move-cards-dialog .move-modal-body{padding:0 14px 14px}#move-cards-dialog .move-modal-footer{padding:11px 14px}}
+
 </style>
 
 <div id="move-cards-overlay" class="hidden" style="display:none" onclick="if(event.target===this)closeMoveCardsModal()" aria-hidden="true">
  <section id="move-cards-dialog" role="dialog" aria-modal="true" aria-labelledby="move-cards-title">
-  <header class="flex items-center justify-between px-4 py-3 border-b border-slate-200"><h2 id="move-cards-title" class="text-base font-bold text-slate-800">Karte verschieben</h2><button type="button" onclick="closeMoveCardsModal()" aria-label="Schließen" class="move-close">×</button></header>
-  <div class="p-4">
-   <div id="move-source-date" class="text-base font-semibold text-slate-700"></div>
-   <div class="border-t border-slate-200 mt-4 pt-4">
+  <header class="move-modal-header"><div class="min-w-0"><h2 id="move-cards-title">Karte verschieben</h2><div id="move-source-date" class="move-source-date"></div></div><button type="button" onclick="closeMoveCardsModal()" aria-label="Schließen" class="move-close">×</button></header>
+  <div class="move-modal-body">
+   <div class="move-target-section">
     <div class="flex items-center justify-between gap-3">
      <div class="min-w-0"><div class="text-[10px] uppercase tracking-wide text-slate-400">Verschieben nach</div><div id="move-target-label" class="font-semibold text-sm text-slate-700 mt-1"></div></div>
      <div id="move-calendar-anchor"><button type="button" onclick="toggleMoveCalendar()" aria-expanded="false" id="move-calendar-toggle" class="shrink-0 w-10 h-10 border border-slate-200 rounded-md text-slate-600 hover:text-slate-800 hover:bg-slate-50 hover:border-slate-300 flex items-center justify-center cursor-pointer" title="Kalender auswählen" aria-label="Kalender auswählen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><circle cx="8" cy="14" r=".65" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r=".65" fill="currentColor" stroke="none"/><circle cx="16" cy="14" r=".65" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r=".65" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r=".65" fill="currentColor" stroke="none"/></svg></button>
@@ -18835,13 +18857,13 @@
      </div>
     </div>
    </div>
-   <div class="border-t border-slate-200 mt-4 pt-3">
+   <div class="move-cards-section">
     <div class="text-[11px] font-medium text-slate-400 mb-2 text-right">Wähle Karten aus</div>
     <div id="move-card-list" class="space-y-2"></div>
     <div id="move-card-empty" class="hidden text-xs text-slate-400 py-3 text-center">Für diesen Tag sind keine Karten vorhanden.</div>
    </div>
   </div>
-  <footer class="px-4 py-3 border-t border-slate-200 flex items-center justify-end gap-2"><button type="button" onclick="closeMoveCardsModal()" class="px-3 py-2 rounded-md text-xs font-semibold text-slate-600 hover:bg-slate-100">Abbrechen</button><button type="button" onclick="confirmMoveCards()" id="move-cards-confirm" class="px-4 py-2 rounded-md text-xs font-semibold text-white disabled:opacity-40" style="background:var(--accent)">Übernehmen</button></footer>
+  <footer class="move-modal-footer"><button type="button" onclick="closeMoveCardsModal()" class="move-cancel">Abbrechen</button><button type="button" onclick="confirmMoveCards()" id="move-cards-confirm" class="move-confirm" style="background:var(--accent);border-color:var(--accent)">Übernehmen</button></footer>
  </section>
 </div>
 
@@ -18861,7 +18883,7 @@
  window.toggleMoveCalendar=function(){calendarOpen=!calendarOpen;$('move-calendar-panel').classList.toggle('hidden',!calendarOpen);$('move-calendar-toggle').setAttribute('aria-expanded',String(calendarOpen));if(calendarOpen)renderMoveCalendar();};
  window.changeMoveMonth=function(delta){calendarMonth.setMonth(calendarMonth.getMonth()+delta);renderMoveCalendar();};
  window.chooseMoveDate=function(day){targetDate=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),day);calendarMonth=new Date(targetDate.getFullYear(),targetDate.getMonth(),1);calendarOpen=false;$('move-calendar-panel').classList.add('hidden');$('move-calendar-toggle').setAttribute('aria-expanded','false');renderMoveModal();};
- function renderMoveModal(){const src=parseIso(sourceIso);$('move-source-date').textContent=`${weekday(src)}, ${fmt(src)}`;$('move-target-label').textContent=`${weekday(targetDate)}, ${fmt(targetDate)}`;const {day}=findDay(src);const cards=Array.isArray(day.blocks)?day.blocks:[];$('move-card-empty').classList.toggle('hidden',cards.length>0);$('move-card-list').innerHTML=cards.map(b=>{const isInfo=(b.cardType||'todo')==='info';const tasks=Array.isArray(b.tasks)?b.tasks:[];const count=tasks.length;const mins=isInfo?getInfoCardTotalMinutes(tasks):calculateBlockTotalMinutes(tasks,b.duration||b.badge);const meta=[];if(!isInfo)meta.push(`${count} ${count===1?'To-do':'To-dos'}`);if(mins>0)meta.push(formatMinutesCompact(mins));const color=/^#[0-9a-f]{3,8}$/i.test(b.color||'')?b.color:'#94a3b8';const on=selectedIds.has(String(b.id));return `<button type="button" class="move-card-choice ${on?'is-selected':''}" data-move-id="${escapeHtml(String(b.id))}" style="border-left-color:${on?color:'#cbd5e1'}" onclick="toggleMoveCard('${String(b.id).replace(/'/g,"\'")}')"><span class="min-w-0 flex-1"><span class="move-card-title">${escapeHtml(b.title||'Unbenannte Karte')}</span><span class="move-card-meta">${meta.map(escapeHtml).join(' · ')|| (isInfo?'Info-Karte':'Keine To-dos')}</span></span><span class="w-4 h-4 rounded-full border ${on?'border-current':''}" style="background:${on?color:'transparent'};border-color:${on?color:'#cbd5e1'}"></span></button>`;}).join('');$('move-cards-confirm').disabled=selectedIds.size===0;}
+ function renderMoveModal(){const src=parseIso(sourceIso);$('move-source-date').textContent=`${weekday(src)}, der ${fmt(src)}`;$('move-target-label').textContent=`${weekday(targetDate)}, ${fmt(targetDate)}`;const {day}=findDay(src);const cards=Array.isArray(day.blocks)?day.blocks:[];$('move-card-empty').classList.toggle('hidden',cards.length>0);$('move-card-list').innerHTML=cards.map(b=>{const isInfo=(b.cardType||'todo')==='info';const tasks=Array.isArray(b.tasks)?b.tasks:[];const count=tasks.length;const mins=isInfo?getInfoCardTotalMinutes(tasks):calculateBlockTotalMinutes(tasks,b.duration||b.badge);const meta=[];if(!isInfo)meta.push(`${count} ${count===1?'To-do':'To-dos'}`);if(mins>0)meta.push(formatMinutesCompact(mins));const color=/^#[0-9a-f]{3,8}$/i.test(b.color||'')?b.color:'#94a3b8';const on=selectedIds.has(String(b.id));return `<button type="button" class="move-card-choice ${on?'is-selected':''}" data-move-id="${escapeHtml(String(b.id))}" style="border-left-color:${on?color:'#cbd5e1'}" onclick="toggleMoveCard('${String(b.id).replace(/'/g,"\'")}')"><span class="min-w-0 flex-1"><span class="move-card-title">${escapeHtml(b.title||'Unbenannte Karte')}</span><span class="move-card-meta">${meta.map(escapeHtml).join(' · ')|| (isInfo?'Info-Karte':'Keine To-dos')}</span></span><span class="w-4 h-4 rounded-full border ${on?'border-current':''}" style="background:${on?color:'transparent'};border-color:${on?color:'#cbd5e1'}"></span></button>`;}).join('');$('move-cards-confirm').disabled=selectedIds.size===0;}
  window.toggleMoveCard=function(id){id=String(id);if(selectedIds.has(id))selectedIds.delete(id);else selectedIds.add(id);renderMoveModal();};
  function renderMoveCalendar(){const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();$('move-calendar-heading').textContent=new Intl.DateTimeFormat('de-DE',{month:'long',year:'numeric'}).format(calendarMonth);const first=new Date(y,m,1),offset=(first.getDay()+6)%7,total=new Date(y,m+1,0).getDate(),today=iso(new Date()),picked=iso(targetDate);let html='';for(let i=0;i<offset;i++)html+='<span></span>';for(let d=1;d<=total;d++){const dt=new Date(y,m,d),key=iso(dt);html+=`<button type="button" class="${key===picked?'is-picked ':''}${key===today?'is-today':''}" onclick="chooseMoveDate(${d})" aria-pressed="${key===picked}">${d}</button>`;}$('move-calendar-days').innerHTML=html;}
  window.confirmMoveCards=function(){if(!selectedIds.size)return;const srcDate=parseIso(sourceIso),src=findDay(srcDate);const target=findDay(targetDate);if(sourceIso===iso(targetDate))return;const moving=src.day.blocks.filter(b=>selectedIds.has(String(b.id)));if(!moving.length){closeMoveCardsModal();return;}const targetSections=getSectionsForDay(target.day);const fallback=targetSections[0]||'Start';moving.forEach(block=>{const copy=JSON.parse(JSON.stringify(block));if(!targetSections.includes(copy.section))copy.section=fallback;target.day.blocks.push(copy);});src.day.blocks=src.day.blocks.filter(b=>!selectedIds.has(String(b.id)));src.day.planned=src.day.blocks.some(b=>(b.cardType||'todo')!=='info'&&(b.tasks||[]).length>0);target.day.planned=target.day.blocks.some(b=>(b.cardType||'todo')!=='info'&&(b.tasks||[]).length>0);normalizeDayBlocks(src.day);normalizeDayBlocks(target.day);persistFullState();closeMoveCardsModal();if(sourceIso===getDayIsoDate(getActiveDayRecord(),getActiveWeekRecord())){renderDayContent();renderWeekStrip();}else{renderWeekStrip();}if(typeof showToast==='function')showToast('Karten verschoben.');};
