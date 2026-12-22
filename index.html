@@ -10054,6 +10054,11 @@
       const selectedBeforeHydration = appState.selectedDayId;
       const viewBeforeHydration = appState.activeMainView;
       loadPersistedState();
+      // The fast boot may already have populated calendarMetricsCache from the
+      // lightweight snapshot. IndexedDB hydration replaces weeksStore, so the
+      // calendar metrics must be invalidated before the first post-hydration render.
+      calendarMetricsRevision += 1;
+      calendarMetricsCache.clear();
       appState.templateStore = loadTemplateStore();
       appState.quoteSettings = loadQuoteSettings();
       const todayParts = getTodayDateParts();
