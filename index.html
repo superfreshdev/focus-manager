@@ -18815,7 +18815,7 @@
 #move-calendar-anchor{position:relative;flex:0 0 auto}
 #move-calendar-panel{position:absolute;z-index:20;right:0;top:calc(100% + 8px);width:268px;max-width:min( calc(100vw - 42px), 268px);background:#fff;box-shadow:0 12px 32px rgba(15,23,42,.18)}
 .move-card-choice{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid #e2e8f0;border-left:4px solid #cbd5e1;border-radius:6px;padding:10px 12px;background:#f1f5f9;color:#94a3b8;opacity:.72;transition:.14s;cursor:pointer}
-.move-card-choice.is-selected{background:#fff;color:#1e293b;opacity:1;border-color:#cbd5e1;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.move-card-choice.is-selected{background:#fff;color:#1e293b;opacity:1;border-top-color:#cbd5e1;border-right-color:#cbd5e1;border-bottom-color:#cbd5e1;box-shadow:0 1px 3px rgba(15,23,42,.06)}
 .move-card-choice .move-card-select-mark{width:18px;height:18px;flex:0 0 18px;border:1.5px solid #cbd5e1;border-radius:5px;display:flex;align-items:center;justify-content:center;color:#fff;background:transparent}
 .move-card-choice.is-selected .move-card-select-mark{background:var(--accent);border-color:var(--accent)}
 .move-card-choice .move-card-select-mark svg{width:12px;height:12px;display:block}
@@ -18829,10 +18829,10 @@
 .move-calendar button:disabled{opacity:.25;cursor:not-allowed}
 @media(max-width:420px){#move-cards-overlay{padding:9px;align-items:center}#move-cards-dialog{max-height:91vh;border-radius:12px;overflow:auto}.move-card-choice{padding:9px 10px}#move-calendar-panel{right:-2px}}
 
-/* Final layout refinement: source date belongs directly beneath the modal title. */
-#btn-move-cards.move-cards-trigger{height:34px!important;min-height:34px!important;width:40px!important;min-width:40px!important;padding:0!important;border-radius:7px!important;vertical-align:middle}
-#btn-move-cards .move-trigger-dots{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-#btn-move-cards .move-trigger-dots i{display:block;width:3.5px;height:3.5px;border-radius:50%;background:currentColor}
+/* Final trigger sizing: match the adjacent "Karte erstellen" control. */
+#btn-move-cards.move-cards-trigger{height:29.33px!important;min-height:29.33px!important;width:29.33px!important;min-width:29.33px!important;padding:0!important;border-radius:8px!important;vertical-align:middle;flex:0 0 29.33px!important}
+#btn-move-cards .move-trigger-dots{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2.5px}
+#btn-move-cards .move-trigger-dots i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor;flex:0 0 3px}
 #move-cards-dialog .move-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 18px 12px;border:0;position:relative}
 #move-cards-dialog .move-modal-header:after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:1px;background:#e2e8f0}
 #move-cards-dialog .move-modal-header h2{margin:0;color:#1e293b;font-size:16px;line-height:1.25;font-weight:700}
