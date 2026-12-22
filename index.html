@@ -15390,7 +15390,7 @@
         'In die Cloud hochladen / Aus der Cloud überschreiben':'Upload to the Cloud / Restore from the Cloud',
         'Hochladen / Überschreiben':'Upload / Restore','Cloud-Aktion':'Cloud action','Hochladen':'Upload','Überschreiben':'Restore','Google Drive: nicht eingerichtet':'Google Drive: not connected','Google Drive aktiv:':'Google Drive connected:',
         'Fenster schließen':'Close window','Schließen':'Close','Schließen':'Close','Mein aktueller Stand':'My current data','Meine Cloud':'My Cloud','Meine Dokumente mit einbinden':'Include my documents','Private Inhalte werden nur aufgenommen, wenn du diese Option aktivierst.':'Private content is included only when you enable this option.',
-        'Meine Dokumente':'My documents','Meine Fokusdaten':'My focus data','Geschätzte Originalgröße':'Estimated original size','Die fertige ZIP-Sicherung kann durch Komprimierung kleiner sein.':'The final ZIP backup may be smaller after compression.','Erstellt:':'Created:','Export wird vorbereitet …':'Preparing export …','Restzeit wird berechnet …':'Calculating time remaining …','Export erstellen':'Create export','Abbrechen':'Cancel','Hochladen ↑':'Upload ↑',
+        'Meine Dokumente':'My documents','Meine Fokusdaten':'My focus data','Geschätzte Originalgröße':'Estimated original size','Der Export wird ohne Komprimierung erstellt. Die ZIP-Datei enthält zusätzlich wenige Bytes Archiv-Metadaten.':'The final ZIP backup may be smaller after compression.','Erstellt:':'Created:','Export wird vorbereitet …':'Preparing export …','Restzeit wird berechnet …':'Calculating time remaining …','Export erstellen':'Create export','Abbrechen':'Cancel','Hochladen ↑':'Upload ↑',
         'Übertragung vom aktuellen Stand in die Cloud':'Transfer current data to the cloud','Meine Cloud Focus Manager wird in Focus Manager übernommen':'Restore cloud data to Focus Manager','Dokumente beim Überschreiben':'Documents to restore','Ohne Dokumente überschreiben':'Restore without documents','Mit neuen Dokumenten erweitern':'Add new documents','Meine Dokumente überschreiben':'Replace my documents','Es werden nur deine Fokusdaten übernommen. Deine vorhandenen Dokumente sowie alle dazugehörigen Bilder und Videos bleiben unverändert.':'Only your focus data will be restored. Your existing documents, including all associated images and videos, will remain unchanged.',
         'Es werden ausschließlich deine Fokusdaten übernommen. Dokumente, Bilder und Videos bleiben lokal unverändert.':'Only your focus data will be restored. Documents, images and videos stored locally will remain unchanged.','Nur Dokumente mit noch nicht vorhandenen Titeln werden ergänzt. Bereits vorhandene Dokumente und ihre Medien bleiben unverändert.':'Only documents with titles not already present will be added. Existing documents and their media will remain unchanged.','Deine vorhandenen Dokumente werden durch die Dokumente aus dem Cloud-Backup ersetzt. Die zugehörigen Bilder und Videos werden ebenfalls übernommen.':'Your existing documents will be replaced with the documents from the cloud backup. Their associated images and videos will also be restored.',
         'Meine Backups laden':'Load my backups','Überschreibungsvorgang läuft – bitte das Fenster nicht schließen.':'Restore in progress – please do not close this window.','Ja, lokal ersetzen':'Yes, replace local data','Überschreibung abbrechen':'Cancel restore','Erneut versuchen':'Try again','Lokaler Server erforderlich':'Local server required','Kein Cloud-Zugang eingerichtet':'No cloud access configured',
@@ -17018,45 +17018,34 @@
       const mb=bytes/1024/1024;
       return mb<1?`${(bytes/1024).toFixed(1).replace('.',',')} KB`:`${mb.toFixed(2).replace('.',',')} MB`;
     }
-    function cloudSyncEstimateBytes(includeGuides){
-      // Niemals getBackupSnapshot()/JSON.stringify() für die Anzeige verwenden:
-      // Das würde den kompletten Zustand samt mehreren hundert MB Base64-Medien
-      // erneut parsen, kopieren und serialisieren – und zwar zweimal beim Öffnen.
-      let bytes=0;
+    async function cloudSyncEstimateBytes(includeGuides){
+      // Die Fokusdaten-Schätzung verwendet dieselben Snapshot- und JSON-Dateien
+      // wie cloudSyncCreateExport()/createBackupZip(). So werden auch alle vier
+      // Quartalsdateien und die vollständige persistierte STATE-Struktur gezählt.
+      // Es werden nur die JSON-Strings vermessen; keine ZIP-Datei wird vorab gebaut.
+      await fmStorage.flush();
+      const oldGuideCheckbox=document.getElementById('backup-include-guides');
+      const previousGuideChoice=!!oldGuideCheckbox?.checked;
+      let snapshot;
       try{
-        const stateForEstimate={
-          currentYear:appState.currentYear,
-          calendarViewYear:appState.calendarViewYear,
-          calendarSortOrder:appState.calendarSortOrder,
-          calendarDisplayMode:appState.calendarDisplayMode,
-          currentMonthIndex:appState.currentMonthIndex,
-          activeWeekId:appState.activeWeekId,
-          selectedDayId:appState.selectedDayId,
-          activeNoteTab:appState.activeNoteTab,
-          generalNotes:appState.generalNotes||[],
-          guides:includeGuides?(Array.isArray(appState.guides)?appState.guides:[]):[],
-          weeksStore:appState.weeksStore||{},
-          headerNoteCount:cachedHeaderNoteCount===null?0:cachedHeaderNoteCount,
-          headerNoteCountVersion:2,
-          savedAt:Date.now()
-        };
-        bytes+=cloudSyncEstimateJsonBytes(stateForEstimate);
-        if(includeGuides)bytes+=(Array.isArray(appState.guides)?appState.guides:[]).reduce((sum,g)=>sum+(Number(g?.contentBytes)||0),0);
-        BACKUP_KEYS.forEach(key=>{
-          if(key===STATE_STORAGE_KEY)return;
-          const raw=fmStorage.getItem(key);
-          if(raw===null)return;
-          if(key===THEME_STORAGE_KEY||key===LANGUAGE_STORAGE_KEY){
-            bytes+=raw.length+2;
-            return;
-          }
-          try{bytes+=cloudSyncEstimateJsonBytes(JSON.parse(raw));}
-          catch(_){bytes+=raw.length;}
-        });
-      }catch(error){
-        console.warn('Focus Manager: Die Größenabschätzung war nicht vollständig möglich.',error);
+        // Dokumente werden separat durch cloudSyncEstimateGuideBytes() gezählt.
+        if(oldGuideCheckbox)oldGuideCheckbox.checked=false;
+        snapshot=await getBackupSnapshot(false);
+      }finally{
+        if(oldGuideCheckbox)oldGuideCheckbox.checked=previousGuideChoice;
       }
-      return bytes;
+      const year=new Date().getFullYear();
+      const createdAt=new Date().toISOString();
+      const storageForZip={...snapshot};
+      if(storageForZip[STATE_STORAGE_KEY]&&typeof storageForZip[STATE_STORAGE_KEY]==='object'){
+        storageForZip[STATE_STORAGE_KEY]={...storageForZip[STATE_STORAGE_KEY]};
+        delete storageForZip[STATE_STORAGE_KEY].guides;
+      }
+      const config={format:'focus-manager-backup',version:4,year,createdAt,includesGuides:!!includeGuides,guideAssets:[],storage:storageForZip};
+      const contents=[JSON.stringify(config,null,2)];
+      for(let q=1;q<=4;q++)contents.push(JSON.stringify(getQuarterlyPlanning(snapshot,year,q),null,2));
+      const encoder=new TextEncoder();
+      return contents.reduce((sum,content)=>sum+encoder.encode(content).byteLength,0);
     }
     let cloudSyncEstimateRunId = 0;
     function cloudSyncEstimateYield(){
@@ -17173,7 +17162,8 @@
         await cloudSyncEstimateYield();
         if(runId!==cloudSyncEstimateRunId)return;
         if(guides){await cloudSyncWaitForStorageHydration();if(runId!==cloudSyncEstimateRunId)return;}
-        const base=cloudSyncEstimateBytes(false);
+        const base=await cloudSyncEstimateBytes(guides);
+        if(runId!==cloudSyncEstimateRunId)return;
         if(baseNode){baseNode.textContent=cloudSyncFormatSize(base);baseNode.classList.remove('is-calculating');}
         if(!guides){
           if(totalNode){totalNode.textContent=cloudSyncFormatSize(base);totalNode.classList.remove('is-calculating');}
@@ -18484,7 +18474,7 @@
             <div class="cloud-sync-size-breakdown" aria-live="polite">
               <div><span>Meine Dokumente</span><strong><span id="cloud-sync-guides-size">0 KB</span> <em id="cloud-sync-guides-state">×</em></strong></div>
               <div><span>Meine Fokusdaten</span><strong><span id="cloud-sync-focus-size">0 KB</span> <em class="is-included">✓</em></strong></div>
-              <div class="cloud-sync-size-total"><span class="cloud-sync-sum-symbol" aria-hidden="true">∑</span><span>Geschätzte Originalgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div><small class="block text-[10px] leading-relaxed text-slate-500 mt-1">Die fertige ZIP-Sicherung kann durch Komprimierung kleiner sein.</small>
+              <div class="cloud-sync-size-total"><span class="cloud-sync-sum-symbol" aria-hidden="true">∑</span><span>Geschätzte Originalgröße</span><strong id="cloud-sync-total-size">0 KB</strong></div><small class="block text-[10px] leading-relaxed text-slate-500 mt-1">Der Export wird ohne Komprimierung erstellt. Die ZIP-Datei enthält zusätzlich wenige Bytes Archiv-Metadaten.</small>
             </div>
             <div class="cloud-sync-create-row">
               <div id="cloud-sync-ready-details" class="cloud-sync-ready-details hidden"><div class="cloud-sync-created-line"><span class="cloud-sync-created-label">Erstellt:</span><strong id="cloud-sync-created-name"></strong></div><small id="cloud-sync-created-size"></small></div>
