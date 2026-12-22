@@ -18880,7 +18880,7 @@
 
 <script id="move-cards-feature">
 (function(){
- let sourceIso='',targetDate=null,calendarMonth=null,selectedIds=new Set(),calendarOpen=false,sourceHasCards=true;
+ let sourceIso='',sourceDayRef=null,sourceWeekRef=null,targetDate=null,calendarMonth=null,selectedIds=new Set(),calendarOpen=false,sourceHasCards=true;
  const $=id=>document.getElementById(id);
  const pad=n=>String(n).padStart(2,'0');
  const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -18920,8 +18920,8 @@
    }
    return {wk,day,iso:dayIso||iso(new Date())};
  }
- window.openMoveCardsModal=function(){const src=activeSource();sourceIso=src.iso;const d=parseIso(sourceIso);targetDate=new Date(d);targetDate.setDate(d.getDate()+1);calendarMonth=new Date(targetDate.getFullYear(),targetDate.getMonth(),1);selectedIds=new Set();calendarOpen=false;$('move-cards-overlay').style.display='flex';$('move-cards-overlay').classList.remove('hidden');$('move-cards-overlay').setAttribute('aria-hidden','false');$('move-calendar-panel').classList.add('hidden');$('move-calendar-toggle').setAttribute('aria-expanded','false');renderMoveModal();};
- window.closeMoveCardsModal=function(){$('move-cards-overlay').style.display='none';$('move-cards-overlay').classList.add('hidden');$('move-cards-overlay').setAttribute('aria-hidden','true');calendarOpen=false;};
+ window.openMoveCardsModal=function(){const src=activeSource();sourceIso=src.iso;sourceDayRef=src.day;sourceWeekRef=src.wk;const d=parseIso(sourceIso);targetDate=new Date(d);targetDate.setDate(d.getDate()+1);calendarMonth=new Date(targetDate.getFullYear(),targetDate.getMonth(),1);selectedIds=new Set();calendarOpen=false;$('move-cards-overlay').style.display='flex';$('move-cards-overlay').classList.remove('hidden');$('move-cards-overlay').setAttribute('aria-hidden','false');$('move-calendar-panel').classList.add('hidden');$('move-calendar-toggle').setAttribute('aria-expanded','false');renderMoveModal();};
+ window.closeMoveCardsModal=function(){$('move-cards-overlay').style.display='none';$('move-cards-overlay').classList.add('hidden');$('move-cards-overlay').setAttribute('aria-hidden','true');calendarOpen=false;sourceDayRef=null;sourceWeekRef=null;};
  window.toggleMoveCalendar=function(){if(!sourceHasCards)return;calendarOpen=!calendarOpen;$('move-calendar-panel').classList.toggle('hidden',!calendarOpen);$('move-calendar-toggle').setAttribute('aria-expanded',String(calendarOpen));if(calendarOpen)renderMoveCalendar();};
  window.changeMoveMonth=function(delta){calendarMonth.setMonth(calendarMonth.getMonth()+delta);renderMoveCalendar();};
  window.chooseMoveDate=function(day){if(!sourceHasCards)return;targetDate=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),day);calendarMonth=new Date(targetDate.getFullYear(),targetDate.getMonth(),1);calendarOpen=false;$('move-calendar-panel').classList.add('hidden');$('move-calendar-toggle').setAttribute('aria-expanded','false');renderMoveModal();};
@@ -18931,17 +18931,20 @@
    $('move-source-date').textContent=appLanguage==='en'?`${weekday(srcDate)}, ${fmt(srcDate)}`:`${weekday(srcDate)}, der ${fmt(srcDate)}`;
    $('move-target-label').textContent=`${weekday(targetDate)}, ${fmt(targetDate)}`;
 
-   const source=findDay(srcDate).day;
-   normalizeDayBlocks(source);
+   // Use the exact day object currently rendered by the planner. Re-looking it up
+   // by date can resolve a different week/day record and produce an empty dialog.
+   const source=sourceDayRef;
+   if(!source || !Array.isArray(source.blocks)) { sourceHasCards=false; $('move-card-list').innerHTML=''; }
+   if(source) normalizeDayBlocks(source);
    const sectionOrder=getSectionsForDay(source);
    // Preserve the planner's category order and original order within each category.
-   const cards=(Array.isArray(source.blocks)?source.blocks:[])
-     .map((card,index)=>({card,index}))
+   const cards=(Array.isArray(source?.blocks)?source.blocks:[])
+     .map((card,index)=>({card,index,key:String(card.id??`move-card-${index}`)}))
      .sort((a,b)=>{
        const ai=sectionOrder.indexOf(a.card.section), bi=sectionOrder.indexOf(b.card.section);
        const ao=ai<0?sectionOrder.length:ai, bo=bi<0?sectionOrder.length:bi;
        return ao-bo || a.index-b.index;
-     }).map(x=>x.card);
+     });
 
    sourceHasCards=cards.length>0;
    if(!sourceHasCards) selectedIds.clear();
@@ -18961,7 +18964,7 @@
    $('move-cards-dialog .move-cancel').disabled=!sourceHasCards;
    $('move-cards-confirm').disabled=!sourceHasCards||selectedIds.size===0;
 
-   $('move-card-list').innerHTML=cards.map(b=>{
+   $('move-card-list').innerHTML=cards.map(({card:b,key})=>{
      const isInfo=(b.cardType||'todo')==='info';
      const tasks=Array.isArray(b.tasks)?b.tasks:[];
      const count=tasks.length;
@@ -18971,7 +18974,7 @@
      if(mins>0) meta.push(formatMinutesCompact(mins));
      const rawColor=b.barColor||b.color||'#94a3b8';
      const color=/^#[0-9a-f]{3,8}$/i.test(rawColor)?rawColor:'#94a3b8';
-     const id=String(b.id??`move-card-${cards.indexOf(b)}`);
+     const id=key;
      const on=selectedIds.has(id);
      const safeId=escapeHtml(id);
      return `<button type="button" class="move-card-choice ${on?'is-selected':''}" data-move-id="${safeId}" style="border-left-color:${color}" onclick="toggleMoveCard('${safeId.replace(/'/g,'&#39;')}')"><span class="min-w-0 flex-1"><span class="move-card-title">${escapeHtml(b.title||moveText('Unbenannte Karte','Untitled card'))}</span><span class="move-card-meta">${meta.map(escapeHtml).join(' · ')|| (isInfo?moveText('Info-Karte','Info card'):moveText('Keine To-dos','No to-dos'))}</span></span><span class="move-card-select-mark" aria-hidden="true">${on?'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.2 6.4 11.3 13 4.8"/></svg>':''}</span></button>`;
@@ -18981,7 +18984,31 @@
 
  window.toggleMoveCard=function(id){id=String(id);if(selectedIds.has(id))selectedIds.delete(id);else selectedIds.add(id);renderMoveModal();};
  function renderMoveCalendar(){const y=calendarMonth.getFullYear(),m=calendarMonth.getMonth();$('move-calendar-heading').textContent=new Intl.DateTimeFormat(appLanguage==='en'?'en-GB':'de-DE',{month:'long',year:'numeric'}).format(calendarMonth);const first=new Date(y,m,1),offset=(first.getDay()+6)%7,total=new Date(y,m+1,0).getDate(),today=iso(new Date()),picked=iso(targetDate);let html='';for(let i=0;i<offset;i++)html+='<span></span>';for(let d=1;d<=total;d++){const dt=new Date(y,m,d),key=iso(dt);html+=`<button type="button" class="${key===picked?'is-picked ':''}${key===today?'is-today':''}" onclick="chooseMoveDate(${d})" aria-pressed="${key===picked}">${d}</button>`;}$('move-calendar-days').innerHTML=html;}
- window.confirmMoveCards=function(){if(!sourceHasCards||!selectedIds.size)return;const srcDate=parseIso(sourceIso),src={day:findDay(srcDate).day};const target=findDay(targetDate);if(sourceIso===iso(targetDate))return;const moving=src.day.blocks.filter((b,i)=>selectedIds.has(String(b.id??`move-card-${i}`)));if(!moving.length){closeMoveCardsModal();return;}const targetSections=getSectionsForDay(target.day);const fallback=targetSections[0]||'Start';moving.forEach(block=>{const copy=JSON.parse(JSON.stringify(block));if(!targetSections.includes(copy.section))copy.section=fallback;target.day.blocks.push(copy);});const movingSet=new Set(moving);src.day.blocks=src.day.blocks.filter(b=>!movingSet.has(b));src.day.planned=src.day.blocks.some(b=>(b.cardType||'todo')!=='info'&&(b.tasks||[]).length>0);target.day.planned=target.day.blocks.some(b=>(b.cardType||'todo')!=='info'&&(b.tasks||[]).length>0);normalizeDayBlocks(src.day);normalizeDayBlocks(target.day);persistFullState();closeMoveCardsModal();if(sourceIso===getDayIsoDate(getActiveDayRecord(),getActiveWeekRecord())){renderDayContent();renderWeekStrip();}else{renderWeekStrip();}if(typeof showToast==='function')showToast('Karten verschoben.');};
+ window.confirmMoveCards=function(){
+   if(!sourceHasCards||!selectedIds.size||!sourceDayRef)return;
+   const srcDay=sourceDayRef;
+   const target=findDay(targetDate);
+   if(sourceIso===iso(targetDate))return;
+   const sourceBlocks=Array.isArray(srcDay.blocks)?srcDay.blocks:[];
+   const movingEntries=sourceBlocks.map((block,index)=>({block,index,key:String(block.id??`move-card-${index}`)})).filter(x=>selectedIds.has(x.key));
+   if(!movingEntries.length){closeMoveCardsModal();return;}
+   const targetSections=getSectionsForDay(target.day);
+   const fallback=targetSections[0]||'Start';
+   movingEntries.forEach(({block})=>{
+     const copy=JSON.parse(JSON.stringify(block));
+     // Keep the original card accent color and use the matching target category
+     // when it exists; otherwise place it in the target day's first category.
+     if(!targetSections.includes(copy.section))copy.section=fallback;
+     target.day.blocks.push(copy);
+   });
+   const movingIndexes=new Set(movingEntries.map(x=>x.index));
+   srcDay.blocks=sourceBlocks.filter((_,index)=>!movingIndexes.has(index));
+   srcDay.planned=srcDay.blocks.some(b=>(b.cardType||'todo')!=='info'&&(b.tasks||[]).length>0);
+   target.day.planned=target.day.blocks.some(b=>(b.cardType||'todo')!=='info'&&(b.tasks||[]).length>0);
+   normalizeDayBlocks(srcDay);normalizeDayBlocks(target.day);persistFullState();
+   closeMoveCardsModal();renderDayContent();renderWeekStrip();
+   if(typeof showToast==='function')showToast(appLanguage==='en'?'Cards moved.':'Karten verschoben.');
+ };
 })();
 </script>
 
