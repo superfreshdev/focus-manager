@@ -7777,6 +7777,26 @@
     </div>
   </div>
 
+  <!-- ==================== TAGESNOTIZEN LÖSCHEN BESTÄTIGEN ==================== -->
+  <div id="dated-notes-delete-confirm-modal" class="hidden fixed inset-0 z-[95] bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="dated-notes-delete-confirm-title" aria-describedby="dated-notes-delete-confirm-message" onclick="if(event.target===this)closeDatedNotesDeleteConfirm()">
+    <div class="bg-white text-slate-900 border border-slate-300 rounded-[5px] max-w-sm w-full p-4 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <span class="w-8 h-8 rounded-[4px] bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 10v6m4-6v6"/></svg>
+        </span>
+        <div class="min-w-0 flex-1">
+          <h3 id="dated-notes-delete-confirm-title" class="text-sm font-bold text-slate-900">Tagesnotizen löschen?</h3>
+          <p id="dated-notes-delete-confirm-message" class="mt-1.5 text-xs leading-relaxed text-slate-600"></p>
+          <span id="dated-notes-delete-confirm-count" class="inline-flex mt-2 px-2 py-1 rounded-[4px] bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700"></span>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button type="button" onclick="closeDatedNotesDeleteConfirm()" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50">Abbrechen</button>
+        <button id="dated-notes-delete-confirm-yes" type="button" onclick="executeDatedNotesDeleteConfirm()" class="px-3 py-1.5 rounded-[4px] text-xs font-semibold text-white bg-rose-600 border border-rose-700 hover:bg-rose-700">Ja, löschen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== TEMPLATE-ZUORDNUNG BESTÄTIGEN ==================== -->
   <div id="template-assignment-confirm-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/55 backdrop-blur-[2px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="template-assignment-confirm-title">
     <div class="bg-white text-slate-900 border border-slate-300 rounded-[5px] max-w-sm w-full p-4 shadow-2xl">
@@ -13940,6 +13960,8 @@
       actionsEl.innerHTML = `<div class="flex flex-wrap items-center justify-end gap-2 w-full">${buttons}${monthButton}</div>`;
     }
 
+    let pendingDatedNotesDeleteAction = null;
+
     function confirmDeleteDatedNotes(scope, value) {
       const allDated = getAllDatedNotes();
       const matches = allDated.filter((item) => scope === 'year'
@@ -13953,11 +13975,45 @@
           : ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
         return `${names[Number(month) - 1]} ${year}`;
       })();
-      const question = appLanguage === 'en'
-        ? `Really delete all ${matches.length} daily notes from ${label}? This cannot be undone.`
-        : `Möchtest du wirklich alle ${matches.length} Tagesnotizen aus ${label} löschen? Diese Aktion kann nicht rückgängig gemacht werden.`;
-      if (!window.confirm(question)) return;
 
+      const modal = document.getElementById('dated-notes-delete-confirm-modal');
+      const titleEl = document.getElementById('dated-notes-delete-confirm-title');
+      const messageEl = document.getElementById('dated-notes-delete-confirm-message');
+      const countEl = document.getElementById('dated-notes-delete-confirm-count');
+      const confirmBtn = document.getElementById('dated-notes-delete-confirm-yes');
+      if (!modal || !titleEl || !messageEl || !countEl || !confirmBtn) return;
+
+      const isYear = scope === 'year';
+      titleEl.textContent = appLanguage === 'en'
+        ? (isYear ? 'Delete daily notes from this year?' : 'Delete daily notes from this month?')
+        : (isYear ? 'Tagesnotizen aus diesem Jahr löschen?' : 'Tagesnotizen aus diesem Monat löschen?');
+      messageEl.textContent = appLanguage === 'en'
+        ? `Are you sure you want to delete all daily notes from ${label}? This action cannot be undone.`
+        : `Möchtest du wirklich alle Tagesnotizen aus ${isYear ? 'dem ganzen Jahr' : 'dem Monat'} ${label} löschen? Diese Aktion kann nicht rückgängig gemacht werden.`;
+      countEl.textContent = appLanguage === 'en'
+        ? `${matches.length} ${matches.length === 1 ? 'note' : 'notes'}`
+        : `${matches.length} ${matches.length === 1 ? 'Notiz' : 'Notizen'}`;
+      confirmBtn.textContent = appLanguage === 'en' ? 'Yes, delete' : 'Ja, löschen';
+      pendingDatedNotesDeleteAction = () => executeDeleteDatedNotes(matches);
+      modal.classList.remove('hidden');
+      syncBodyScrollLock();
+      confirmBtn.focus();
+    }
+
+    function closeDatedNotesDeleteConfirm() {
+      const modal = document.getElementById('dated-notes-delete-confirm-modal');
+      if (modal) modal.classList.add('hidden');
+      pendingDatedNotesDeleteAction = null;
+      syncBodyScrollLock();
+    }
+
+    function executeDatedNotesDeleteConfirm() {
+      const action = pendingDatedNotesDeleteAction;
+      closeDatedNotesDeleteConfirm();
+      if (typeof action === 'function') action();
+    }
+
+    function executeDeleteDatedNotes(matches) {
       const idsByDay = new Map();
       matches.forEach((item) => {
         const key = `${item.weekId}::${item.dayKey}`;
@@ -15322,7 +15378,8 @@
         'card-editor-modal',
         'locked-in-modal',
         'json-modal',
-        'template-assignment-confirm-modal'
+        'template-assignment-confirm-modal',
+        'dated-notes-delete-confirm-modal'
       ].some((id) => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -15332,6 +15389,11 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        const datedDeleteModal = document.getElementById('dated-notes-delete-confirm-modal');
+        if (datedDeleteModal && !datedDeleteModal.classList.contains('hidden')) {
+          closeDatedNotesDeleteConfirm();
+          return;
+        }
         if (!document.getElementById('template-assignment-confirm-modal').classList.contains('hidden')) {
           closeTemplateAssignmentConfirm();
           return;
