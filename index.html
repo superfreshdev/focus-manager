@@ -7388,7 +7388,8 @@
         </button>
       </div>
 
-      <div id="modal-notes-list" class="notes-list-scroll mt-5 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden space-y-0 overscroll-contain"></div>
+      <div id="modal-dated-note-actions" class="hidden mt-3 flex items-center justify-end gap-2 shrink-0" aria-label="Tagesnotizen löschen"></div>
+      <div id="modal-notes-list" class="notes-list-scroll mt-3 h-[320px] max-h-[38vh] min-h-[180px] flex-none overflow-y-auto overflow-x-hidden space-y-0 overscroll-contain"></div>
 
 
     </div>
@@ -13781,14 +13782,17 @@
       filterWrap.classList.toggle('hidden', isGen);
       updateModalNotePlaceholder();
       updateModalNoteCounts();
+      renderModalDatedNoteActions();
     }
 
     // Das ausgewählte Datumsfilter bestimmt das Ziel neuer spezieller Notizen.
     // Bei „Alle Daten anzeigen“ bleibt der aktuell aktive Fokus-Tag das Ziel.
     function getModalDatedNoteTarget() {
       const filterSelect = document.getElementById('modal-date-filter');
-      const selectedDate = filterSelect && filterSelect.value !== 'all'
-        ? filterSelect.value
+      // Der Monatsfilter dient nur der Übersicht. Neue Tagesnotizen werden
+      // weiterhin für den aktuell aktiven Fokus-Tag angelegt.
+      const selectedDate = filterSelect && /^date:\d{2}\.\d{2}\.\d{4}$/.test(filterSelect.value)
+        ? filterSelect.value.slice(5)
         : null;
 
       if (selectedDate) {
@@ -13823,7 +13827,7 @@
       const results = [];
       Object.values(appState.weeksStore).forEach((wk) => {
         dayOrder.forEach((dKey) => {
-          const dRec = wk.days[dKey];
+          const dRec = wk.days && wk.days[dKey];
           if (!dRec || !Array.isArray(dRec.todayNotes)) return;
           const fullDateLabel = `${dRec.date}${getActiveDayYear(dRec, wk)}`;
           dRec.todayNotes.forEach((n) => {
@@ -13838,7 +13842,22 @@
           });
         });
       });
-      return results;
+      // Neueste Tagesnotizen zuerst – unabhängig davon, in welcher Reihenfolge
+      // Wochen im Store gespeichert wurden.
+      return results.sort((a, b) => {
+        const [ad, am, ay] = a.dateLabel.split('.').map(Number);
+        const [bd, bm, by] = b.dateLabel.split('.').map(Number);
+        return new Date(by, bm - 1, bd) - new Date(ay, am - 1, ad);
+      });
+    }
+
+    function getDatedNoteMonthKey(item) {
+      const parts = item.dateLabel.split('.').map(Number);
+      return `${parts[2]}-${String(parts[1]).padStart(2, '0')}`;
+    }
+
+    function getDatedNoteYear(item) {
+      return Number(item.dateLabel.split('.')[2]);
     }
 
     function updateModalNoteCounts() {
@@ -13854,29 +13873,120 @@
       const select = document.getElementById('modal-date-filter');
       if (!select) return;
       const allDated = getAllDatedNotes();
-      const activeTarget = getModalDatedNoteTarget();
-      const activeDateLabel = `${activeTarget.day.date}${getActiveDayYear(activeTarget.day, activeTarget.week)}`;
-      const uniqueDates = [...new Set([...allDated.map((item) => item.dateLabel), activeDateLabel])];
       const prevValue = select.value;
+      const monthCounts = new Map();
+      allDated.forEach((item) => {
+        const key = getDatedNoteMonthKey(item);
+        monthCounts.set(key, (monthCounts.get(key) || 0) + 1);
+      });
+      const months = [...monthCounts.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+      const monthNames = appLanguage === 'en'
+        ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+        : ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
       select.innerHTML =
         `<option value="all">${appLanguage === 'en' ? 'Show all dates' : 'Alle Daten anzeigen'} (${allDated.length})</option>` +
-        uniqueDates
-          .map((dt) => `<option value="${escapeHtml(dt)}">${escapeHtml(dt)}</option>`)
-          .join('');
+        months.map(([key, count]) => {
+          const [year, month] = key.split('-');
+          return `<option value="month:${key}">${monthNames[Number(month) - 1]} ${year} (${count})</option>`;
+        }).join('');
 
-      if (prevValue && (prevValue === 'all' || uniqueDates.includes(prevValue))) {
+      if (prevValue === 'all' || (prevValue && prevValue.startsWith('month:') && monthCounts.has(prevValue.slice(6)))) {
         select.value = prevValue;
       } else {
         select.value = 'all';
       }
       updateModalNotePlaceholder();
+      renderModalDatedNoteActions();
+    }
+
+    function renderModalDatedNoteActions() {
+      const actionsEl = document.getElementById('modal-dated-note-actions');
+      const filterSelect = document.getElementById('modal-date-filter');
+      if (!actionsEl || !filterSelect) return;
+      const isDated = appState.modalNoteCategory === 'dated';
+      actionsEl.classList.toggle('hidden', !isDated);
+      if (!isDated) { actionsEl.innerHTML = ''; return; }
+
+      const allDated = getAllDatedNotes();
+      const selected = filterSelect.value || 'all';
+      const years = [...new Set(allDated.map(getDatedNoteYear))].sort((a, b) => b - a);
+      const selectedMonth = selected.startsWith('month:') ? selected.slice(6) : null;
+      const selectedYear = selectedMonth ? Number(selectedMonth.slice(0, 4)) : null;
+      const yearButtons = selectedMonth
+        ? [selectedYear]
+        : years;
+
+      const buttons = yearButtons.map((year) => `
+        <button type="button" onclick="confirmDeleteDatedNotes('year', ${year})"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border border-slate-300 bg-white text-slate-600 hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50 text-[11px] font-semibold transition cursor-pointer"
+          title="Alle Tagesnotizen aus ${year} löschen">
+          ${TRASH_ICON_SVG}<span>${year} ${appLanguage === 'en' ? 'delete' : 'löschen'}</span>
+        </button>`).join('');
+      const monthButton = selectedMonth ? (() => {
+        const [year, month] = selectedMonth.split('-');
+        const monthNames = appLanguage === 'en'
+          ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+          : ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+        return `<button type="button" onclick="confirmDeleteDatedNotes('month', '${selectedMonth}')"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border border-slate-300 bg-white text-slate-600 hover:text-rose-700 hover:border-rose-300 hover:bg-rose-50 text-[11px] font-semibold transition cursor-pointer"
+          title="${appLanguage === 'en' ? 'Delete notes from' : 'Tagesnotizen aus'} ${monthNames[Number(month) - 1]} ${year} löschen">
+          ${TRASH_ICON_SVG}<span>${monthNames[Number(month) - 1]} ${year} ${appLanguage === 'en' ? 'delete' : 'löschen'}</span>
+        </button>`;
+      })() : '';
+
+      // Jahresaktion links, Monatsaktion rechts. Bei „Alle anzeigen“ erscheinen
+      // nur Jahresaktionen; bei Monatsauswahl zusätzlich die konkrete Monatsaktion.
+      actionsEl.innerHTML = `<div class="flex flex-wrap items-center justify-end gap-2 w-full">${buttons}${monthButton}</div>`;
+    }
+
+    function confirmDeleteDatedNotes(scope, value) {
+      const allDated = getAllDatedNotes();
+      const matches = allDated.filter((item) => scope === 'year'
+        ? getDatedNoteYear(item) === Number(value)
+        : getDatedNoteMonthKey(item) === value);
+      if (!matches.length) return;
+      const label = scope === 'year' ? String(value) : (() => {
+        const [year, month] = value.split('-');
+        const names = appLanguage === 'en'
+          ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+          : ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+        return `${names[Number(month) - 1]} ${year}`;
+      })();
+      const question = appLanguage === 'en'
+        ? `Really delete all ${matches.length} daily notes from ${label}? This cannot be undone.`
+        : `Möchtest du wirklich alle ${matches.length} Tagesnotizen aus ${label} löschen? Diese Aktion kann nicht rückgängig gemacht werden.`;
+      if (!window.confirm(question)) return;
+
+      const idsByDay = new Map();
+      matches.forEach((item) => {
+        const key = `${item.weekId}::${item.dayKey}`;
+        if (!idsByDay.has(key)) idsByDay.set(key, { weekId: item.weekId, dayKey: item.dayKey, ids: new Set() });
+        idsByDay.get(key).ids.add(String(item.id));
+      });
+      idsByDay.forEach(({ weekId, dayKey, ids }) => {
+        const wk = appState.weeksStore[weekId];
+        const day = wk && wk.days && wk.days[dayKey];
+        if (day && Array.isArray(day.todayNotes)) {
+          day.todayNotes = day.todayNotes.filter((note) => !ids.has(String(note.id)));
+        }
+      });
+
+      appState.editingModalNoteId = null;
+      invalidateHeaderNoteCount();
+      persistFullState();
+      updateHeaderNoteBadge();
+      updateModalNoteCounts();
+      populateModalDateFilter();
+      renderNotes();
+      renderNotesOverviewModalList();
     }
 
     function addNoteFromModal() {
       const input = document.getElementById('modal-note-input');
       const text = input.value.trim();
       if (!text) return;
+      let createdDatedMonthKey = null;
 
       if (appState.modalNoteCategory === 'general') {
         const day = getActiveDayRecord(appState.selectedDayId);
@@ -13894,6 +14004,9 @@
           id: Date.now(),
           text
         });
+        const createdDate = `${target.day.date}${getActiveDayYear(target.day, target.week)}`;
+        const dateParts = createdDate.split('.').map(Number);
+        createdDatedMonthKey = `${dateParts[2]}-${String(dateParts[1]).padStart(2, '0')}`;
         invalidateHeaderNoteCount();
       }
 
@@ -13902,6 +14015,10 @@
       updateHeaderNoteBadge();
       updateModalNoteCounts();
       populateModalDateFilter();
+      if (createdDatedMonthKey) {
+        const filter = document.getElementById('modal-date-filter');
+        if (filter) filter.value = `month:${createdDatedMonthKey}`;
+      }
       renderNotes();
       renderNotesOverviewModalList();
     }
@@ -13972,6 +14089,7 @@
       const listEl = document.getElementById('modal-notes-list');
       if (!listEl) return;
       updateModalNoteCounts();
+      renderModalDatedNoteActions();
 
       if (appState.modalNoteCategory === 'general') {
         if (appState.generalNotes.length === 0) {
@@ -14014,7 +14132,9 @@
       const allDated = getAllDatedNotes();
       const filtered = selectedFilter === 'all'
         ? allDated
-        : allDated.filter((item) => item.dateLabel === selectedFilter);
+        : selectedFilter.startsWith('month:')
+          ? allDated.filter((item) => getDatedNoteMonthKey(item) === selectedFilter.slice(6))
+          : allDated.filter((item) => item.dateLabel === selectedFilter);
 
       if (filtered.length === 0) {
         listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-6 text-center">Keine Notizen für Tagesnotizen gefunden.</div>`;
