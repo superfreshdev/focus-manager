@@ -9941,6 +9941,49 @@
     let overtimeSeconds = 0;
     let overtimeStartedAt = null;
     let timerInterval = null;
+    let timerDeadlineAt = null;
+    const ACTIVE_FOCUS_SESSION_KEY = 'my_focus_manager_active_focus_session_v1';
+    function persistActiveFocusSession() {
+      try {
+        if (!activeLockedTask || !hasTimerStarted) {
+          fmStorage.removeItem(ACTIVE_FOCUS_SESSION_KEY);
+          return;
+        }
+        fmStorage.setItem(ACTIVE_FOCUS_SESSION_KEY, JSON.stringify({
+          activeLockedTask, timerSeconds, timerDeadlineAt, overtimeStartedAt,
+          hasTimerStarted, isTimerRunning, isLockedInMinimized
+        }));
+      } catch (_) {}
+    }
+    function refreshFocusTimerFromClock() {
+      let stateChanged = false;
+      if (isTimerRunning && timerDeadlineAt !== null) {
+        timerSeconds = Math.max(0, Math.ceil((timerDeadlineAt - Date.now()) / 1000));
+        if (timerSeconds <= 0) {
+          timerSeconds = 0;
+          isTimerRunning = false;
+          timerDeadlineAt = null;
+          overtimeStartedAt = Date.now();
+          overtimeSeconds = 0;
+          stateChanged = true;
+        }
+      } else if (hasTimerStarted && overtimeStartedAt !== null) {
+        overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
+      }
+      syncLockedInModalUi();
+      if (stateChanged) persistActiveFocusSession();
+    }
+    function ensureFocusTimerTicker() {
+      clearInterval(timerInterval);
+      if (isTimerRunning || (hasTimerStarted && overtimeStartedAt !== null)) {
+        timerInterval = setInterval(refreshFocusTimerFromClock, 250);
+        refreshFocusTimerFromClock();
+      } else timerInterval = null;
+    }
+    window.addEventListener('pagehide', persistActiveFocusSession);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshFocusTimerFromClock();
+    });
     let isTimerRunning = false;
     let hasTimerStarted = false;
     let isLockedInMinimized = false;
@@ -10110,68 +10153,49 @@
     };
 
     function restoreFocusSessionAfterLanguageChange() {
-      const storageKey = 'my_focus_manager_language_session_v1';
       let saved = null;
+      let sourceKey = ACTIVE_FOCUS_SESSION_KEY;
       try {
-        const raw = fmStorage.getItem(storageKey);
+        let raw = fmStorage.getItem(ACTIVE_FOCUS_SESSION_KEY);
+        if (!raw) {
+          sourceKey = 'my_focus_manager_language_session_v1';
+          raw = fmStorage.getItem(sourceKey);
+        }
         if (!raw) return;
         saved = JSON.parse(raw);
-        fmStorage.removeItem(storageKey);
-      } catch (e) {
-        try { fmStorage.removeItem(storageKey); } catch (_) {}
-        return;
-      }
+        // Consume any one-off language-reload snapshot as well; the durable
+        // active-session record is now the single source of truth.
+        fmStorage.removeItem('my_focus_manager_language_session_v1');
+      } catch (_) { return; }
       if (!saved || !saved.activeLockedTask) return;
-
       const session = saved.activeLockedTask;
       const week = appState.weeksStore && appState.weeksStore[session.weekId];
       const day = week && week.days && week.days[session.dayKey];
       const block = day && Array.isArray(day.blocks) && day.blocks.find((item) => item.id === session.blockId);
       const task = block && Array.isArray(block.tasks) && block.tasks.find((item) => item.id === session.taskId);
-      if (!week || !day || !task) return;
-
-      // Restore the exact task context before reopening the focus interface.
+      if (!week || !day || !task) {
+        try { fmStorage.removeItem(ACTIVE_FOCUS_SESSION_KEY); } catch (_) {}
+        return;
+      }
       appState.activeWeekId = session.weekId;
       appState.selectedDayId = session.dayKey;
       openLockedInModal(session.blockId, session.taskId);
-
-      timerSeconds = Math.max(0, Number(saved.timerSeconds) || 0);
-      overtimeStartedAt = Number.isFinite(saved.overtimeStartedAt) ? saved.overtimeStartedAt : null;
-      overtimeSeconds = overtimeStartedAt !== null
-        ? Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000))
-        : 0;
       hasTimerStarted = !!saved.hasTimerStarted;
-      isTimerRunning = !!saved.isTimerRunning && timerSeconds > 0;
-      isLockedInMinimized = false;
+      isTimerRunning = !!saved.isTimerRunning && hasTimerStarted;
+      timerDeadlineAt = Number.isFinite(saved.timerDeadlineAt) ? saved.timerDeadlineAt : null;
+      overtimeStartedAt = Number.isFinite(saved.overtimeStartedAt) ? saved.overtimeStartedAt : null;
+      timerSeconds = isTimerRunning && timerDeadlineAt !== null
+        ? Math.max(0, Math.ceil((timerDeadlineAt - Date.now()) / 1000))
+        : Math.max(0, Number(saved.timerSeconds) || 0);
+      overtimeSeconds = overtimeStartedAt !== null
+        ? Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000)) : 0;
+      isLockedInMinimized = !!saved.isLockedInMinimized;
       syncLockedInModalUi();
-
-      // Keep the countdown / overtime clock alive across the language reload.
-      clearInterval(timerInterval);
-      if (isTimerRunning || (hasTimerStarted && overtimeStartedAt !== null)) {
-        timerInterval = setInterval(() => {
-          if (timerSeconds > 0 && isTimerRunning) {
-            timerSeconds--;
-            if (timerSeconds === 0) {
-              isTimerRunning = false;
-              overtimeStartedAt = Date.now();
-              overtimeSeconds = 0;
-            }
-          } else if (hasTimerStarted && overtimeStartedAt !== null) {
-            overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
-          } else {
-            clearInterval(timerInterval);
-            timerInterval = null;
-          }
-          syncLockedInModalUi();
-        }, 1000);
-      }
-
-      if (saved.isLockedInMinimized) {
-        minimizeLockedInModal(true);
-      }
+      ensureFocusTimerTicker();
+      if (isLockedInMinimized) minimizeLockedInModal(true);
     }
 
-    function persistCalendarPreferences() {
+        function persistCalendarPreferences() {
       try {
         fmStorage.setItem(CALENDAR_PREFS_STORAGE_KEY, JSON.stringify({
           currentYear: appState.currentYear,
@@ -15050,6 +15074,8 @@
         hasTimerStarted = false;
         overtimeSeconds = 0;
         overtimeStartedAt = null;
+        timerDeadlineAt = null;
+        persistActiveFocusSession();
         const durationInfo = getTaskAllocatedDurationInfo(task);
         timerSeconds = durationInfo.seconds;
         activeLockedTask = {
@@ -15085,6 +15111,7 @@
     function minimizeLockedInModal(force = false) {
       if (!force && !isTimerRunning && !hasTimerStarted) return;
       isLockedInMinimized = true;
+      persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
       renderDayContent();
@@ -15108,8 +15135,10 @@
       hasTimerStarted = false;
       overtimeSeconds = 0;
       overtimeStartedAt = null;
+      timerDeadlineAt = null;
       isLockedInMinimized = false;
       activeLockedTask = null;
+      persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
       renderDayContent();
@@ -15117,37 +15146,25 @@
 
     function toggleFocusTimer(event) {
       if (event) event.stopPropagation();
-      if (hasTimerStarted && timerSeconds <= 0) return;
-
+      if (hasTimerStarted && timerSeconds <= 0 && !isTimerRunning) return;
       if (isTimerRunning) {
-        clearInterval(timerInterval);
+        refreshFocusTimerFromClock();
         isTimerRunning = false;
+        timerDeadlineAt = null;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        persistActiveFocusSession();
         syncLockedInModalUi();
         return;
       }
-
       isTimerRunning = true;
       hasTimerStarted = true;
+      timerDeadlineAt = Date.now() + Math.max(0, timerSeconds) * 1000;
+      overtimeStartedAt = null;
+      overtimeSeconds = 0;
       syncLockedInModalUi();
-
-      clearInterval(timerInterval);
-      timerInterval = setInterval(() => {
-        if (timerSeconds > 0) {
-          timerSeconds--;
-          if (timerSeconds === 0) {
-            isTimerRunning = false;
-            overtimeStartedAt = Date.now();
-            overtimeSeconds = 0;
-          }
-        } else if (hasTimerStarted && overtimeStartedAt !== null) {
-          // Zeitstempel statt bloßem Intervallzähler: bleibt auch bei inaktiven Tabs präzise.
-          overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
-        } else {
-          clearInterval(timerInterval);
-          timerInterval = null;
-        }
-        syncLockedInModalUi();
-      }, 1000);
+      persistActiveFocusSession();
+      ensureFocusTimerTicker();
     }
 
     function resetFocusTimer() {
@@ -15156,6 +15173,8 @@
       hasTimerStarted = false;
       overtimeSeconds = 0;
       overtimeStartedAt = null;
+      timerDeadlineAt = null;
+      persistActiveFocusSession();
       if (activeLockedTask) {
         const wk = appState.weeksStore[activeLockedTask.weekId];
         const dRec = wk && wk.days && wk.days[activeLockedTask.dayKey];
@@ -15200,8 +15219,11 @@
       clearInterval(timerInterval);
       isTimerRunning = false;
       hasTimerStarted = false;
+      timerDeadlineAt = null;
+      overtimeStartedAt = null;
       isLockedInMinimized = false;
       activeLockedTask = null;
+      persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
       renderWeekStrip();
