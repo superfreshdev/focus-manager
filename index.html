@@ -6160,8 +6160,8 @@
   #calendar-view-panel .calendar-back-to-day:focus-visible{outline:2px solid #e8a5aa;outline-offset:2px}
   /* Statistik-Dropdowns exakt auf die Höhe des Ansichts-Switches abstimmen. */
   #calendar-stats-max-hours,#calendar-stats-period{height:37.33px;min-height:37.33px;box-sizing:border-box;padding-top:0!important;padding-bottom:0!important;}
-  /* Dropdown-Caret im Jahres-/Archiv-Auswahlbereich etwas vom rechten Rand abrücken. */
-  #cal-year-btn-archive #cal-archive-caret{margin-right:8px}
+  /* Etwas mehr Abstand zwischen Jahres-Dropdown-Pfeil und rechtem Rand. */
+  #cal-year-select{padding-right:2rem!important;}
 </style>
 
 <style id="focus-manager-mobile-finetuning-v1">
@@ -6186,6 +6186,10 @@
       color:#fff; background:#334155; box-shadow:0 1px 2px rgba(15,23,42,.18);
     }
     .cal-order-mobile-btn:focus-visible { outline:2px solid #818cf8; outline-offset:2px; }
+    /* Auf Smartphones wird der Rücksprung bewusst kurz gehalten. */
+    #calendar-view-panel button[onclick="returnFromCalendarToDay()"] .calendar-back-desktop-label { display:none; }
+    #calendar-view-panel button[onclick="returnFromCalendarToDay()"] .calendar-back-mobile-label { display:inline; }
+    #calendar-view-panel button[onclick="returnFromCalendarToDay()"] svg { width:19px; height:19px; stroke-width:3.2; }
     /* Kalender: die untere zusätzliche Zurück-Schaltfläche bleibt ausgeblendet. */
     #calendar-quarters-container ~ .mt-4 button[onclick="returnFromCalendarToDay()"] { display:none !important; }
   }
@@ -14603,11 +14607,13 @@
       const monthName = monthNames[monthIndex];
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
       const values = Array.from({length: daysInMonth}, (_, index) => getCompletedMinutesForCalendarDate(year, monthIndex, index + 1) / 60);
-      const hasData = values.some(value => value > 0);
-      const activeDays = values.filter(value => value > 0).length;
-      const min = hasData ? Math.min(...values) : 0;
-      const max = hasData ? Math.max(...values) : 0;
-      const average = hasData ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
+      const workedDayValues = values.filter(value => value > 0);
+      const hasData = workedDayValues.length > 0;
+      const min = hasData ? Math.min(...workedDayValues) : 0;
+      const max = hasData ? Math.max(...workedDayValues) : 0;
+      // The monthly average is calculated across every calendar day;
+      // days without completed focus time count as zero.
+      const average = values.reduce((sum, value) => sum + value, 0) / values.length;
       const fmt = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}${appLanguage === 'en' ? 'h' : ' Std.'}`;
       const fmtMonth = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}h`;
       const chartCompact = compact || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
@@ -14736,21 +14742,16 @@
       const viewYear = Number(appState.calendarViewYear);
       const host = document.getElementById('calendar-dynamic-year-buttons');
       if (!host) return;
-      const activeClass = 'px-3 py-1 rounded-[4px] text-xs font-bold bg-indigo-600 text-white border border-indigo-700 shadow-2xs transition cursor-pointer';
-      const inactiveClass = 'px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer';
-      const archiveClass = appState.isCalendarArchiveOpen
-        ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 text-amber-900 border border-amber-400 shadow-2xs transition cursor-pointer inline-flex items-center gap-1'
-        : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer inline-flex items-center gap-1';
-      const archiveYearClass = viewYear === archiveYear
-        ? 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-200 text-amber-950 border border-amber-400 shadow-2xs transition cursor-pointer'
-        : 'px-3 py-1 rounded-[4px] text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer';
+      const selectedYear = [currentYear, nextYear, archiveYear].includes(viewYear) ? viewYear : currentYear;
       host.innerHTML = `
-        <button id="cal-year-btn-current" type="button" onclick="selectCalendarYear(${currentYear})" class="${viewYear === currentYear ? activeClass : inactiveClass}" aria-label="Kalenderjahr ${currentYear} auswählen">${currentYear}</button>
-        <button id="cal-year-btn-next" type="button" onclick="selectCalendarYear(${nextYear})" class="${viewYear === nextYear ? activeClass : inactiveClass}" aria-label="Kalenderjahr ${nextYear} auswählen">${nextYear}</button>
-        <button id="cal-year-btn-archive" type="button" onclick="toggleCalendarArchiveDrawer()" class="${archiveClass}" aria-expanded="${appState.isCalendarArchiveOpen ? 'true' : 'false'}">
-          <span>${appLanguage === 'en' ? 'Archive' : 'Archiv'}</span><span id="cal-archive-caret" class="text-[10px] opacity-75">${appState.isCalendarArchiveOpen ? '▴' : '▾'}</span>
-        </button>
-        ${appState.isCalendarArchiveOpen ? `<button id="cal-year-btn-archive-year" type="button" onclick="selectCalendarYear(${archiveYear})" class="${archiveYearClass}" aria-label="Kalenderjahr ${archiveYear} auswählen">${archiveYear}</button>` : ''}
+        <select id="cal-year-select" aria-label="${appLanguage === 'en' ? 'Select calendar year' : 'Kalenderjahr auswählen'}"
+          onchange="selectCalendarYear(this.value)"
+          class="px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
+          style="padding-right:2rem; min-width:92px; cursor:pointer;">
+          <option value="${archiveYear}" ${selectedYear === archiveYear ? 'selected' : ''}>${archiveYear} · ${appLanguage === 'en' ? 'Archive' : 'Archiv'}</option>
+          <option value="${currentYear}" ${selectedYear === currentYear ? 'selected' : ''}>${currentYear}</option>
+          <option value="${nextYear}" ${selectedYear === nextYear ? 'selected' : ''}>${nextYear}</option>
+        </select>
       `;
     }
 
