@@ -6153,15 +6153,6 @@
   #cloud-sync-modal button[aria-label="Fenster schließen"]:focus-visible{outline:2px solid #e8a5aa;outline-offset:2px}
   #cloud-sync-mode-overwrite{cursor:pointer}
   #saved-card-template-picker .saved-card-template-manage{margin-right:10px!important;cursor:pointer}
-  /* Kalender: kompakter X-Button als Rücksprung zum heutigen Tagesplan. */
-  #calendar-view-panel .calendar-back-to-day{width:32px;height:32px;padding:0;box-shadow:0 1px 2px rgba(15,23,42,.05)}
-  #calendar-view-panel .calendar-back-to-day svg{width:16px;height:16px}
-  #calendar-view-panel .calendar-back-to-day:hover{background:#fff7f7!important;border-color:#efc5c8!important;color:#d9828b!important}
-  #calendar-view-panel .calendar-back-to-day:focus-visible{outline:2px solid #e8a5aa;outline-offset:2px}
-  /* Statistik-Dropdowns exakt auf die Höhe des Ansichts-Switches abstimmen. */
-  #calendar-stats-max-hours,#calendar-stats-period{height:37.33px;min-height:37.33px;box-sizing:border-box;padding-top:0!important;padding-bottom:0!important;}
-  /* Etwas mehr Abstand zwischen Jahres-Dropdown-Pfeil und rechtem Rand. */
-  #cal-year-select{padding-right:2rem!important;}
 </style>
 
 <style id="focus-manager-mobile-finetuning-v1">
@@ -6246,6 +6237,15 @@
       color: var(--accent, #4f46e5) !important;
     }
   </style>
+
+<style id="calendar-layout-refresh-v1">
+  .calendar-year-select-wrap{position:relative;display:inline-flex;align-items:center;min-width:76px}
+  .calendar-year-select{appearance:none;-webkit-appearance:none;min-width:76px;padding:6px 26px 6px 10px;border:1px solid #cbd5e1;border-radius:4px;background:#fff;color:#334155;font-size:12px;font-weight:600;line-height:1.25;cursor:pointer;outline:none}
+  .calendar-year-select:focus{box-shadow:0 0 0 2px rgba(99,102,241,.18);border-color:#a5b4fc}
+  .calendar-year-select-wrap svg{position:absolute;right:8px;width:14px;height:14px;color:#64748b;pointer-events:none}
+  #calendar-stats-controls select{border-radius:4px!important}
+  @media(max-width:639px){.calendar-year-select{padding-right:26px}}
+</style>
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -7213,21 +7213,35 @@
             <button
               type="button"
               onclick="returnFromCalendarToDay()"
-              class="calendar-back-to-day inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-500 transition cursor-pointer shrink-0"
-              aria-label="Zurück zum heutigen Tagesplan"
-              title="Zurück zum heutigen Tagesplan"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer shadow-sm shrink-0 whitespace-nowrap"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 6 6 18M6 6l12 12"></path>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7"></path>
               </svg>
+              <span class="calendar-back-desktop-label">Zurück zum Tagesplan</span>
+              <span class="calendar-back-mobile-label">Zurück</span>
             </button>
           </div>
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Jahr auswählen">
-              <div id="calendar-dynamic-year-buttons" class="inline-flex flex-wrap items-center gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-3 min-w-0">
+              <label class="calendar-year-select-wrap" aria-label="Jahr auswählen">
+                <select id="calendar-year-select" class="calendar-year-select" aria-label="Kalenderjahr auswählen" onchange="selectCalendarYear(this.value)"></select>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </label>
+              <div id="cal-order-switch" class="segmented-switch text-xs shrink-0" role="group" aria-label="Reihenfolge wählen">
+                <button id="cal-order-btn-chrono" type="button" onclick="setCalendarSortOrder('chrono')" class="text-xs cursor-pointer">Chronologisch</button>
+                <button id="cal-order-btn-present" type="button" onclick="setCalendarSortOrder('present')" class="text-xs cursor-pointer">Present</button>
+              </div>
+              <div id="cal-order-mobile-wrap" class="cal-order-mobile-wrap" role="group" aria-label="Kalender-Reihenfolge wählen">
+                <button id="cal-order-mobile-chrono" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('chrono')" aria-label="Chronologisch" aria-pressed="false" title="Chronologisch">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5h5"></path></svg>
+                </button>
+                <button id="cal-order-mobile-present" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('present')" aria-label="Present – aktuelles Quartal" aria-pressed="false" title="Present – aktuelles Quartal">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.2"></circle><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"></path></svg>
+                </button>
+              </div>
             </div>
-
             <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
               <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full" style="background:var(--accent)"></span>Heute (<span id="calendar-today-text">04.12.2026</span>)</span>
               <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Erledigt</span>
@@ -7236,42 +7250,11 @@
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-2.5">
             <div id="cal-view-switch" class="segmented-switch text-xs shrink-0" role="group" aria-label="Ansichtsmodus wählen">
-                <button id="cal-view-btn-calendar" type="button" onclick="setCalendarDisplayMode('calendar')" aria-pressed="true" class="is-active">Kalender</button>
-                <button id="cal-view-btn-hours" type="button" onclick="setCalendarDisplayMode('hours')" aria-pressed="false">Stunden</button>
-                <button id="cal-view-btn-statistics" type="button" onclick="setCalendarDisplayMode('statistics')" aria-pressed="false">Statistik</button>
-              </div>
-            <div id="cal-order-switch" class="segmented-switch text-xs shrink-0 ml-auto" role="group" aria-label="Reihenfolge wählen">
-              <button
-                id="cal-order-btn-chrono"
-                type="button"
-                onclick="setCalendarSortOrder('chrono')"
-                class="text-xs cursor-pointer"
-              >
-                Chronologisch
-              </button>
-              <button
-                id="cal-order-btn-present"
-                type="button"
-                onclick="setCalendarSortOrder('present')"
-                class="text-xs cursor-pointer"
-              >
-                Present
-              </button>
+              <button id="cal-view-btn-calendar" type="button" onclick="setCalendarDisplayMode('calendar')" aria-pressed="true" class="is-active">Kalender</button>
+              <button id="cal-view-btn-hours" type="button" onclick="setCalendarDisplayMode('hours')" aria-pressed="false">Stunden</button>
+              <button id="cal-view-btn-statistics" type="button" onclick="setCalendarDisplayMode('statistics')" aria-pressed="false">Statistik</button>
             </div>
-            <div id="cal-order-mobile-wrap" class="cal-order-mobile-wrap" role="group" aria-label="Kalender-Reihenfolge wählen">
-              <button id="cal-order-mobile-chrono" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('chrono')" aria-label="Chronologisch" aria-pressed="false" title="Chronologisch">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5h5"></path>
-                </svg>
-              </button>
-              <button id="cal-order-mobile-present" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('present')" aria-label="Present – aktuelles Quartal" aria-pressed="false" title="Present – aktuelles Quartal">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.2"></circle><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div id="calendar-stats-controls" class="hidden mt-3 flex items-center justify-end gap-2">
+            <div id="calendar-stats-controls" class="hidden flex flex-wrap items-center justify-end gap-2">
             <label for="calendar-stats-max-hours" class="text-[11px] text-slate-500">Max. Stunden/Tag</label>
             <select id="calendar-stats-max-hours" aria-label="Max. Stunden pro Tag" onchange="setCalendarStatsMaxHours(this.value)" class="text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-200">
               <option value="4">4 Stunden</option><option value="6">6 Stunden</option><option value="8">8 Stunden</option><option value="10" selected>10 Stunden</option><option value="12">12 Stunden</option><option value="14">14 Stunden</option><option value="16">16 Stunden</option>
@@ -10041,8 +10024,21 @@
         appState.selectedDayId = CURRENT_TODAY_DAY_ID;
       }
       const todayParts = getTodayDateParts();
+      // Rollierendes 3-Jahres-Fenster: Beim Jahreswechsel werden Wochen
+      // entfernt, die älter als das direkte Vorjahr sind (inkl. Tagesnotizen,
+      // Tagesfazits und Planungskarten, da diese in den Wochen gespeichert sind).
+      let removedExpiredYearData = false;
+      const oldestRetainedYear = todayParts.year - 1;
+      Object.entries(appState.weeksStore || {}).forEach(([weekKey, week]) => {
+        const storedYear = Number(week && week.year) || Number(String(weekKey).match(/^(\d{4})/)?.[1]);
+        if (Number.isFinite(storedYear) && storedYear < oldestRetainedYear) {
+          delete appState.weeksStore[weekKey];
+          removedExpiredYearData = true;
+        }
+      });
       const todayDate = new Date(todayParts.year, todayParts.monthIndex, todayParts.day);
       const todayInfo = ensureWeekInStoreForDate(todayDate);
+      if (removedExpiredYearData) persistFullState();
       // Jede neue Seiteninitialisierung startet bewusst auf HEUTE.
       // Gespeicherte Tagesdaten bleiben erhalten; nur die Startauswahl wird gesetzt.
       appState.activeWeekId = todayInfo.weekId;
@@ -14497,15 +14493,10 @@
       if (![currentYear, nextYear, archiveYear].includes(selectedYear)) return;
       appState.calendarViewYear = selectedYear;
       appState.currentYear = selectedYear;
-      appState.isCalendarArchiveOpen = selectedYear === archiveYear;
+      appState.isCalendarArchiveOpen = false;
       persistCalendarPreferences();
       renderWeekStrip();
       renderCalendarQuarterView(selectedYear);
-    }
-
-    function toggleCalendarArchiveDrawer() {
-      appState.isCalendarArchiveOpen = !appState.isCalendarArchiveOpen;
-      syncCalendarYearButtons();
     }
 
     function setCalendarDisplayMode(mode) {
@@ -14607,14 +14598,11 @@
       const monthName = monthNames[monthIndex];
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
       const values = Array.from({length: daysInMonth}, (_, index) => getCompletedMinutesForCalendarDate(year, monthIndex, index + 1) / 60);
-      const workedDayValues = values.filter(value => value > 0);
-      const activeDays = workedDayValues.length;
-      const hasData = workedDayValues.length > 0;
-      const min = hasData ? Math.min(...workedDayValues) : 0;
-      const max = hasData ? Math.max(...workedDayValues) : 0;
-      // The monthly average is calculated across every calendar day;
-      // days without completed focus time count as zero.
-      const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+      const hasData = values.some(value => value > 0);
+      const activeDays = values.filter(value => value > 0).length;
+      const min = hasData ? Math.min(...values) : 0;
+      const max = hasData ? Math.max(...values) : 0;
+      const average = hasData ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
       const fmt = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}${appLanguage === 'en' ? 'h' : ' Std.'}`;
       const fmtMonth = value => `${value.toLocaleString(appLanguage === 'en' ? 'en-US' : 'de-DE', {minimumFractionDigits: value % 1 ? 1 : 0, maximumFractionDigits: 2})}h`;
       const chartCompact = compact || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
@@ -14679,7 +14667,7 @@
           </svg>
         </div>` : noData;
       const todayForStats=new Date();const isCurrentStatsMonth=year===todayForStats.getFullYear()&&monthIndex===todayForStats.getMonth();
-      return `<section class="${compact?'calendar-stat-month-card min-w-0 rounded-lg border border-slate-200 bg-slate-100 p-2.5 transition-all'+(isCurrentStatsMonth?' calendar-stat-current-month':''):'calendar-stat-single-month rounded-xl border border-slate-200 bg-white shadow-sm'}"${compact?'':' style="padding:4px 8px 8px;"'}>
+      return `<section class="${compact?'calendar-stat-month-card min-w-0 rounded-lg border border-slate-200 bg-slate-100 p-2.5 transition-all'+(isCurrentStatsMonth?' calendar-stat-current-month':''):'calendar-stat-single-month rounded-md border border-slate-200 bg-white shadow-sm'}"${compact?'':' style="padding:4px 8px 8px;"'}>
         ${compact?`<button type="button" class="calendar-stat-month-header flex items-center justify-between gap-2 px-2 py-1 mb-1 rounded-[4px] bg-white text-left w-full" onclick="selectCalendarStatisticsMonth(${year},${monthIndex})" title="${appLanguage==='en'?'Open month':'Monat öffnen'}"><span class="text-xs font-bold text-slate-900 truncate">${monthName}</span><span class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">${daysInMonth} ${appLanguage==='en'?'days':'Tage'}</span></button>`:`<div class="flex items-center justify-between gap-2 px-2 py-1 mb-1 rounded-[4px] bg-white"><div class="text-base font-bold text-slate-700 truncate">${monthName} ${year}</div><div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">${activeDays}/${daysInMonth} ${appLanguage==='en'?'active days':'aktive Tage'}</div></div>`}
         ${statLine}
         ${chart}
@@ -14740,20 +14728,16 @@
 
     function syncCalendarYearButtons() {
       const { currentYear, nextYear, archiveYear } = getCalendarYearWindow();
-      const viewYear = Number(appState.calendarViewYear);
-      const host = document.getElementById('calendar-dynamic-year-buttons');
-      if (!host) return;
-      const selectedYear = [currentYear, nextYear, archiveYear].includes(viewYear) ? viewYear : currentYear;
-      host.innerHTML = `
-        <select id="cal-year-select" aria-label="${appLanguage === 'en' ? 'Select calendar year' : 'Kalenderjahr auswählen'}"
-          onchange="selectCalendarYear(this.value)"
-          class="px-3 py-1 rounded-[4px] text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
-          style="padding-right:2rem; min-width:92px; cursor:pointer;">
-          <option value="${archiveYear}" ${selectedYear === archiveYear ? 'selected' : ''}>${archiveYear} · ${appLanguage === 'en' ? 'Archive' : 'Archiv'}</option>
-          <option value="${currentYear}" ${selectedYear === currentYear ? 'selected' : ''}>${currentYear}</option>
-          <option value="${nextYear}" ${selectedYear === nextYear ? 'selected' : ''}>${nextYear}</option>
-        </select>
+      const select = document.getElementById('calendar-year-select');
+      if (!select) return;
+      const selectedYear = Number(appState.calendarViewYear);
+      select.innerHTML = `
+        <option value="${currentYear}">${currentYear}</option>
+        <option value="${nextYear}">${nextYear}</option>
+        <option value="" disabled>──────────</option>
+        <option value="${archiveYear}">${archiveYear}</option>
       `;
+      select.value = String([currentYear, nextYear, archiveYear].includes(selectedYear) ? selectedYear : currentYear);
     }
 
     function isDayActuallyPlanned(dayRec) {
