@@ -2734,6 +2734,23 @@
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
+    /* Notizen und Tagesfazit: mobil untereinander, auf breiten Ansichten nebeneinander. */
+    .notes-reflection-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .notes-reflection-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+    }
+    /* Die Quote ist Bestandteil der weißen Tageskopfbox; die Einstellungen steuern weiter ihre Sichtbarkeit. */
+    #quote-loose-header { margin: 0; padding-top: 12px; padding-bottom: 12px; text-align: inherit; }
+    #quote-loose-header #active-quote-text { margin: 0; overflow-wrap: anywhere; }
+
     /* Rahmenlose, blanco Zettel-/Paper-Fläche darunter */
     .paper-sheet-surface {
       background-color: transparent;
@@ -3563,8 +3580,6 @@
     }
     /* Kartenüberschrift optisch mittig zum unveränderten Griff-Icon ausrichten. */
     .todo-block-card .card-title-compact { transform:translateY(2px); }
-    /* My Quote: oben und unten ausgewogener Innenabstand. */
-    #quote-loose-header { padding-top:8px; padding-bottom:8px; margin-top:-6px; }
 
 
 
@@ -4627,15 +4642,6 @@
       margin-bottom: 0 !important;
     }
 
-    /* Quote-Beschriftung bewusst klein, dezent und in derselben Slate-Farbe. */
-    #quote-loose-header > div:first-child {
-      font-size: 11px !important;
-      line-height: 1.35 !important;
-      font-weight: 500 !important;
-      text-transform: none !important;
-      letter-spacing: normal !important;
-      color: #64748b !important;
-    }
 
 
 
@@ -6911,37 +6917,25 @@
       <!-- ANSICHT A: TAGESPLAN + NOTIZEN + FAZIT VOM TAG -->
       <div id="day-view-panel">
 
-        <!-- 1. Loser "My Quote"-Bereich oben -->
-        <div id="quote-loose-header" class="px-1 mb-3.5">
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">
-            my quote
+        <!-- Gemeinsame Tageskopfbox: Quote (optional), Datum, Wochentag und Fortschritt -->
+        <div class="index-card overflow-hidden mb-2.5 bg-white">
+          <div id="quote-loose-header" class="px-4 pt-3 pb-3 border-b border-slate-200">
+            <p id="active-quote-text" class="text-sm sm:text-base italic text-slate-700 font-medium leading-relaxed">
+              „Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.“
+            </p>
+            <div id="active-quote-links" class="hidden mt-2 flex flex-wrap items-center gap-2"></div>
           </div>
-          <p id="active-quote-text" class="mt-0.5 text-xs sm:text-sm italic text-slate-700 font-medium leading-relaxed">
-            „Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.“
-          </p>
-          <div id="active-quote-links" class="hidden mt-2 flex flex-wrap items-center gap-2"></div>
-        </div>
-
-        <!-- 2. Tages-Statuskarte -->
-        <div class="index-card overflow-hidden mb-2.5">
           <div class="px-4 py-3 flex items-center justify-between gap-3 bg-white">
-            <div class="flex flex-col gap-0.5 min-w-0">
-              <div class="flex flex-col items-start gap-0.5 min-w-0">
-                <span id="active-week-indicator" class="text-[10px] font-medium uppercase tracking-wider text-slate-500 leading-none shrink-0">
-                  KW 49
-                </span>
-                <div class="flex flex-wrap items-baseline gap-x-0 gap-y-0 min-w-0">
-                  <span id="active-day-weekday" class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-                    Freitag
-                  </span>
-                  <span id="active-day-date" class="text-xs sm:text-sm font-normal text-slate-500 leading-tight">
-                    , 04.12.2026
-                  </span>
-                </div>
+            <div class="flex flex-col items-start gap-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0 min-w-0 text-[10px] sm:text-xs font-medium uppercase tracking-wider text-slate-500 leading-tight">
+                <span id="active-week-indicator" class="shrink-0">KW 49</span>
+                <span aria-hidden="true">·</span>
+                <span id="active-day-date" class="font-normal normal-case tracking-normal">04.12.2026</span>
               </div>
+              <span id="active-day-weekday" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Freitag</span>
             </div>
-            <div class="flex items-center gap-2 text-xs shrink-0">
-              <span class="text-slate-500 hidden sm:inline">Tagesfortschritt:</span>
+            <div class="flex flex-col items-end justify-center gap-1 text-right text-xs shrink-0">
+              <span class="text-slate-500">Tagesfortschritt:</span>
               <span id="day-progress-pill" class="font-bold px-2.5 py-1 rounded-[3px] bg-emerald-50 text-emerald-700 border border-emerald-200">
                 0/3 erledigt
               </span>
@@ -6992,7 +6986,7 @@
         </div>
 
         <!-- 5. Notizen & Fazit vom Tag -->
-        <section aria-label="Notizen und Tagesfazit" class="space-y-6">
+        <section aria-label="Notizen und Tagesfazit" class="notes-reflection-grid">
 
           <!-- ==================== BEREICH 1: NOTIZ MACHEN ==================== -->
           <div id="notes-section" class="space-y-2.5">
@@ -9936,10 +9930,7 @@
         : (appLanguage==='en'?'Times are automatically added to the card duration.':'Zeiten summieren sich automatisch zur Kartendauer.');
     }
 
-    let activeLockedTask = null; // Die tatsächlich laufende/zuletzt gestartete Fokus-Session
-    let lockedInModalTask = null; // Die im Dialog aktuell angezeigte Aufgabe (kann eine Vorschau sein)
-    let lockedInPreviewPreviousMinimized = null;
-    const MAX_FOCUS_OVERTIME_SECONDS = 2 * 60 * 60;
+    let activeLockedTask = null;
     let timerSeconds = DEFAULT_LOCKED_IN_SECONDS;
     let overtimeSeconds = 0;
     let overtimeStartedAt = null;
@@ -9954,8 +9945,7 @@
         }
         fmStorage.setItem(ACTIVE_FOCUS_SESSION_KEY, JSON.stringify({
           activeLockedTask, timerSeconds, timerDeadlineAt, overtimeStartedAt,
-          hasTimerStarted, isTimerRunning,
-          isLockedInMinimized: lockedInPreviewPreviousMinimized !== null ? lockedInPreviewPreviousMinimized : isLockedInMinimized
+          hasTimerStarted, isTimerRunning, isLockedInMinimized
         }));
       } catch (_) {}
     }
@@ -9966,19 +9956,13 @@
         if (timerSeconds <= 0) {
           timerSeconds = 0;
           isTimerRunning = false;
-          // Die Überziehung beginnt am exakten Ablaufzeitpunkt, nicht erst beim
-          // nächsten Timer-Callback bzw. beim Zurückkehren aus einer anderen App.
-          overtimeStartedAt = timerDeadlineAt;
           timerDeadlineAt = null;
-          overtimeSeconds = Math.min(MAX_FOCUS_OVERTIME_SECONDS, Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000)));
+          overtimeStartedAt = Date.now();
+          overtimeSeconds = 0;
           stateChanged = true;
         }
       } else if (hasTimerStarted && overtimeStartedAt !== null) {
-        overtimeSeconds = Math.min(MAX_FOCUS_OVERTIME_SECONDS, Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000)));
-        if (overtimeSeconds >= MAX_FOCUS_OVERTIME_SECONDS && timerInterval !== null) {
-          clearInterval(timerInterval);
-          timerInterval = null; // Nach zwei Stunden keine unnötigen Hintergrund-Ticks mehr.
-        }
+        overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
       }
       syncLockedInModalUi();
       if (stateChanged) persistActiveFocusSession();
@@ -9994,7 +9978,6 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refreshFocusTimerFromClock();
     });
-    window.addEventListener('pageshow', () => refreshFocusTimerFromClock());
     let isTimerRunning = false;
     let hasTimerStarted = false;
     let isLockedInMinimized = false;
@@ -10191,8 +10174,6 @@
       appState.activeWeekId = session.weekId;
       appState.selectedDayId = session.dayKey;
       openLockedInModal(session.blockId, session.taskId);
-      activeLockedTask = { ...session };
-      lockedInModalTask = { ...session };
       hasTimerStarted = !!saved.hasTimerStarted;
       isTimerRunning = !!saved.isTimerRunning && hasTimerStarted;
       timerDeadlineAt = Number.isFinite(saved.timerDeadlineAt) ? saved.timerDeadlineAt : null;
@@ -10201,7 +10182,7 @@
         ? Math.max(0, Math.ceil((timerDeadlineAt - Date.now()) / 1000))
         : Math.max(0, Number(saved.timerSeconds) || 0);
       overtimeSeconds = overtimeStartedAt !== null
-        ? Math.min(MAX_FOCUS_OVERTIME_SECONDS, Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000))) : 0;
+        ? Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000)) : 0;
       isLockedInMinimized = !!saved.isLockedInMinimized;
       syncLockedInModalUi();
       ensureFocusTimerTicker();
@@ -11290,7 +11271,7 @@
         weekdayEl.textContent = dayFullNames[day.id] || day.fullDate.split(',')[0] || '';
       }
       if (dateEl) {
-        dateEl.textContent = `, ${day.date}${displayYear}`;
+        dateEl.textContent = `${day.date}${displayYear}`;
       }
       document.getElementById('active-week-indicator').textContent = `${appLanguage === 'en' ? 'Week' : 'KW'} ${activeWeek.kwNumber}`;
       document.getElementById('reflection-date-label').textContent = `(${day.date}${displayYear})`;
@@ -14975,10 +14956,8 @@
       if (minimizeLabel) minimizeLabel.textContent = appLanguage==='en' ? 'Minimize' : 'Minimieren';
       const completeButton = document.querySelector('#locked-in-complete-control > button');
       if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
-      const modalIsPreview = !!(lockedInModalTask && activeLockedTask && !isSameLockedTask(lockedInModalTask, activeLockedTask));
-      const overtimeVisible = !modalIsPreview && hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
-      const shownSeconds = modalIsPreview ? getTaskAllocatedDurationInfo(getTaskForLockedContext(lockedInModalTask) || {}).seconds : (overtimeVisible ? overtimeSeconds : timerSeconds);
-      const shownTime = overtimeVisible ? `${formatHMS(Math.min(MAX_FOCUS_OVERTIME_SECONDS, overtimeSeconds))}${overtimeSeconds >= MAX_FOCUS_OVERTIME_SECONDS ? '+' : ''}` : formatHMS(shownSeconds);
+      const overtimeVisible = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
+      const shownTime = overtimeVisible ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
         displayEl.textContent = shownTime;
@@ -14999,9 +14978,9 @@
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
         const expired = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
         if (overlayTimerEl) {
-          overlayTimerEl.textContent = expired ? `${formatHMS(Math.min(MAX_FOCUS_OVERTIME_SECONDS, overtimeSeconds))}${overtimeSeconds >= MAX_FOCUS_OVERTIME_SECONDS ? '+' : ''}` : formatHMS(timerSeconds);
+          overlayTimerEl.textContent = expired ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
           overlayTimerEl.classList.toggle('focus-timer-expired-value', expired);
-          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatHMS(Math.min(MAX_FOCUS_OVERTIME_SECONDS, overtimeSeconds))}${overtimeSeconds >= MAX_FOCUS_OVERTIME_SECONDS ? ' plus' : ''}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
+          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatHMS(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
         }
         const overlayOvertimeBadgeEl = document.getElementById(`minimized-overlay-overtime-badge-${activeLockedTask.blockId}`);
         if (overlayOvertimeBadgeEl) {
@@ -15024,12 +15003,12 @@
 
       const toggleBtn = document.getElementById('btn-timer-toggle');
       if (toggleBtn) {
-        toggleBtn.textContent = modalIsPreview ? (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten') : (isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? (appLanguage==='en'?'▶ Resume':'▶ Fortsetzen') : (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten')));
+        toggleBtn.textContent = isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? (appLanguage==='en'?'▶ Resume':'▶ Fortsetzen') : (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten'));
       }
 
       const minimizeBtn = document.getElementById('btn-locked-in-minimize');
       if (minimizeBtn) {
-        const canMinimize = !modalIsPreview && (isTimerRunning || hasTimerStarted);
+        const canMinimize = isTimerRunning || hasTimerStarted;
         minimizeBtn.disabled = !canMinimize;
         if (canMinimize) {
           minimizeBtn.className =
@@ -15068,40 +15047,6 @@
       else closeLockedInModal();
     }
 
-    function isSameLockedTask(a, b) {
-      return !!(a && b && a.weekId === b.weekId && a.dayKey === b.dayKey &&
-        a.blockId === b.blockId && a.taskId === b.taskId);
-    }
-
-    function getTaskForLockedContext(contextTask = lockedInModalTask || activeLockedTask) {
-      if (!contextTask) return null;
-      const wk = appState.weeksStore[contextTask.weekId];
-      const day = wk && wk.days && wk.days[contextTask.dayKey];
-      const block = day && Array.isArray(day.blocks) && day.blocks.find((b) => b.id === contextTask.blockId);
-      const task = block && Array.isArray(block.tasks) && block.tasks.find((t) => t.id === contextTask.taskId);
-      return task ? { week: wk, day, block, task } : null;
-    }
-
-    function activateLockedInModalTask() {
-      if (!lockedInModalTask) return false;
-      if (isSameLockedTask(lockedInModalTask, activeLockedTask)) return true;
-      // Erst eine ausdrückliche Timer-Aktion übernimmt die neue Aufgabe und
-      // löst damit bewusst die bisherige Fokus-Session ab.
-      clearInterval(timerInterval);
-      timerInterval = null;
-      activeLockedTask = { ...lockedInModalTask };
-      const context = getTaskForLockedContext(activeLockedTask);
-      const durationInfo = context ? getTaskAllocatedDurationInfo(context.task) : { seconds: DEFAULT_LOCKED_IN_SECONDS, label: '' };
-      timerSeconds = durationInfo.seconds;
-      overtimeSeconds = 0;
-      overtimeStartedAt = null;
-      timerDeadlineAt = null;
-      hasTimerStarted = false;
-      isTimerRunning = false;
-      persistActiveFocusSession();
-      return true;
-    }
-
     function openLockedInModal(blockId, taskId) {
       const activeWeek = getActiveWeekRecord();
       const day = getActiveDayRecord(appState.selectedDayId);
@@ -15110,23 +15055,37 @@
       const task = block.tasks.find((t) => t.id === taskId);
       if (!task) return;
 
-      const selectedTask = {
-        weekId: activeWeek.weekId,
-        dayKey: appState.selectedDayId,
-        blockId,
-        taskId,
-        taskLabel: task.label,
-        allocatedLabel: getTaskAllocatedDurationInfo(task).label
-      };
-      lockedInModalTask = selectedTask;
-      lockedInPreviewPreviousMinimized = (activeLockedTask && !isSameLockedTask(activeLockedTask, selectedTask)) ? isLockedInMinimized : null;
+      const isSameTask =
+        activeLockedTask &&
+        activeLockedTask.weekId === activeWeek.weekId &&
+        activeLockedTask.dayKey === appState.selectedDayId &&
+        activeLockedTask.blockId === blockId &&
+        activeLockedTask.taskId === taskId;
 
-      // Ohne aktive Session bleibt das bisherige Verhalten erhalten. Läuft
-      // bereits ein anderer Fokus, wird nur eine Vorschau geöffnet: Timer,
-      // Deadline und persistierter Session-Datensatz bleiben unangetastet.
-      if (!activeLockedTask || isSameLockedTask(activeLockedTask, selectedTask)) {
-        activeLockedTask = { ...selectedTask };
-        if (!hasTimerStarted) timerSeconds = getTaskAllocatedDurationInfo(task).seconds;
+      if (!isSameTask) {
+        clearInterval(timerInterval);
+        isTimerRunning = false;
+        hasTimerStarted = false;
+        overtimeSeconds = 0;
+        overtimeStartedAt = null;
+        timerDeadlineAt = null;
+        persistActiveFocusSession();
+        const durationInfo = getTaskAllocatedDurationInfo(task);
+        timerSeconds = durationInfo.seconds;
+        activeLockedTask = {
+          weekId: activeWeek.weekId,
+          dayKey: appState.selectedDayId,
+          blockId,
+          taskId,
+          taskLabel: task.label,
+          allocatedLabel: durationInfo.label
+        };
+        const focusNoteInput = document.getElementById('focus-note-input');
+        if (focusNoteInput) focusNoteInput.value = '';
+        const focusNoteView = document.getElementById('locked-in-note-view');
+        const focusMainView = document.getElementById('locked-in-main-view');
+        if (focusNoteView) focusNoteView.classList.add('hidden');
+        if (focusMainView) focusMainView.classList.remove('hidden');
       }
 
       isLockedInMinimized = false;
@@ -15155,7 +15114,6 @@
     function reopenMinimizedLockedInModal(event) {
       if (event) event.stopPropagation();
       if (!activeLockedTask) return;
-      lockedInModalTask = { ...activeLockedTask };
       isLockedInMinimized = false;
       syncLockedInModalUi();
       renderDayContent();
@@ -15164,17 +15122,7 @@
     }
 
     function closeLockedInModal() {
-      // Das Schließen einer bloßen Vorschau darf die andere laufende Session nicht abbrechen.
-      if (lockedInModalTask && activeLockedTask && !isSameLockedTask(lockedInModalTask, activeLockedTask)) {
-        if (lockedInPreviewPreviousMinimized !== null) isLockedInMinimized = lockedInPreviewPreviousMinimized;
-        lockedInPreviewPreviousMinimized = null;
-        lockedInModalTask = null;
-        document.getElementById('locked-in-modal').classList.add('hidden');
-        syncBodyScrollLock();
-        renderDayContent();
-        return;
-      }
-      // X bricht die aktuell geöffnete Fokus-Session ab; die To-do-Aufgabe bleibt erhalten.
+      // X bricht nur die Fokus-Session ab; die zugrunde liegende To-do-Aufgabe bleibt erhalten.
       clearInterval(timerInterval);
       timerInterval = null;
       isTimerRunning = false;
@@ -15184,8 +15132,6 @@
       timerDeadlineAt = null;
       isLockedInMinimized = false;
       activeLockedTask = null;
-      lockedInModalTask = null;
-      lockedInPreviewPreviousMinimized = null;
       persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
@@ -15194,7 +15140,6 @@
 
     function toggleFocusTimer(event) {
       if (event) event.stopPropagation();
-      if (lockedInModalTask && !isSameLockedTask(lockedInModalTask, activeLockedTask)) activateLockedInModalTask();
       if (hasTimerStarted && timerSeconds <= 0 && !isTimerRunning) return;
       if (isTimerRunning) {
         refreshFocusTimerFromClock();
@@ -15217,7 +15162,6 @@
     }
 
     function resetFocusTimer() {
-      if (lockedInModalTask && !isSameLockedTask(lockedInModalTask, activeLockedTask)) activateLockedInModalTask();
       clearInterval(timerInterval);
       isTimerRunning = false;
       hasTimerStarted = false;
@@ -15256,33 +15200,24 @@
         if (control) control.innerHTML = `<button type="button" onclick="completeLockedInTask()" class="locked-in-complete-button w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold text-white transition cursor-pointer">${appLanguage==='en'?'✓ Complete Task':'✓ Aufgabe abschließen'}</button>`;
         return;
       }
-      const completionTarget = lockedInModalTask || activeLockedTask;
-      if (!completionTarget) return;
-      const isCompletingActiveFocus = isSameLockedTask(completionTarget, activeLockedTask);
-      const wk = appState.weeksStore[completionTarget.weekId] || getActiveWeekRecord();
-      const day = (wk.days && wk.days[completionTarget.dayKey]) || getActiveDayRecord(appState.selectedDayId);
-      const block = day.blocks.find((b) => b.id === completionTarget.blockId);
+      if (!activeLockedTask) return;
+      const wk = appState.weeksStore[activeLockedTask.weekId] || getActiveWeekRecord();
+      const day = (wk.days && wk.days[activeLockedTask.dayKey]) || getActiveDayRecord(appState.selectedDayId);
+      const block = day.blocks.find((b) => b.id === activeLockedTask.blockId);
       if (block) {
-        const task = block.tasks.find((t) => t.id === completionTarget.taskId);
+        const task = block.tasks.find((t) => t.id === activeLockedTask.taskId);
         if (task) task.done = true;
       }
       persistFullState();
       updateHeaderNoteBadge();
-      if (isCompletingActiveFocus) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        isTimerRunning = false;
-        hasTimerStarted = false;
-        timerDeadlineAt = null;
-        overtimeStartedAt = null;
-        overtimeSeconds = 0;
-        activeLockedTask = null;
-        persistActiveFocusSession();
-      }
-      if (!isCompletingActiveFocus && lockedInPreviewPreviousMinimized !== null) isLockedInMinimized = lockedInPreviewPreviousMinimized;
-      else isLockedInMinimized = false;
-      lockedInPreviewPreviousMinimized = null;
-      lockedInModalTask = null;
+      clearInterval(timerInterval);
+      isTimerRunning = false;
+      hasTimerStarted = false;
+      timerDeadlineAt = null;
+      overtimeStartedAt = null;
+      isLockedInMinimized = false;
+      activeLockedTask = null;
+      persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
       renderWeekStrip();
@@ -15339,10 +15274,9 @@
     }
 
     function getFocusNotesTarget() {
-      const noteContextTask = lockedInModalTask || activeLockedTask;
-      if (!noteContextTask) return null;
-      const wk = appState.weeksStore[noteContextTask.weekId];
-      const day = wk && wk.days && wk.days[noteContextTask.dayKey];
+      if (!activeLockedTask) return null;
+      const wk = appState.weeksStore[activeLockedTask.weekId];
+      const day = wk && wk.days && wk.days[activeLockedTask.dayKey];
       if (!day) return null;
       if (focusNoteCategory === 'general') return { list: appState.generalNotes, day, week: wk, general: true };
       if (!Array.isArray(day.todayNotes)) day.todayNotes = [];
@@ -15415,7 +15349,7 @@
       if (!listEl) return;
       const datedCount = document.getElementById('focus-note-count-dated');
       const generalCount = document.getElementById('focus-note-count-general');
-      if (datedCount) { const noteContextTask = lockedInModalTask || activeLockedTask; const wk = noteContextTask && appState.weeksStore[noteContextTask.weekId]; const day = wk && wk.days && wk.days[noteContextTask.dayKey]; datedCount.textContent = String(day && Array.isArray(day.todayNotes) ? day.todayNotes.length : 0); }
+      if (datedCount) { const wk = activeLockedTask && appState.weeksStore[activeLockedTask.weekId]; const day = wk && wk.days && wk.days[activeLockedTask.dayKey]; datedCount.textContent = String(day && Array.isArray(day.todayNotes) ? day.todayNotes.length : 0); }
       if (generalCount) generalCount.textContent = String(appState.generalNotes.length);
       const headingEl = document.getElementById('focus-note-list-heading');
       const countEl = document.getElementById('focus-note-list-count');
@@ -15697,7 +15631,6 @@
             activeLockedTask,
             timerSeconds,
             overtimeStartedAt,
-            timerDeadlineAt,
             isTimerRunning,
             hasTimerStarted,
             isLockedInMinimized
