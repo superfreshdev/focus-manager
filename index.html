@@ -6227,9 +6227,15 @@
     [data-theme] #reflection-header-badge {
       color: #64748b !important;
       background-color: transparent !important;
-      border: 1px solid #64748b !important;
+      border: 1px solid #cbd5e1 !important;
       border-radius: 6px !important;
       box-sizing: border-box !important;
+      transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+    [data-theme] #reflection-header-badge.has-reflections {
+      color: #047857 !important;
+      background-color: #dcfce7 !important;
+      border-color: #86efac !important;
     }
     /* Beide Zettel-Überschriften verwenden exakt die aktive Theme-Akzentfarbe. */
     #notes-section #notes-list-heading,
@@ -7060,10 +7066,7 @@
 
         <!-- 1. Loser "My Quote"-Bereich oben -->
         <div id="quote-loose-header" class="px-1 mb-3.5">
-          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">
-            my quote
-          </div>
-          <p id="active-quote-text" class="mt-0.5 text-xs sm:text-sm italic text-slate-700 font-medium leading-relaxed">
+          <p id="active-quote-text" class="mt-0 text-xs sm:text-sm italic text-slate-700 font-medium leading-relaxed">
             „Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.“
           </p>
           <div id="active-quote-links" class="hidden mt-2 flex flex-wrap items-center gap-2"></div>
@@ -7252,7 +7255,7 @@
 
                 <!-- Rechts: Live-Zähler + +/- Schaltfläche -->
                 <div class="flex items-center gap-2 shrink-0">
-                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold text-[#64748b] border border-[#64748b] bg-transparent">
+                  <span id="reflection-header-badge" class="px-2 py-0.5 rounded-[6px] text-[11px] font-semibold text-slate-600 border border-slate-300 bg-transparent">
                     0
                   </span>
                   <span class="w-7 h-7 flex items-center justify-center text-slate-600 shrink-0" aria-hidden="true"><svg id="reflection-toggle-icon" class="w-4 h-4 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
@@ -14524,6 +14527,7 @@
       const headerBadge = document.getElementById('reflection-header-badge');
       if (headerBadge) {
         headerBadge.textContent = String(entries.length);
+        headerBadge.classList.toggle('has-reflections', entries.length > 0);
       }
 
       const reflBody = document.getElementById('reflection-body');
