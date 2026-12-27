@@ -6246,6 +6246,144 @@
   #calendar-stats-controls select{border-radius:4px!important}
   @media(max-width:639px){.calendar-year-select{padding-right:26px}}
 </style>
+
+<style id="calendar-responsive-adjustments-v2">
+  /* Kalender-Bedienelemente: eindeutiger Interaktions-Cursor. */
+  #calendar-view-panel button,
+  #calendar-view-panel select,
+  #calendar-view-panel [role="button"],
+  #calendar-view-panel [onclick],
+  #calendar-view-panel .segmented-switch button {
+    cursor: pointer;
+  }
+
+  /* Jahresauswahl: kompakt für genau vier Ziffern, aber nicht gequetscht. */
+  #calendar-view-panel .calendar-year-select-wrap {
+    width: 104px !important;
+    min-width: 104px !important;
+    height: 35.33px !important;
+    flex: 0 0 104px !important;
+  }
+  #calendar-view-panel .calendar-year-select {
+    width: 104px !important;
+    min-width: 104px !important;
+    height: 35.33px !important;
+    box-sizing: border-box !important;
+    padding: 0 40px 0 10px !important;
+    line-height: normal !important;
+    font-size: 13px !important;
+  }
+  #calendar-view-panel .calendar-year-select-wrap svg {
+    right: 8px !important;
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  /* Desktop: weiterhin die vorhandenen Text-Schalter verwenden. */
+  #calendar-view-panel .cal-order-mobile-wrap { display: none; }
+
+  @media (max-width: 639px) {
+    /* Erste Zeile: Jahresauswahl + Chronologisch/Present; Legende ausblenden. */
+    #calendar-view-panel > .index-card > div:nth-of-type(2) {
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+    }
+    #calendar-view-panel > .index-card > div:nth-of-type(2) > div:first-child {
+      display: flex !important;
+      flex: 1 1 auto !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 8px !important;
+      min-width: 0 !important;
+    }
+    #calendar-view-panel > .index-card > div:nth-of-type(2) > div:last-child {
+      display: none !important;
+    }
+    #calendar-view-panel #cal-order-switch { display: none !important; }
+    #calendar-view-panel .cal-order-mobile-wrap {
+      display: inline-flex !important;
+      flex: 0 1 auto !important;
+      min-width: 0 !important;
+      align-items: stretch !important;
+      justify-content: center !important;
+      gap: 3px !important;
+      margin-left: 0 !important;
+      padding: 2px !important;
+      border: 1px solid #cbd5e1 !important;
+      border-radius: 6px !important;
+      background: #fff !important;
+      box-shadow: none !important;
+    }
+    #calendar-view-panel .cal-order-mobile-btn {
+      display: inline-flex !important;
+      width: auto !important;
+      min-width: 0 !important;
+      height: 30px !important;
+      padding: 0 8px !important;
+      align-items: center !important;
+      justify-content: center !important;
+      white-space: nowrap !important;
+      border: 0 !important;
+      border-radius: 4px !important;
+      color: #475569 !important;
+      background: transparent !important;
+      font-size: 11px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+    }
+    #calendar-view-panel .cal-order-mobile-btn.is-active {
+      color: #fff !important;
+      background: #334155 !important;
+      box-shadow: 0 1px 2px rgba(15,23,42,.18) !important;
+    }
+
+    /* Zweite Zeile: Kalender / Stunden / Statistik. */
+    #calendar-view-panel > .index-card > div:nth-of-type(3) {
+      align-items: center !important;
+      justify-content: flex-start !important;
+      gap: 8px !important;
+    }
+    #calendar-view-panel #cal-view-switch {
+      width: 100% !important;
+      min-width: 0 !important;
+      flex: 1 1 100% !important;
+    }
+    #calendar-view-panel #cal-view-switch > button {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Dritte Zeile: Statistikfilter nur bei Statistik, rechtsbündig. */
+    #calendar-view-panel #calendar-stats-controls:not(.hidden) {
+      display: flex !important;
+      width: 100% !important;
+      flex: 1 1 100% !important;
+      flex-wrap: wrap !important;
+      justify-content: flex-end !important;
+      align-items: center !important;
+      gap: 6px !important;
+      margin-top: 2px !important;
+    }
+    #calendar-view-panel #calendar-stats-controls label {
+      font-size: 10px !important;
+      white-space: nowrap !important;
+    }
+    #calendar-view-panel #calendar-stats-controls select {
+      height: 35.33px !important;
+      max-width: calc(50% - 4px) !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      font-size: 11px !important;
+    }
+  }
+
+  @media (min-width: 640px) {
+    #calendar-view-panel .cal-order-mobile-wrap { display: none !important; }
+  }
+</style>
+
 </head>
 <body data-theme="indigo-pro" class="min-h-screen flex flex-col antialiased selection:bg-indigo-500/20">
 
@@ -7234,12 +7372,8 @@
                 <button id="cal-order-btn-present" type="button" onclick="setCalendarSortOrder('present')" class="text-xs cursor-pointer">Present</button>
               </div>
               <div id="cal-order-mobile-wrap" class="cal-order-mobile-wrap" role="group" aria-label="Kalender-Reihenfolge wählen">
-                <button id="cal-order-mobile-chrono" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('chrono')" aria-label="Chronologisch" aria-pressed="false" title="Chronologisch">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5h5"></path></svg>
-                </button>
-                <button id="cal-order-mobile-present" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('present')" aria-label="Present – aktuelles Quartal" aria-pressed="false" title="Present – aktuelles Quartal">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.2"></circle><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"></path></svg>
-                </button>
+                <button id="cal-order-mobile-chrono" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('chrono')" aria-label="Chronologisch" aria-pressed="false" title="Chronologisch">Chronologisch</button>
+                <button id="cal-order-mobile-present" class="cal-order-mobile-btn" type="button" onclick="setCalendarSortOrder('present')" aria-label="Present – aktuelles Quartal" aria-pressed="false" title="Present – aktuelles Quartal">Present</button>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2.5 text-[11px] text-slate-500">
