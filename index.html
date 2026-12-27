@@ -19290,4 +19290,45 @@
   .cloud-upload-tab-content { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
   .cloud-upload-tab-content svg { width:19px; height:19px; flex:0 0 19px; fill:none; stroke:currentColor; stroke-width:3.1; stroke-linecap:round; stroke-linejoin:round; }
   #cloud-sync-mode-overwrite { text-transform:none; }
+
+
+    /* Finale Typografie-Korrektur der gemeinsamen Tageskopfbox */
+    #quote-loose-header {
+      position: relative !important;
+      border-bottom: 0 !important;
+      padding-left: 1rem !important;
+      padding-right: 1rem !important;
+    }
+    #quote-loose-header::after {
+      content: "";
+      position: absolute;
+      left: 1rem;
+      right: 1rem;
+      bottom: 0;
+      border-bottom: 1px dashed #cbd5e1;
+      pointer-events: none;
+    }
+    #quote-loose-header #active-quote-text {
+      font-size: 14px !important;
+      line-height: 1.5 !important;
+    }
+    #day-view-panel #active-week-indicator,
+    #day-view-panel #active-day-date {
+      font-size: 10px !important;
+      line-height: 1.25 !important;
+    }
+    #day-view-panel #active-week-indicator + span[aria-hidden="true"] {
+      margin-left: 3px !important;
+      margin-right: 3px !important;
+    }
+    #day-view-panel #active-day-weekday {
+      font-size: 18px !important;
+      line-height: 1.25 !important;
+    }
+    @media (min-width: 640px) {
+      #day-view-panel #active-week-indicator,
+      #day-view-panel #active-day-date {
+        font-size: 12px !important;
+      }
+    }
 </style>
