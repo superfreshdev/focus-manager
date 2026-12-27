@@ -4603,6 +4603,23 @@
 
 
 
+    /* Datumszeile: Datum, Trennpunkt und KW als drei getrennte Elemente. */
+    #active-day-date,
+    #active-date-separator,
+    #active-week-indicator {
+      font-size: 14px !important;
+      font-weight: 400 !important;
+      color: #b8bec7 !important;
+    }
+    #active-date-separator {
+      padding-left: 3px !important;
+      padding-right: 3px !important;
+    }
+    #day-progress-pill span[aria-hidden="true"] {
+      padding-left: 1px !important;
+      padding-right: 1px !important;
+    }
+
     /* ===== Umgesetzte Anpassungen ===== */
     /* Marken-Button im Header: feste Außenhöhe von 38px. */
     .brand-home-button {
@@ -6927,9 +6944,10 @@
           <div class="px-4 py-3 flex items-center justify-between gap-3 bg-white">
             <div class="flex flex-col gap-0.5 min-w-0">
               <div class="flex flex-col items-start gap-0.5 min-w-0">
-                <div class="flex flex-wrap items-baseline gap-x-1 gap-y-0 min-w-0 text-[12.5px] font-normal text-[#b8bec7] leading-tight">
+                <div class="flex flex-wrap items-baseline gap-x-0 gap-y-0 min-w-0 text-[14px] font-normal text-[#b8bec7] leading-tight" style="font-size:14px;color:#b8bec7">
                   <span id="active-day-date">04.12.2026</span>
-                  <span id="active-week-indicator" class="font-normal text-[#b8bec7]">· KW 49</span>
+                  <span id="active-date-separator" aria-hidden="true" class="font-normal text-[#b8bec7]" style="padding-left:3px;padding-right:3px">·</span>
+                  <span id="active-week-indicator" class="font-normal text-[#b8bec7]">KW 49</span>
                 </div>
                 <span id="active-day-weekday" class="text-[20px] font-bold text-black leading-tight">
                   Freitag
@@ -10783,7 +10801,17 @@
       if (looseHeader) {
         looseHeader.classList.remove('text-left', 'text-center', 'text-right');
         looseHeader.classList.add(alignClass);
+        looseHeader.style.textAlign = alignment;
       }
+      if (quoteTextEl) {
+        quoteTextEl.style.textAlign = alignment;
+        quoteTextEl.classList.remove('text-left', 'text-center', 'text-right');
+        quoteTextEl.classList.add(alignClass);
+        quoteTextEl.style.width = '100%';
+        quoteTextEl.style.display = 'block';
+      }
+      const quoteLinksEl = document.getElementById('active-quote-links');
+      if (quoteLinksEl) quoteLinksEl.style.justifyContent = alignment === 'right' ? 'flex-end' : (alignment === 'center' ? 'center' : 'flex-start');
 
       if (enabled && activeObj) {
         looseHeader.classList.remove('hidden');
@@ -11275,7 +11303,8 @@
       if (dateEl) {
         dateEl.textContent = `${day.date}${displayYear}`;
       }
-      document.getElementById('active-week-indicator').textContent = `· ${appLanguage === 'en' ? 'Week' : 'KW'} ${activeWeek.kwNumber}`;
+      const weekIndicatorEl = document.getElementById('active-week-indicator');
+      if (weekIndicatorEl) weekIndicatorEl.textContent = `${appLanguage === 'en' ? 'Week' : 'KW'} ${activeWeek.kwNumber}`;
       document.getElementById('reflection-date-label').textContent = `(${day.date}${displayYear})`;
       const templateLabelEl = document.getElementById('active-day-template-label');
       const templateLabelRowEl = document.getElementById('active-day-template-row');
@@ -11292,7 +11321,10 @@
         .filter((b) => (b.cardType || 'todo') !== 'info')
         .flatMap((b) => b.tasks);
       const doneCount = todoTasks.filter((t) => t.done).length;
-      document.getElementById('day-progress-pill').textContent = `${doneCount}/${todoTasks.length} ${appLanguage==='en'?'completed':'erledigt'}`;
+      const progressPillEl = document.getElementById('day-progress-pill');
+      if (progressPillEl) {
+        progressPillEl.innerHTML = `${doneCount}<span aria-hidden="true" style="padding-left:1px;padding-right:1px">/</span>${todoTasks.length} ${appLanguage==='en'?'completed':'erledigt'}`;
+      }
 
       const sectionGroups = buildSectionGroups(day);
       const startGroup = sectionGroups[0];
