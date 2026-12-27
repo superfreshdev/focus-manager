@@ -14608,6 +14608,7 @@
       const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
       const values = Array.from({length: daysInMonth}, (_, index) => getCompletedMinutesForCalendarDate(year, monthIndex, index + 1) / 60);
       const workedDayValues = values.filter(value => value > 0);
+      const activeDays = workedDayValues.length;
       const hasData = workedDayValues.length > 0;
       const min = hasData ? Math.min(...workedDayValues) : 0;
       const max = hasData ? Math.max(...workedDayValues) : 0;
