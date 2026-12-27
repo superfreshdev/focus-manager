@@ -9138,7 +9138,7 @@
         if (freeDays.length) rows.push({ name: appLanguage==='en'?'No template':'Kein Template', days: freeDays });
         const dayText = (days) => days.map((key) => dayShortNames[key]).join(', ');
         overviewEl.innerHTML = rows.length
-          ? `<ol class="space-y-1">${rows.map((row, index) => `<li class="flex flex-wrap items-baseline gap-x-[3px] text-[11px] text-slate-600"><span class="shrink-0 font-semibold text-slate-500">${index + 1}.</span><span class="font-semibold text-slate-800">${escapeHtml(row.name)}</span><span class="text-slate-500">(${escapeHtml(dayText(row.days))})</span></li>`).join('')}</ol>`
+          ? `<ol class="space-y-1">${rows.map((row, index) => `<li class="flex flex-wrap items-baseline gap-x-[4px] text-[11px] text-slate-600"><span class="shrink-0 font-semibold text-slate-500">${index + 1}.</span><span class="font-semibold text-slate-800">${escapeHtml(row.name)}</span><span class="text-slate-500">(${escapeHtml(dayText(row.days))})</span></li>`).join('')}</ol>`
           : `<p class="text-[11px] text-slate-500">${appLanguage==='en'?'No weekday assignments yet.':'Noch keine Wochentage zugewiesen.'}</p>`;
       }
 
@@ -9148,8 +9148,8 @@
       const anySelected = hasTarget && dayOrder.some((key) => assignments[key] === activeId);
       assignmentEl.className = 'flex flex-wrap items-center gap-1.5';
       assignmentEl.innerHTML = `
-        <button type="button" onclick="clearActiveTemplateWeekdays()" ${anySelected ? '' : 'disabled'} aria-label="Keine Tage zuweisen" title="${appLanguage==='en'?'Remove all weekdays assigned to this template':'Alle diesem Template zugewiesenen Tage entfernen'}" class="inline-flex h-[29.83px] items-center justify-center min-w-[38px] rounded-[4px] border px-2 py-0 text-[11px] leading-none transition ${anySelected ? 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 cursor-pointer' : 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed'}">🚫</button>
-        <button type="button" onclick="toggleAllWeekdayTemplateAssignments()" ${hasTarget ? '' : 'disabled'} class="inline-flex h-[29.83px] items-center justify-center min-w-[72px] rounded-[4px] border px-3 py-0 text-[11px] font-semibold transition ${allSelected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : hasTarget ? 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${appLanguage==='en'?'All Days':'Alle Tage'}</button>
+        <button type="button" onclick="clearActiveTemplateWeekdays()" ${anySelected ? '' : 'disabled'} aria-label="Keine Tage zuweisen" title="${appLanguage==='en'?'Remove all weekdays assigned to this template':'Alle diesem Template zugewiesenen Tage entfernen'}" class="inline-flex h-[30px] items-center justify-center min-w-[38px] rounded-[4px] border px-2 py-0 text-[11px] leading-none transition ${anySelected ? 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 cursor-pointer' : 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed'}">🚫</button>
+        <button type="button" onclick="toggleAllWeekdayTemplateAssignments()" ${hasTarget ? '' : 'disabled'} class="inline-flex h-[30px] items-center justify-center min-w-[72px] rounded-[4px] border px-3 py-0 text-[11px] font-semibold transition ${allSelected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : hasTarget ? 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${appLanguage==='en'?'All Days':'Alle Tage'}</button>
         ${dayOrder.map((key) => {
           const assigned = assignments[key] || '';
           const selected = hasTarget && assigned === activeId;
@@ -9161,7 +9161,7 @@
             : selected
               ? (appLanguage==='en'?'Click to unassign':'Klicken, um die Zuordnung zu entfernen')
               : (appLanguage==='en'?'Assign template to this day':'Template diesem Tag zuordnen');
-          return `<button type="button" onclick="toggleWeekdayTemplateAssignment('${key}')" ${disabled ? 'disabled' : ''} title="${title}" aria-pressed="${selected}" class="inline-flex h-[29.83px] items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-0 text-[11px] font-semibold transition ${selected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs cursor-pointer' : occupied ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : hasTarget ? 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${dayShortNames[key]}</button>`;
+          return `<button type="button" onclick="toggleWeekdayTemplateAssignment('${key}')" ${disabled ? 'disabled' : ''} title="${title}" aria-pressed="${selected}" class="inline-flex h-[30px] items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-0 text-[11px] font-semibold transition ${selected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs cursor-pointer' : occupied ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : hasTarget ? 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${dayShortNames[key]}</button>`;
         }).join('')}
       `;
     }
