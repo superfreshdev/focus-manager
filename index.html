@@ -6708,13 +6708,12 @@
               <svg class="settings-accordion-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </summary>
             <div class="settings-accordion-content">
-              <select id="general-use-template-select" aria-label="Tag Template auswählen" onchange="handleSelectActiveTemplate(this.value)" class="select-clean w-full border border-slate-300 rounded-[4px] py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"><option value="">Kein Template verwenden</option></select>
-              <div class="flex justify-end mt-2">
-                <button type="button" onclick="switchSettingsTopSection('templates')" class="inline-flex items-center gap-1.5 rounded-[4px] border border-slate-300 bg-white hover:bg-slate-100 px-3 py-2 text-[11px] font-semibold text-slate-700 transition">
-                  Tag Templates verwalten <span aria-hidden="true">→</span>
-                </button>
+              <div class="flex items-stretch gap-2">
+                <select id="general-use-template-select" aria-label="Tag Template auswählen" onchange="handleSelectActiveTemplate(this.value)" class="select-clean min-w-0 flex-1 border border-slate-300 rounded-[4px] py-2 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"><option value="">Kein Template verwenden</option></select>
+                <button type="button" onclick="switchSettingsTopSection('templates')" aria-label="Tag Templates verwalten" title="Tag Templates verwalten" class="inline-flex shrink-0 items-center justify-center w-[42px] rounded-[4px] border border-slate-300 bg-white hover:bg-slate-100 text-sm font-bold text-slate-700 transition">→</button>
               </div>
-              <div class="mt-3 space-y-2"><div class="flex items-center justify-between gap-2"><span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span><span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span></div><div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div></div>
+              <div id="template-assignment-overview" class="mt-3 rounded-[4px] border border-slate-200 bg-white/70 px-3 py-2" aria-live="polite"></div>
+              <div class="mt-3 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span><span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span></div><div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div></div>
             </div>
           </details>
 
@@ -9013,23 +9012,11 @@
     }
 
     function handleSelectActiveTemplate(tplId) {
-      appState.templateStore.activeTemplateId = tplId || '';
+      const validId = (appState.templateStore.templates || []).some((tpl) => tpl.id === tplId) ? tplId : '';
+      appState.templateStore.activeTemplateId = validId;
       appState.templateStore.assignmentMode = true;
-      if (tplId) {
-        const assignments = appState.templateStore.weekdayAssignments || (appState.templateStore.weekdayAssignments = {});
-        const alreadyAssigned = dayOrder.some((key) => assignments[key] === tplId);
-        const anyAssignments = dayOrder.some((key) => Boolean(assignments[key]));
-        // First template selection defaults to all seven days. Existing weekday patterns are preserved.
-        if (!alreadyAssigned && !anyAssignments) {
-          dayOrder.forEach((key) => { assignments[key] = tplId; });
-          updateFutureTemplateDays(dayOrder);
-          persistFullState();
-        }
-      }
       persistTemplateStore();
       renderGeneralTemplateControls();
-      renderWeekStrip();
-      renderDayContent();
     }
 
     function openTemplateAssignmentConfirm(message, onConfirm) {
@@ -9059,16 +9046,8 @@
       if (typeof action === 'function') action();
     }
 
-    function commitWeekdayTemplateAssignment(dayKey, targetId) {
-      const assignments = appState.templateStore.weekdayAssignments || (appState.templateStore.weekdayAssignments = {});
-      const currentId = assignments[dayKey] || '';
-      if (currentId === targetId) {
-        delete assignments[dayKey];
-      } else {
-        assignments[dayKey] = targetId;
-      }
-      appState.templateStore.assignmentMode = true;
-      updateFutureTemplateDays([dayKey]);
+    function refreshTemplateAssignmentViews(dayKeys = dayOrder) {
+      updateFutureTemplateDays(dayKeys);
       persistTemplateStore();
       persistFullState();
       renderGeneralTemplateControls();
@@ -9077,39 +9056,39 @@
       if (appState.activeMainView === 'calendar') renderCalendarQuarterView(appState.calendarViewYear);
     }
 
+    function commitWeekdayTemplateAssignment(dayKey, targetId) {
+      if (!dayOrder.includes(dayKey) || !targetId) return;
+      const assignments = appState.templateStore.weekdayAssignments || (appState.templateStore.weekdayAssignments = {});
+      const currentId = assignments[dayKey] || '';
+      // Safety rule: never overwrite a weekday owned by another template.
+      if (currentId && currentId !== targetId) return;
+      if (currentId === targetId) delete assignments[dayKey];
+      else assignments[dayKey] = targetId;
+      appState.templateStore.assignmentMode = true;
+      refreshTemplateAssignmentViews([dayKey]);
+    }
+
     function toggleWeekdayTemplateAssignment(dayKey) {
       const targetId = appState.templateStore.activeTemplateId || '';
       if (!targetId || !dayOrder.includes(dayKey)) return;
       const assignments = appState.templateStore.weekdayAssignments || (appState.templateStore.weekdayAssignments = {});
       const target = appState.templateStore.templates.find((t) => t.id === targetId);
       if (!target) return;
-
-      const allSelected = dayOrder.every((key) => assignments[key] === targetId);
-      if (allSelected) {
-        // Wechsel von "Alle Tage" in die Einzel-Tagesauswahl: nur der angeklickte Tag bleibt zugewiesen.
-        dayOrder.forEach((key) => { if (assignments[key] === targetId) delete assignments[key]; });
-        assignments[dayKey] = targetId;
-        appState.templateStore.assignmentMode = true;
-        updateFutureTemplateDays(dayOrder);
-        persistTemplateStore(); persistFullState();
-        renderGeneralTemplateControls(); renderWeekStrip(); renderDayContent();
-        if (appState.activeMainView === 'calendar') renderCalendarQuarterView(appState.calendarViewYear);
-        return;
-      }
-
       const currentId = assignments[dayKey] || '';
-      if (currentId && currentId !== targetId) {
-        const previous = appState.templateStore.templates.find((t) => t.id === currentId);
-        const previousName = previous?.name || 'bisheriges Template';
-        const targetName = target.name || 'neues Template';
-        const dayName = dayFullNames[dayKey] || dayKey;
-        openTemplateAssignmentConfirm(
-          `${dayName} ist aktuell dem ${previousName} zugeordnet. Möchtest du es wirklich durch das ${targetName} ersetzen? Die bisherige Zuordnung wird überschrieben.`,
-          () => commitWeekdayTemplateAssignment(dayKey, targetId)
-        );
-        return;
-      }
+      // Days assigned to a different template are intentionally locked here.
+      if (currentId && currentId !== targetId) return;
       commitWeekdayTemplateAssignment(dayKey, targetId);
+    }
+
+    function clearActiveTemplateWeekdays() {
+      const targetId = appState.templateStore.activeTemplateId || '';
+      if (!targetId) return;
+      const assignments = appState.templateStore.weekdayAssignments || (appState.templateStore.weekdayAssignments = {});
+      const changed = dayOrder.filter((key) => assignments[key] === targetId);
+      if (!changed.length) return;
+      changed.forEach((key) => { delete assignments[key]; });
+      appState.templateStore.assignmentMode = true;
+      refreshTemplateAssignmentViews(changed);
     }
 
     function toggleAllWeekdayTemplateAssignments() {
@@ -9118,35 +9097,16 @@
       const assignments = appState.templateStore.weekdayAssignments || (appState.templateStore.weekdayAssignments = {});
       const allSelected = dayOrder.every((key) => assignments[key] === targetId);
       if (allSelected) {
-        dayOrder.forEach((key) => { if (assignments[key] === targetId) delete assignments[key]; });
-        appState.templateStore.assignmentMode = true;
-        updateFutureTemplateDays(dayOrder);
-        persistTemplateStore(); persistFullState();
-        renderGeneralTemplateControls(); renderWeekStrip(); renderDayContent();
-        if (appState.activeMainView === 'calendar') renderCalendarQuarterView(appState.calendarViewYear);
+        clearActiveTemplateWeekdays();
         return;
       }
-
-      const conflicts = dayOrder.filter((key) => {
-        const existing = assignments[key] || '';
-        return existing && existing !== targetId;
-      });
-      const applyAll = () => {
-        dayOrder.forEach((key) => { assignments[key] = targetId; });
-        appState.templateStore.assignmentMode = true;
-        updateFutureTemplateDays(dayOrder);
-        persistTemplateStore(); persistFullState();
-        renderGeneralTemplateControls(); renderWeekStrip(); renderDayContent();
-        if (appState.activeMainView === 'calendar') renderCalendarQuarterView(appState.calendarViewYear);
-      };
-      if (conflicts.length) {
-        const target = appState.templateStore.templates.find((t) => t.id === targetId);
-        const conflictNames = [...new Set(conflicts.map((key) => appState.templateStore.templates.find((t) => t.id === assignments[key])?.name || 'anderes Template'))];
-        const message = `Einige Wochentage sind bereits anderen Templates zugeordnet (${conflictNames.join(', ')}). Möchtest du wirklich alle sieben Tage dem ${target?.name || 'ausgewählten Template'} zuordnen? Die bisherigen Zuordnungen werden überschrieben.`;
-        openTemplateAssignmentConfirm(message, applyAll);
-      } else {
-        applyAll();
-      }
+      // "Alle Tage" fills only unassigned weekdays. Other templates are never displaced.
+      const available = dayOrder.filter((key) => !assignments[key] || assignments[key] === targetId);
+      const changed = available.filter((key) => assignments[key] !== targetId);
+      if (!changed.length) return;
+      changed.forEach((key) => { assignments[key] = targetId; });
+      appState.templateStore.assignmentMode = true;
+      refreshTemplateAssignmentViews(changed);
     }
 
     function renderGeneralTemplateControls() {
@@ -9155,34 +9115,55 @@
 
       const templates = appState.templateStore.templates || [];
       const activeId = appState.templateStore.activeTemplateId || '';
+      const assignments = appState.templateStore.weekdayAssignments || {};
+      const hasTarget = Boolean(activeId && templates.some((t) => t.id === activeId));
+      const activeTemplate = hasTarget ? templates.find((t) => t.id === activeId) : null;
 
       selectEl.disabled = false;
       selectEl.innerHTML =
         `<option value="">${appLanguage==='en'?'Do not use a template':'Kein Template verwenden'}</option>` +
-        templates
-          .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name || 'Unbenanntes Template')}</option>`)
-          .join('');
-      selectEl.value = templates.some((t) => t.id === activeId) ? activeId : '';
-      selectEl.className =
-        'select-clean template-select-clean w-full border border-slate-300 rounded-[4px] py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer';
-      const assignmentEl = document.getElementById('template-weekday-assignment');
-      if (assignmentEl) {
-        const hasTarget = Boolean(activeId && templates.some((t) => t.id === activeId));
-        const assignments = appState.templateStore.weekdayAssignments || {};
-        const allSelected = hasTarget && dayOrder.every((key) => assignments[key] === activeId);
-        const dayLabels = dayShortNames;
-        assignmentEl.className = 'flex flex-wrap items-center gap-1.5';
-        assignmentEl.innerHTML = `
-          <button type="button" onclick="toggleAllWeekdayTemplateAssignments()" ${hasTarget ? '' : 'disabled'} class="inline-flex items-center justify-center min-w-[72px] rounded-[4px] border px-3 py-1.5 text-[11px] font-semibold transition ${allSelected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : hasTarget ? 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${appLanguage==='en'?'All Days':'Alle Tage'}</button>
-          ${dayOrder.map((key) => {
-            const assigned = assignments[key] || '';
-            const selected = hasTarget && !allSelected && assigned === activeId;
-            const occupied = Boolean(assigned && assigned !== activeId);
-            const owner = templates.find((t) => t.id === assigned)?.name || (appLanguage==='en'?'another template':'anderes Template');
-            return `<button type="button" onclick="toggleWeekdayTemplateAssignment('${key}')" ${hasTarget ? '' : 'disabled'} title="${occupied ? `${appLanguage==='en'?'Currently':'Aktuell'}: ${escapeHtml(owner)} – ${appLanguage==='en'?'Click to replace':'Klick zum Ersetzen'}` : selected ? (appLanguage==='en'?'Click to remove assignment':'Klicken, um die Zuordnung zu entfernen') : (appLanguage==='en'?'Assign template to this day':'Template diesem Tag zuordnen')}" class="inline-flex items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${selected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : occupied ? 'bg-slate-200 text-slate-600 border-slate-300' : hasTarget ? 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${dayLabels[key]}</button>`;
-          }).join('')}
-        `;
+        templates.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name || 'Unbenanntes Template')}</option>`).join('');
+      selectEl.value = hasTarget ? activeId : '';
+
+      // Build a live overview grouped by template. The "no template" row is
+      // shown only for weekdays that are genuinely unassigned.
+      const overviewEl = document.getElementById('template-assignment-overview');
+      if (overviewEl) {
+        const rows = [];
+        templates.forEach((tpl) => {
+          const days = dayOrder.filter((key) => assignments[key] === tpl.id);
+          if (days.length) rows.push({ name: tpl.name || (appLanguage==='en'?'Unnamed template':'Unbenanntes Template'), days });
+        });
+        const freeDays = dayOrder.filter((key) => !assignments[key] || !templates.some((tpl) => tpl.id === assignments[key]));
+        if (freeDays.length) rows.push({ name: appLanguage==='en'?'No template':'Kein Template', days: freeDays });
+        const dayText = (days) => days.map((key) => dayShortNames[key]).join(', ');
+        overviewEl.innerHTML = rows.length
+          ? `<ol class="space-y-1">${rows.map((row, index) => `<li class="flex flex-wrap items-baseline gap-x-2 text-[11px] text-slate-600"><span class="shrink-0 font-semibold text-slate-500">${index + 1}.</span><span class="font-semibold text-slate-800">${escapeHtml(row.name)}</span><span class="text-slate-500">(${escapeHtml(dayText(row.days))})</span></li>`).join('')}</ol>`
+          : `<p class="text-[11px] text-slate-500">${appLanguage==='en'?'No weekday assignments yet.':'Noch keine Wochentage zugewiesen.'}</p>`;
       }
+
+      const assignmentEl = document.getElementById('template-weekday-assignment');
+      if (!assignmentEl) return;
+      const allSelected = hasTarget && dayOrder.every((key) => assignments[key] === activeId);
+      const anySelected = hasTarget && dayOrder.some((key) => assignments[key] === activeId);
+      assignmentEl.className = 'flex flex-wrap items-center gap-1.5';
+      assignmentEl.innerHTML = `
+        <button type="button" onclick="clearActiveTemplateWeekdays()" ${anySelected ? '' : 'disabled'} aria-label="Keine Tage zuweisen" title="${appLanguage==='en'?'Remove all weekdays assigned to this template':'Alle diesem Template zugewiesenen Tage entfernen'}" class="inline-flex items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-1.5 text-[13px] transition ${anySelected ? 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 cursor-pointer' : 'bg-slate-100 text-slate-300 border-slate-200 cursor-not-allowed'}">🚫</button>
+        <button type="button" onclick="toggleAllWeekdayTemplateAssignments()" ${hasTarget ? '' : 'disabled'} class="inline-flex items-center justify-center min-w-[72px] rounded-[4px] border px-3 py-1.5 text-[11px] font-semibold transition ${allSelected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs' : hasTarget ? 'bg-white text-slate-700 border-slate-300 hover:bg-indigo-50 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${appLanguage==='en'?'All Days':'Alle Tage'}</button>
+        ${dayOrder.map((key) => {
+          const assigned = assignments[key] || '';
+          const selected = hasTarget && assigned === activeId;
+          const occupied = Boolean(assigned && assigned !== activeId && templates.some((tpl) => tpl.id === assigned));
+          const owner = templates.find((t) => t.id === assigned)?.name || (appLanguage==='en'?'another template':'anderes Template');
+          const disabled = !hasTarget || occupied;
+          const title = occupied
+            ? `${appLanguage==='en'?'Assigned to':'Bereits zugewiesen an'}: ${escapeHtml(owner)} – ${appLanguage==='en'?'select that template to change it':'zum Ändern dieses Template auswählen'}`
+            : selected
+              ? (appLanguage==='en'?'Click to unassign':'Klicken, um die Zuordnung zu entfernen')
+              : (appLanguage==='en'?'Assign template to this day':'Template diesem Tag zuordnen');
+          return `<button type="button" onclick="toggleWeekdayTemplateAssignment('${key}')" ${disabled ? 'disabled' : ''} title="${title}" aria-pressed="${selected}" class="inline-flex items-center justify-center min-w-[38px] rounded-[4px] border px-2.5 py-1.5 text-[11px] font-semibold transition ${selected ? 'bg-indigo-600 text-white border-indigo-700 shadow-2xs cursor-pointer' : occupied ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed' : hasTarget ? 'bg-white text-slate-600 border-slate-300 hover:bg-indigo-50 cursor-pointer' : 'bg-slate-100 text-slate-400 border-slate-200 opacity-70 cursor-not-allowed'}">${dayShortNames[key]}</button>`;
+        }).join('')}
+      `;
     }
 
     function showTemplateFeedback(msg, isError = false) {
