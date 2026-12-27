@@ -2734,23 +2734,6 @@
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
     }
 
-    /* Notizen und Tagesfazit: mobil untereinander, auf breiten Ansichten nebeneinander. */
-    .notes-reflection-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1.25rem;
-      align-items: start;
-    }
-    @media (min-width: 1024px) {
-      .notes-reflection-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1rem;
-      }
-    }
-    /* Die Quote ist Bestandteil der weißen Tageskopfbox; die Einstellungen steuern weiter ihre Sichtbarkeit. */
-    #quote-loose-header { margin: 0; padding-top: 12px; padding-bottom: 12px; text-align: inherit; }
-    #quote-loose-header #active-quote-text { margin: 0; overflow-wrap: anywhere; }
-
     /* Rahmenlose, blanco Zettel-/Paper-Fläche darunter */
     .paper-sheet-surface {
       background-color: transparent;
@@ -3580,6 +3563,8 @@
     }
     /* Kartenüberschrift optisch mittig zum unveränderten Griff-Icon ausrichten. */
     .todo-block-card .card-title-compact { transform:translateY(2px); }
+    /* My Quote: oben und unten ausgewogener Innenabstand. */
+    #quote-loose-header { padding-top:8px; padding-bottom:8px; margin-top:-6px; }
 
 
 
@@ -4642,6 +4627,15 @@
       margin-bottom: 0 !important;
     }
 
+    /* Quote-Beschriftung bewusst klein, dezent und in derselben Slate-Farbe. */
+    #quote-loose-header > div:first-child {
+      font-size: 11px !important;
+      line-height: 1.35 !important;
+      font-weight: 500 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+      color: #64748b !important;
+    }
 
 
 
@@ -6917,24 +6911,33 @@
       <!-- ANSICHT A: TAGESPLAN + NOTIZEN + FAZIT VOM TAG -->
       <div id="day-view-panel">
 
-        <!-- Gemeinsame Tageskopfbox: Quote (optional), Datum, Wochentag und Fortschritt -->
-        <div class="index-card overflow-hidden mb-2.5 bg-white">
-          <div id="quote-loose-header" class="px-4 pt-3 pb-3 border-b border-slate-200">
-            <p id="active-quote-text" class="text-sm sm:text-base italic text-slate-700 font-medium leading-relaxed">
-              „Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.“
-            </p>
-            <div id="active-quote-links" class="hidden mt-2 flex flex-wrap items-center gap-2"></div>
+        <!-- 1. Loser "My Quote"-Bereich oben -->
+        <div id="quote-loose-header" class="px-1 mb-3.5">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">
+            my quote
           </div>
+          <p id="active-quote-text" class="mt-0.5 text-xs italic text-slate-500 font-medium leading-relaxed">
+            „Ein kurzer Moment des Schmerzes ist ein Leben voller Ruhm wert.“
+          </p>
+          <div id="active-quote-links" class="hidden mt-2 flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- 2. Tages-Statuskarte -->
+        <div class="index-card overflow-hidden mb-2.5">
           <div class="px-4 py-3 flex items-center justify-between gap-3 bg-white">
-            <div class="flex flex-col items-start gap-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0 min-w-0 text-[10px] sm:text-xs font-medium uppercase tracking-wider text-slate-500 leading-tight">
-                <span id="active-day-date" class="font-normal normal-case tracking-normal">04.12.2026</span>
-                <span aria-hidden="true">·</span>
-                <span id="active-week-indicator" class="shrink-0">KW 49</span>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <div class="flex flex-col items-start gap-0.5 min-w-0">
+                <div class="inline-flex flex-wrap items-baseline min-w-0 text-xs sm:text-sm font-bold text-slate-700 leading-tight">
+                  <span id="active-day-date">04.12.2026</span>
+                  <span aria-hidden="true" class="mx-[3px] font-normal text-slate-500">·</span>
+                  <span id="active-week-indicator" class="font-bold">KW 49</span>
+                </div>
+                <span id="active-day-weekday" class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                  Freitag
+                </span>
               </div>
-              <span id="active-day-weekday" class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">Freitag</span>
             </div>
-            <div class="flex flex-col items-end justify-center gap-1 text-right text-xs shrink-0">
+            <div class="flex items-center gap-1.5 text-xs shrink-0">
               <span class="text-slate-500">Tagesfortschritt:</span>
               <span id="day-progress-pill" class="font-bold px-2.5 py-1 rounded-[3px] bg-emerald-50 text-emerald-700 border border-emerald-200">
                 0/3 erledigt
@@ -6986,7 +6989,7 @@
         </div>
 
         <!-- 5. Notizen & Fazit vom Tag -->
-        <section aria-label="Notizen und Tagesfazit" class="notes-reflection-grid">
+        <section aria-label="Notizen und Tagesfazit" class="space-y-6">
 
           <!-- ==================== BEREICH 1: NOTIZ MACHEN ==================== -->
           <div id="notes-section" class="space-y-2.5">
@@ -19290,46 +19293,4 @@
   .cloud-upload-tab-content { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
   .cloud-upload-tab-content svg { width:19px; height:19px; flex:0 0 19px; fill:none; stroke:currentColor; stroke-width:3.1; stroke-linecap:round; stroke-linejoin:round; }
   #cloud-sync-mode-overwrite { text-transform:none; }
-
-
-    /* Finale Typografie-Korrektur der gemeinsamen Tageskopfbox */
-    #quote-loose-header {
-      position: relative !important;
-      border-bottom: 0 !important;
-      padding-left: 1rem !important;
-      padding-right: 1rem !important;
-    }
-    #quote-loose-header::after {
-      content: "";
-      position: absolute;
-      left: 1rem;
-      right: 1rem;
-      bottom: 0;
-      border-bottom: 1px dashed #cbd5e1;
-      pointer-events: none;
-    }
-    #quote-loose-header #active-quote-text {
-      font-size: 12px !important;
-      line-height: 1.5 !important;
-      color: #64748b !important;
-    }
-    #day-view-panel #active-week-indicator,
-    #day-view-panel #active-day-date {
-      font-size: 10px !important;
-      line-height: 1.25 !important;
-    }
-    #day-view-panel #active-week-indicator + span[aria-hidden="true"] {
-      margin-left: 3px !important;
-      margin-right: 3px !important;
-    }
-    #day-view-panel #active-day-weekday {
-      font-size: 18px !important;
-      line-height: 1.25 !important;
-    }
-    @media (min-width: 640px) {
-      #day-view-panel #active-week-indicator,
-      #day-view-panel #active-day-date {
-        font-size: 12px !important;
-      }
-    }
 </style>
