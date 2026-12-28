@@ -3255,8 +3255,6 @@
       font-weight: 600;
       line-height: 1.35;
     }
-    #general-use-template-select { background-position: right 16px center !important; }
-
     .select-clean {
       appearance: none;
       -webkit-appearance: none;
@@ -6712,7 +6710,7 @@
             <div class="settings-accordion-content">
               <div class="flex items-stretch gap-2">
                 <select id="general-use-template-select" aria-label="Tag Template auswählen" onchange="handleSelectActiveTemplate(this.value)" class="select-clean min-w-0 flex-1 border border-slate-300 rounded-[4px] py-2 px-3 text-xs font-semibold text-slate-900 focus:outline-none focus:bg-white focus:border-indigo-500 cursor-pointer"><option value="">Kein Template verwenden</option></select>
-                <button id="general-use-template-manage-button" type="button" onclick="switchSettingsTopSection('templates')" aria-label="Tag Templates verwalten" title="Tag Templates verwalten" class="inline-flex shrink-0 items-center justify-center rounded-[4px] border border-slate-300 bg-white hover:bg-slate-100 text-sm font-bold text-slate-700 transition">→</button>
+                <button type="button" onclick="switchSettingsTopSection('templates')" aria-label="Tag Templates verwalten" title="Tag Templates verwalten" class="inline-flex shrink-0 items-center justify-center w-[38px] h-[33.3px] rounded-[4px] border border-slate-300 bg-white hover:bg-slate-100 text-sm font-bold text-slate-700 transition">→</button>
               </div>
               <div id="template-assignment-overview" class="mt-3 rounded-[4px] border border-slate-200 bg-white/70 px-3 py-2" aria-live="polite"></div>
               <div class="mt-3 space-y-2"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] font-semibold text-slate-600">Wochentage zuweisen</span><span class="text-[10px] text-slate-400">Änderungen werden direkt gespeichert</span></div><div id="template-weekday-assignment" class="flex flex-wrap items-center justify-start gap-1.5"></div></div>
@@ -7543,69 +7541,87 @@
   <!-- ==================== POP-UP: KARTE ERSTELLEN & BEARBEITEN (TAGESPLAN & TEMPLATE) ==================== -->
   <div id="card-editor-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-6">
     <div class="bg-white text-slate-900 border border-slate-300 rounded-[4px] max-w-lg w-full p-5 shadow-2xl my-auto max-h-[92vh] flex flex-col">
-      <div id="card-editor-modal-header" class="pb-3.5 border-b border-slate-200 shrink-0">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span id="card-editor-color-preview" class="w-4 h-12 rounded-[3px] bg-indigo-600 shrink-0 border border-black/15 shadow-2xs"></span>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 min-w-0">
-                <h2 id="card-editor-modal-title" class="text-base font-bold text-slate-900">Neue Karteikarte erstellen</h2>
-                <span id="card-editor-template-chip" class="hidden px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 truncate"></span>
-              </div>
-              <p id="card-editor-modal-subtitle" class="text-xs text-slate-500">Lege eine To-Do oder Info-Karte auf dein Focus Board.</p>
+      <div id="card-editor-modal-header" class="pb-3.5 border-b border-slate-200 shrink-0 space-y-2.5">
+        <div class="card-editor-type-heading">
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Kartentyp festlegen</span>
+              <span id="card-editor-template-chip" class="hidden px-2 py-0.5 rounded-[3px] text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 truncate"></span>
+            </div>
+            <span id="card-editor-type-step" class="text-[10px] font-medium text-slate-400 shrink-0">1 / 5</span>
+          </div>
+          <div class="flex justify-end">
+            <div class="card-type-switch" role="tablist" aria-label="Kartentyp wählen">
+              <button
+                id="btn-card-type-todo"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                onclick="selectCardEditorType('todo')"
+                class="card-type-pill is-active"
+              >
+                To-Do
+              </button>
+              <button
+                id="btn-card-type-info"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                onclick="selectCardEditorType('info')"
+                class="card-type-pill"
+              >
+                Info
+              </button>
             </div>
           </div>
-          <button type="button" onclick="closeCardEditorModal()" aria-label="Karten-Editor schließen" class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition shrink-0">✕</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span id="card-editor-color-preview" class="w-4 h-12 rounded-[3px] bg-indigo-600 shrink-0 border border-black/15 shadow-2xs"></span>
+            <div>
+              <h2 id="card-editor-modal-title" class="text-base font-bold text-slate-900">Neue Karteikarte erstellen</h2>
+              <p id="card-editor-modal-subtitle" class="text-xs text-slate-500">Header, Checkbox-To-Dos mit Zeit, Farbe &amp; Bereich festlegen</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="closeCardEditorModal()"
+            aria-label="Karten-Editor schließen"
+            class="bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-[4px] w-8 h-8 flex items-center justify-center text-slate-700 font-bold cursor-pointer transition"
+          >
+            ✕
+          </button>
         </div>
       </div>
 
       <div id="card-editor-main-content" class="overflow-y-auto pr-1 py-4 space-y-3.5 flex-1">
         <div id="card-editor-error" class="hidden px-3 py-2 rounded-[4px] bg-rose-50 border border-rose-300 text-xs font-semibold text-rose-700"></div>
 
-        <div id="card-editor-create-mode-switch" class="grid grid-cols-2 gap-1.5 p-1 border border-slate-200 bg-slate-50 rounded-[6px]">
-          <button id="card-editor-mode-template" type="button" onclick="setCardEditorCreationMode('template')" class="min-h-[38px] px-2.5 rounded-[6px] border border-slate-300 bg-white text-xs font-semibold text-slate-800 shadow-2xs transition flex items-center justify-center gap-2" aria-pressed="true">
-            <span>Karten-Template wählen</span><span id="card-editor-template-count" class="inline-flex min-w-[20px] h-5 px-1.5 items-center justify-center rounded-[5px] border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-600">0</span>
-          </button>
-          <button id="card-editor-mode-create" type="button" onclick="setCardEditorCreationMode('create')" class="min-h-[38px] px-2.5 rounded-[6px] border border-transparent bg-transparent text-xs font-semibold text-slate-600 hover:bg-white/70 transition" aria-pressed="false">Neue Karten erstellen</button>
-        </div>
-
-        <div id="card-editor-template-mode" class="space-y-2">
-          <div id="saved-card-template-picker" class="flex items-center gap-2 min-w-0 flex-wrap">
-            <div class="saved-card-template-controls flex items-center gap-2 min-w-0 w-full">
-              <select id="saved-card-template-select" onchange="applySavedCardTemplate(this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 pr-9 text-xs text-slate-800"><option value="">Kein Template ausgewählt</option></select>
-              <button type="button" onclick="openSavedCardTemplateManager()" aria-label="Karten-Templates erstellen und verwalten" title="Karten-Templates erstellen und verwalten" class="saved-card-template-manage shrink-0 w-10 h-[38px] rounded-[4px] border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-lg font-semibold">→</button>
-            </div>
-            <p id="saved-card-template-lock-note" class="hidden basis-full text-[11px] text-indigo-700">Template-Inhalte sind übernommen und geschützt. Wähle „Kein Template ausgewählt“, um sie wieder zu bearbeiten.</p>
+        <div id="saved-card-template-picker" class="flex items-center gap-2 min-w-0 flex-wrap">
+          <div class="saved-card-template-mode-switch" aria-label="Karten-Template oder neue Karte">
+            <div class="saved-card-template-mode-option" aria-current="false">Karten-Template wählen <span id="saved-card-template-tab-count">0</span></div>
+            <div class="saved-card-template-mode-option is-active" aria-current="true">Neue Karten erstellen</div>
           </div>
-        </div>
-
-        <div id="card-editor-create-mode" class="hidden space-y-3.5">
-        <!-- Schritt 1. Kartentyp -->
-        <div id="card-editor-type-box" class="border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
-          <div class="flex items-center justify-between gap-2">
-            <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">Kartentyp festlegen</span>
-            <div class="card-type-switch" role="tablist" aria-label="Kartentyp wählen">
-              <button id="btn-card-type-todo" type="button" role="tab" aria-selected="true" onclick="selectCardEditorType('todo')" class="card-type-pill is-active">To-Do</button>
-              <button id="btn-card-type-info" type="button" role="tab" aria-selected="false" onclick="selectCardEditorType('info')" class="card-type-pill">Info</button>
-            </div>
+          <div class="saved-card-template-controls flex items-center gap-2 min-w-0 w-full">
+            <select id="saved-card-template-select" onchange="applySavedCardTemplate(this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 pr-9 text-xs text-slate-800"><option value="">Kein Template ausgewählt</option></select>
+            <button type="button" onclick="openSavedCardTemplateManager()" aria-label="Template verwalten" title="Template verwalten" class="saved-card-template-manage shrink-0 w-10 h-[38px] rounded-[4px] border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-lg font-semibold">→</button>
           </div>
-          <div class="mt-1 text-right text-[10px] font-medium text-slate-400">1 / 5</div>
+          <p id="saved-card-template-lock-note" class="hidden basis-full text-[11px] text-indigo-700">Template-Inhalte sind übernommen und geschützt. Wähle „Kein Template ausgewählt“, um sie wieder zu bearbeiten.</p>
         </div>
-
-        <!-- Schritt 2. Kategorie -->
+        <!-- 1. Kategorie -->
         <div id="card-editor-section-box" class="border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
           <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">Kategorie festlegen</span>
-            <span class="text-[10px] font-medium text-slate-400">2 / 5</span>
+            <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">Kategorie</span>
+            <span class="text-[10px] font-medium text-slate-400">1 / 4</span>
           </div>
           <div id="card-editor-section-buttons" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <!-- Schritt 3. Karten-Titel -->
+        <!-- 2. Karten-Header -->
         <div class="border border-dashed border-slate-300 rounded-[4px] p-3.5 bg-slate-50/40">
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <label for="card-editor-title" class="block text-xs font-bold uppercase tracking-wider text-slate-700">Kartentitel festlegen</label>
-            <span class="text-[10px] font-medium text-slate-400">3 / 5</span>
+            <label for="card-editor-title" class="block text-xs font-bold uppercase tracking-wider text-slate-700">Karten-Header / Titel</label>
+            <span class="text-[10px] font-medium text-slate-400">2 / 4</span>
           </div>
           <input
             id="card-editor-title"
@@ -7624,7 +7640,7 @@
               <span class="text-[11px] font-medium text-slate-500">·</span>
               <span id="card-editor-task-counter" class="text-[11px] font-medium text-slate-500 whitespace-nowrap">0 To-Dos</span>
             </div>
-            <span class="text-[10px] font-medium text-slate-400 shrink-0">4 / 5</span>
+            <span class="text-[10px] font-medium text-slate-400 shrink-0">3 / 4</span>
           </div>
 
           <div class="space-y-2 mb-3">
@@ -7678,7 +7694,7 @@
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
               <span class="block text-xs font-bold uppercase tracking-wider text-slate-700">Kartenfarbe</span>
-              <span class="text-[10px] font-medium text-slate-400">5 / 5</span>
+              <span class="text-[10px] font-medium text-slate-400">4 / 4</span>
             </div>
             <div class="flex items-center gap-1.5">
               <button
@@ -7739,9 +7755,8 @@
             </div>
           </div>
         </div>
-        </div><!-- /card-editor-create-mode -->
 
-        <!-- Geschütztes Löschen einer bestehenden Karte -->
+        <!-- 5. Geschütztes Löschen einer bestehenden Karte -->
         <div id="card-editor-delete-zone" class="hidden pt-3 border-t border-slate-200">
           <div id="card-delete-initial-row" class="flex items-center justify-between gap-2">
             <span class="text-[11px] text-slate-500">Karte dauerhaft entfernen</span>
@@ -8215,12 +8230,6 @@
       const mm = String(mins).padStart(2, '0');
       const ss = String(secs).padStart(2, '0');
       return `${hh}:${mm}:${ss}`;
-    }
-
-    function formatOvertimeHMS(totalSeconds) {
-      const numeric = Math.max(0, Math.floor(Number(totalSeconds) || 0));
-      const capped = Math.min(2 * 60 * 60, numeric);
-      return formatHMS(capped) + (numeric >= 2 * 60 * 60 ? '+' : '');
     }
 
     const defaultQuoteState = {
@@ -9138,7 +9147,7 @@
         if (freeDays.length) rows.push({ name: appLanguage==='en'?'No template':'Kein Template', days: freeDays });
         const dayText = (days) => days.map((key) => dayShortNames[key]).join(', ');
         overviewEl.innerHTML = rows.length
-          ? `<ol class="space-y-1">${rows.map((row, index) => `<li class="template-assignment-row flex flex-wrap items-baseline text-[11px] text-slate-600"><span class="shrink-0 font-semibold text-slate-500">${index + 1}.</span><span class="font-semibold text-slate-800">${escapeHtml(row.name)}</span><span class="text-slate-500">(${escapeHtml(dayText(row.days))})</span></li>`).join('')}</ol>`
+          ? `<ol class="space-y-1">${rows.map((row, index) => `<li class="flex flex-wrap items-baseline gap-x-[4px] text-[11px] text-slate-600"><span class="shrink-0 font-semibold text-slate-500">${index + 1}.</span><span class="font-semibold text-slate-800">${escapeHtml(row.name)}</span><span class="text-slate-500">(${escapeHtml(dayText(row.days))})</span></li>`).join('')}</ol>`
           : `<p class="text-[11px] text-slate-500">${appLanguage==='en'?'No weekday assignments yet.':'Noch keine Wochentage zugewiesen.'}</p>`;
       }
 
@@ -9752,13 +9761,14 @@
       if (!el) return;
       const old = el.value || cardEditorState.appliedSavedTemplateId || '';
       const sorted = [...savedCardTemplates].sort((a,b) => String(a.title).localeCompare(String(b.title), 'de'));
+      const tabCount = document.getElementById('saved-card-template-tab-count');
+      if (tabCount) tabCount.textContent = String(sorted.length);
       el.innerHTML = '<option value="">Kein Template ausgewählt</option>' +
         sorted.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.title)} · ${t.cardType === 'info' ? 'Info' : 'To-Do'}</option>`).join('');
       el.disabled = false;
       el.classList.remove('opacity-50');
       if (sorted.some(t => t.id === old)) el.value = old;
       else el.value = '';
-      updateCardEditorTemplateCount();
     }
     function applySavedCardTemplate(id) {
       if (!id) {
@@ -9791,7 +9801,6 @@
       refreshSavedCardTemplatePicker();
       document.getElementById('saved-card-template-select').value = id;
       syncSavedTemplateLockUi();
-      if (cardEditorState.targetContext === 'day' && cardEditorState.mode === 'create') setCardEditorCreationMode('create');
     }
     function syncSavedTemplateLockUi() {
       const lock = !!cardEditorState.savedTemplateLocked;
@@ -10040,12 +10049,9 @@
       }
 
       if (subtitleEl) {
-        const freshDayCreate = cardEditorState.targetContext === 'day' && cardEditorState.mode === 'create';
-        subtitleEl.textContent = freshDayCreate
-          ? (appLanguage==='en'?'Create a To-Do or info card for your Focus Board.':'Lege eine To-Do oder Info-Karte auf dein Focus Board.')
-          : (isInfo
-              ? (appLanguage==='en'?'Set up an info card with bullet points (no checkboxes), time, color & category':'Infokarte mit Bullet Points (ohne Checkboxen), Zeit, Farbe & Bereich festlegen')
-              : (appLanguage==='en'?'Set header, checkbox tasks, time, color & category':'Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen'));
+        subtitleEl.textContent = isInfo
+          ? (appLanguage==='en'?'Set up an info card with bullet points (no checkboxes), time, color & category':'Infokarte mit Bullet Points (ohne Checkboxen), Zeit, Farbe & Bereich festlegen')
+          : (appLanguage==='en'?'Set header, checkbox tasks, time, color & category':'Header, Checkbox-To-Dos mit Zeit, Farbe & Bereich festlegen');
       }
       if (itemsLabelEl) itemsLabelEl.textContent = isInfo ? (appLanguage==='en'?'Info Points (Bullet Points)':'Info-Punkte (Bullet Points)') : (appLanguage==='en'?'Checkbox To-Dos':'Checkbox-To-Dos');
       if (inputEl) inputEl.placeholder = isInfo
@@ -10057,9 +10063,6 @@
     }
 
     let activeLockedTask = null;
-    // A task opened for inspection is only a preview. Keep any already-started
-    // session intact until the user explicitly starts the newly selected task.
-    let lockedInPreviewSnapshot = null;
     let timerSeconds = DEFAULT_LOCKED_IN_SECONDS;
     let overtimeSeconds = 0;
     let overtimeStartedAt = null;
@@ -10067,8 +10070,6 @@
     let timerDeadlineAt = null;
     const ACTIVE_FOCUS_SESSION_KEY = 'my_focus_manager_active_focus_session_v1';
     function persistActiveFocusSession() {
-      // Do not let a temporary task preview overwrite/remove the durable session.
-      if (lockedInPreviewSnapshot) return;
       try {
         if (!activeLockedTask || !hasTimerStarted) {
           fmStorage.removeItem(ACTIVE_FOCUS_SESSION_KEY);
@@ -10087,10 +10088,9 @@
         if (timerSeconds <= 0) {
           timerSeconds = 0;
           isTimerRunning = false;
-          const exactDeadline = timerDeadlineAt;
           timerDeadlineAt = null;
-          overtimeStartedAt = Number.isFinite(exactDeadline) ? exactDeadline : Date.now();
-          overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
+          overtimeStartedAt = Date.now();
+          overtimeSeconds = 0;
           stateChanged = true;
         }
       } else if (hasTimerStarted && overtimeStartedAt !== null) {
@@ -10108,16 +10108,7 @@
     }
     window.addEventListener('pagehide', persistActiveFocusSession);
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && !lockedInPreviewSnapshot) {
-        refreshFocusTimerFromClock();
-        persistActiveFocusSession();
-      }
-    });
-    window.addEventListener('pageshow', () => {
-      if (!lockedInPreviewSnapshot) {
-        refreshFocusTimerFromClock();
-        ensureFocusTimerTicker();
-      }
+      if (!document.hidden) refreshFocusTimerFromClock();
     });
     let isTimerRunning = false;
     let hasTimerStarted = false;
@@ -11593,7 +11584,7 @@
                 <div
                   id="minimized-overlay-timer-${block.id}"
                   class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none shrink-0"
-                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatOvertimeHMS(overtimeSeconds) : formatHMS(timerSeconds)}</div>
+                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds)}</div>
                 <span id="minimized-overlay-overtime-badge-${block.id}" class="focus-overtime-badge ${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? '' : 'hidden'}" role="status">ÜBERZOGEN</span>
               </div>
               <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[10px] sm:text-[11px] text-slate-300/90 leading-snug mt-2">
@@ -11992,40 +11983,6 @@
       renderSectionButtonsInCardEditor();
     }
 
-    let cardEditorCreationMode = 'template';
-    function updateCardEditorTemplateCount() {
-      loadSavedCardTemplates();
-      const count = document.getElementById('card-editor-template-count');
-      if (count) count.textContent = String(savedCardTemplates.length);
-    }
-    function setCardEditorCreationMode(mode) {
-      cardEditorCreationMode = mode === 'create' ? 'create' : 'template';
-      const templatePane = document.getElementById('card-editor-template-mode');
-      const createPane = document.getElementById('card-editor-create-mode');
-      const templateBtn = document.getElementById('card-editor-mode-template');
-      const createBtn = document.getElementById('card-editor-mode-create');
-      const footer = document.getElementById('card-editor-footer');
-      const isCreate = cardEditorCreationMode === 'create';
-      templatePane?.classList.toggle('hidden', isCreate);
-      createPane?.classList.toggle('hidden', !isCreate);
-      footer?.classList.toggle('hidden', !isCreate && cardEditorState.mode === 'create' && cardEditorState.targetContext === 'day');
-      if (templateBtn) {
-        templateBtn.className = 'min-h-[38px] px-2.5 rounded-[6px] border text-xs font-semibold transition flex items-center justify-center gap-2 ' + (!isCreate ? 'border-slate-300 bg-white text-slate-800 shadow-2xs' : 'border-transparent bg-transparent text-slate-600 hover:bg-white/70');
-        templateBtn.setAttribute('aria-pressed', String(!isCreate));
-      }
-      if (createBtn) {
-        createBtn.className = 'min-h-[38px] px-2.5 rounded-[6px] border text-xs font-semibold transition ' + (isCreate ? 'border-slate-300 bg-white text-slate-800 shadow-2xs' : 'border-transparent bg-transparent text-slate-600 hover:bg-white/70');
-        createBtn.setAttribute('aria-pressed', String(isCreate));
-      }
-      updateCardEditorTemplateCount();
-      if (isCreate) {
-        syncCardEditorTypeUi();
-        renderSectionButtonsInCardEditor();
-        renderCardEditorTasksList();
-        renderColorSwatchesInEditor();
-      }
-    }
-
     function openCreateCardModal(defaultSection = null) {
       const day = getActiveDayRecord(appState.selectedDayId);
       const sections = getSectionsForDay(day);
@@ -12055,9 +12012,7 @@
         isSwatchDeleteMode: false
       };
 
-      cardEditorCreationMode = 'template';
       syncCardEditorModalDom('Neue Karteikarte erstellen', 'Karte hinzufügen', false);
-      setCardEditorCreationMode('template');
       document.getElementById('card-editor-modal').classList.remove('hidden');
       syncBodyScrollLock();
     }
@@ -12217,20 +12172,8 @@
       }
 
       const sectionBox = document.getElementById('card-editor-section-box');
-      if (sectionBox) sectionBox.classList.toggle('hidden', isTemplateCtx);
-      const creationSwitch = document.getElementById('card-editor-create-mode-switch');
-      const isFreshDayCreate = cardEditorState.targetContext === 'day' && cardEditorState.mode === 'create';
-      if (creationSwitch) creationSwitch.classList.toggle('hidden', !isFreshDayCreate);
-      const templatePane = document.getElementById('card-editor-template-mode');
-      const createPane = document.getElementById('card-editor-create-mode');
-      if (isFreshDayCreate) {
-        cardEditorCreationMode = 'template';
-        templatePane?.classList.remove('hidden');
-        createPane?.classList.add('hidden');
-      } else {
-        templatePane?.classList.add('hidden');
-        createPane?.classList.remove('hidden');
-        document.getElementById('card-editor-footer')?.classList.remove('hidden');
+      if (sectionBox) {
+        sectionBox.classList.toggle('hidden', isTemplateCtx);
       }
 
       syncCardEditorTypeUi();
@@ -15147,7 +15090,7 @@
       const completeButton = document.querySelector('#locked-in-complete-control > button');
       if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
       const overtimeVisible = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
-      const shownTime = overtimeVisible ? formatOvertimeHMS(overtimeSeconds) : formatHMS(timerSeconds);
+      const shownTime = overtimeVisible ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
         displayEl.textContent = shownTime;
@@ -15168,9 +15111,9 @@
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
         const expired = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
         if (overlayTimerEl) {
-          overlayTimerEl.textContent = expired ? formatOvertimeHMS(overtimeSeconds) : formatHMS(timerSeconds);
+          overlayTimerEl.textContent = expired ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
           overlayTimerEl.classList.toggle('focus-timer-expired-value', expired);
-          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatOvertimeHMS(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
+          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatHMS(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
         }
         const overlayOvertimeBadgeEl = document.getElementById(`minimized-overlay-overtime-badge-${activeLockedTask.blockId}`);
         if (overlayOvertimeBadgeEl) {
@@ -15253,21 +15196,13 @@
         activeLockedTask.taskId === taskId;
 
       if (!isSameTask) {
-        // Preserve the currently active session as a snapshot. Merely opening
-        // another task must never replace or delete the durable session.
-        if (!lockedInPreviewSnapshot && activeLockedTask && hasTimerStarted) {
-          lockedInPreviewSnapshot = {
-            activeLockedTask, timerSeconds, overtimeSeconds, overtimeStartedAt,
-            timerDeadlineAt, hasTimerStarted, isTimerRunning, isLockedInMinimized
-          };
-        }
         clearInterval(timerInterval);
-        timerInterval = null;
         isTimerRunning = false;
         hasTimerStarted = false;
         overtimeSeconds = 0;
         overtimeStartedAt = null;
         timerDeadlineAt = null;
+        persistActiveFocusSession();
         const durationInfo = getTaskAllocatedDurationInfo(task);
         timerSeconds = durationInfo.seconds;
         activeLockedTask = {
@@ -15320,41 +15255,17 @@
     }
 
     function closeLockedInModal() {
-      // Closing an unstarted preview restores the previous session exactly.
+      // X bricht nur die Fokus-Session ab; die zugrunde liegende To-do-Aufgabe bleibt erhalten.
       clearInterval(timerInterval);
       timerInterval = null;
-      if (lockedInPreviewSnapshot) {
-        const previous = lockedInPreviewSnapshot;
-        lockedInPreviewSnapshot = null;
-        activeLockedTask = previous.activeLockedTask;
-        timerSeconds = previous.timerSeconds;
-        overtimeSeconds = previous.overtimeSeconds;
-        overtimeStartedAt = previous.overtimeStartedAt;
-        timerDeadlineAt = previous.timerDeadlineAt;
-        hasTimerStarted = previous.hasTimerStarted;
-        isTimerRunning = previous.isTimerRunning;
-        isLockedInMinimized = previous.isLockedInMinimized;
-        if (isTimerRunning && timerDeadlineAt !== null) {
-          timerSeconds = Math.max(0, Math.ceil((timerDeadlineAt - Date.now()) / 1000));
-        }
-        if (hasTimerStarted && timerSeconds <= 0 && timerDeadlineAt !== null) {
-          // The previous countdown may have expired while its preview was open.
-          refreshFocusTimerFromClock();
-        } else if (hasTimerStarted && overtimeStartedAt !== null) {
-          overtimeSeconds = Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000));
-        }
-        persistActiveFocusSession();
-        ensureFocusTimerTicker();
-      } else {
-        isTimerRunning = false;
-        hasTimerStarted = false;
-        overtimeSeconds = 0;
-        overtimeStartedAt = null;
-        timerDeadlineAt = null;
-        isLockedInMinimized = false;
-        activeLockedTask = null;
-        persistActiveFocusSession();
-      }
+      isTimerRunning = false;
+      hasTimerStarted = false;
+      overtimeSeconds = 0;
+      overtimeStartedAt = null;
+      timerDeadlineAt = null;
+      isLockedInMinimized = false;
+      activeLockedTask = null;
+      persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
       renderDayContent();
@@ -15373,8 +15284,6 @@
         syncLockedInModalUi();
         return;
       }
-      // The explicit Start action commits the preview and replaces the old session.
-      lockedInPreviewSnapshot = null;
       isTimerRunning = true;
       hasTimerStarted = true;
       timerDeadlineAt = Date.now() + Math.max(0, timerSeconds) * 1000;
@@ -15386,7 +15295,6 @@
     }
 
     function resetFocusTimer() {
-      lockedInPreviewSnapshot = null;
       clearInterval(timerInterval);
       isTimerRunning = false;
       hasTimerStarted = false;
@@ -15436,7 +15344,6 @@
       persistFullState();
       updateHeaderNoteBadge();
       clearInterval(timerInterval);
-      lockedInPreviewSnapshot = null;
       isTimerRunning = false;
       hasTimerStarted = false;
       timerDeadlineAt = null;
@@ -19479,29 +19386,37 @@
 })();
 </script>
 
-<style id="tag-template-settings-layout-final">
-  /* Tag-Template-Auswahl: Chevron exakt 16 px vom rechten Feldrand. */
-  #settings-modal #general-use-template-select {
-    background-position: right 16px center !important;
+
+<style id="card-editor-layout-only-adjustments-v1">
+  /* Karten-Editor: segmentierter Template-/Neu-Switch, passend zum Cloud-Modus-Switch. */
+  #saved-card-template-picker .saved-card-template-mode-switch{
+    display:flex;align-items:center;width:100%;min-height:44px;padding:3px;gap:3px;
+    border:1px solid #cbd5e1;border-radius:999px;background:#f1f5f9;box-sizing:border-box;
   }
-  /* Separater Navigationsbutton: 35 px breit und auf die Dropdown-Höhe gestreckt. */
-  #settings-modal #general-use-template-manage-button {
-    box-sizing: border-box !important;
-    width: 35px !important;
-    min-width: 35px !important;
-    max-width: 35px !important;
-    flex: 0 0 35px !important;
-    align-self: stretch !important;
-    height: auto !important;
-    padding: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
+  #saved-card-template-picker .saved-card-template-mode-option{
+    display:flex;align-items:center;justify-content:center;gap:7px;flex:1 1 0;min-width:0;
+    min-height:36px;padding:7px 10px;border-radius:999px;color:#475569;
+    font-size:12px;font-weight:650;line-height:1.2;text-align:center;white-space:nowrap;
   }
-  /* Drei-Pixel-Abstand zwischen Nummer, Template-Name und Wochentagen. */
-  #settings-modal #template-assignment-overview .template-assignment-row {
-    column-gap: 3px !important;
-    row-gap: 0 !important;
+  #saved-card-template-picker .saved-card-template-mode-option.is-active{
+    color:#fff;background:var(--accent,#4f46e5);box-shadow:0 1px 2px rgba(15,23,42,.14);
+  }
+  #saved-card-template-picker #saved-card-template-tab-count{
+    display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;
+    border-radius:999px;background:rgba(100,116,139,.13);font-size:10px;font-weight:700;line-height:1;
+  }
+  #saved-card-template-picker .saved-card-template-mode-option.is-active #saved-card-template-tab-count{background:rgba(255,255,255,.2)}
+  #saved-card-template-picker .saved-card-template-controls{display:flex!important;align-items:center;width:100%;min-width:0;gap:8px!important}
+  #saved-card-template-picker #saved-card-template-select{
+    flex:1 1 0%!important;width:100%!important;min-width:0!important;padding-right:42px!important;
+    background-position:right 22px center!important;box-sizing:border-box!important;
+  }
+  #saved-card-template-picker .saved-card-template-manage{flex:0 0 38px!important;width:38px!important;min-width:38px!important;margin:0!important}
+  #card-editor-modal-header .card-editor-type-heading{display:flex;flex-direction:column;gap:8px;min-width:0}
+  #card-editor-modal-header .card-type-switch{background:#f1f5f9;border-radius:999px;padding:2px;gap:2px}
+  #card-editor-modal-header .card-type-pill{border-radius:999px;padding:5px 13px}
+  @media(max-width:420px){
+    #saved-card-template-picker .saved-card-template-mode-option{font-size:10.5px;padding-left:6px;padding-right:6px}
   }
 </style>
 </body>
@@ -19543,4 +19458,6 @@
   #cloud-sync-mode-overwrite { text-transform:none; }
 </style>
 
-
+<style id="card-editor-layout-only-final-overrides">
+  #saved-card-template-picker #saved-card-template-select{padding-right:42px!important;background-position:right 22px center!important}
+</style>
