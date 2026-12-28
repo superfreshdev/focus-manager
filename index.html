@@ -7573,7 +7573,7 @@
             <select id="saved-card-template-select" onchange="applySavedCardTemplate(this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 pr-9 text-xs text-slate-800"><option value="">Kein Template ausgewählt</option></select>
             <button type="button" onclick="openSavedCardTemplateManager()" aria-label="Template verwalten" title="Template verwalten" class="saved-card-template-manage shrink-0 w-10 h-[38px] rounded-[4px] border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-lg font-semibold">→</button>
           </div>
-          <p id="saved-card-template-lock-note" class="hidden basis-full text-[11px] text-indigo-700">Template-Inhalte sind übernommen und geschützt. Wähle „Kein Template ausgewählt“, um sie wieder zu bearbeiten.</p>
+          <p id="saved-card-template-lock-note" class="hidden" aria-hidden="true"></p>
         </div>
         <div id="card-editor-type-heading" class="card-editor-type-heading">
           <div class="flex items-center justify-between gap-2 min-w-0">
@@ -12133,7 +12133,8 @@
       const isTemplateView = cardEditorView === 'template';
       if (picker) picker.classList.remove('hidden');
       if (pickerControls) pickerControls.classList.toggle('hidden', !isTemplateView);
-      if (lockNote) lockNote.classList.toggle('hidden', !isTemplateView || !lockNote.textContent.trim());
+      // The explanatory lock note is intentionally not shown in either view.
+      if (lockNote) lockNote.classList.add('hidden');
       if (heading) heading.classList.toggle('hidden', isTemplateView);
       sectionIds.forEach(id => document.getElementById(id)?.classList.toggle('hidden', isTemplateView));
       if (main) {
@@ -19477,4 +19478,17 @@
 
 <style id="card-editor-layout-only-final-overrides">
   #saved-card-template-picker #saved-card-template-select{padding-right:42px!important;background-position:right 22px center!important}
+</style>
+
+<style id="card-editor-two-view-separation-fix">
+  /* Keep the two editor modes strictly separate even where component styles set display:flex!important. */
+  #card-editor-main-content #saved-card-template-picker .saved-card-template-controls.hidden { display:none!important; }
+  #card-editor-main-content #card-editor-type-heading.hidden { display:none!important; }
+  #card-editor-main-content #saved-card-template-lock-note { display:none!important; }
+  /* The first wizard step uses the same framed section treatment as the following steps. */
+  #card-editor-main-content #card-editor-type-heading {
+    border:1px dashed #cbd5e1; border-radius:4px; padding:14px; background:rgba(248,250,252,.4);
+    box-sizing:border-box; margin:0 0 14px!important;
+  }
+  #card-editor-main-content #card-editor-type-heading .card-type-switch { align-self:flex-end; }
 </style>
