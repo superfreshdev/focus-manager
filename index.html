@@ -9786,7 +9786,7 @@
           const unit = d.unit === 'hours' || d.unit === 'hour' ? 'Std.' : 'Min.';
           duration = `<span class="text-slate-500 whitespace-nowrap">${escapeHtml(String(d.amount))} ${unit}</span>`;
         }
-        return `<div class="grid grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-x-2 gap-y-0.5"><span class="font-semibold text-slate-600">${index + 1}.</span>${duration || '<span></span>'}<span class="min-w-0 break-words">${escapeHtml(String(task.label || ''))}</span></div>`;
+        return `<div class="saved-card-template-preview-row"><span class="saved-card-template-preview-number">${index + 1}.</span><span class="saved-card-template-preview-duration">${duration || ''}</span><span class="saved-card-template-preview-separator" aria-hidden="true">${duration ? '–' : ''}</span><span class="saved-card-template-preview-description">${escapeHtml(String(task.label || ''))}</span></div>`;
       }).join('') : '<p class="text-xs italic text-slate-400">Noch keine Einträge vorhanden.</p>';
       const day = getActiveDayRecord(appState.selectedDayId);
       const sections = getSectionsForDay(day);
@@ -19562,4 +19562,9 @@
   #saved-card-template-preview{margin-top:2px;width:100%;flex:0 0 100%;box-sizing:border-box}
   #saved-card-template-category{min-height:36px}
   #saved-card-template-preview-items{line-height:1.45}
+  #saved-card-template-preview-items .saved-card-template-preview-row{display:flex;align-items:flex-start;gap:0;min-width:0;line-height:1.45}
+  #saved-card-template-preview-items .saved-card-template-preview-number{flex:0 0 22px;font-weight:600;color:#475569}
+  #saved-card-template-preview-items .saved-card-template-preview-duration{flex:0 0 58px;white-space:nowrap;color:#64748b}
+  #saved-card-template-preview-items .saved-card-template-preview-separator{flex:0 0 16px;text-align:center;color:#94a3b8}
+  #saved-card-template-preview-items .saved-card-template-preview-description{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;white-space:normal}
 </style>
