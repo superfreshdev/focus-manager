@@ -7570,8 +7570,21 @@
             <button type="button" id="saved-card-new-mode-tab" class="saved-card-template-mode-option is-active" aria-current="true" aria-selected="true" onclick="setCardEditorView('new')">Neue Karten erstellen</button>
           </div>
           <div class="saved-card-template-controls flex items-center gap-2 min-w-0 w-full">
-            <select id="saved-card-template-select" onchange="applySavedCardTemplate(this.value)" class="flex-1 min-w-0 w-full bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 pr-9 text-xs text-slate-800"><option value="">Kein Template ausgewählt</option></select>
-            <button type="button" onclick="openSavedCardTemplateManager()" aria-label="Template verwalten" title="Template verwalten" class="saved-card-template-manage shrink-0 w-10 h-[38px] rounded-[4px] border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-lg font-semibold">→</button>
+            <select id="saved-card-template-select" onchange="renderSavedCardTemplatePreview()" class="flex-1 min-w-0 w-full bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 pr-9 text-xs text-slate-800"><option value="">Kein Template ausgewählt</option></select>
+            <button type="button" onclick="openSavedCardTemplateManager()" aria-label="Template verwalten" title="Template verwalten" class="saved-card-template-manage shrink-0 w-10 h-[38px] rounded-[4px] border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-lg font-semibold">✎</button>
+          </div>
+          <div id="saved-card-template-preview" class="hidden border border-dashed border-slate-300 rounded-[4px] bg-slate-50/40 p-3.5 space-y-3">
+            <div>
+              <div id="saved-card-template-preview-heading" class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">TO-DOS</div>
+              <div id="saved-card-template-preview-items" class="space-y-2 text-xs text-slate-700"></div>
+            </div>
+            <div class="border-t border-slate-200 pt-3 space-y-2">
+              <label for="saved-card-template-category" class="block text-xs font-semibold text-slate-600">Kategorie zuordnen</label>
+              <div class="flex items-center justify-between gap-2">
+                <select id="saved-card-template-category" class="flex-1 min-w-0 bg-white border border-slate-300 rounded-[4px] px-2.5 py-2 pr-8 text-xs text-slate-800"></select>
+                <button type="button" onclick="addSelectedSavedCardTemplate()" class="shrink-0 px-4 py-2 rounded-[4px] text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition cursor-pointer">Hinzufügen</button>
+              </div>
+            </div>
           </div>
           <p id="saved-card-template-lock-note" class="hidden" aria-hidden="true"></p>
         </div>
@@ -9751,6 +9764,52 @@
       el.classList.remove('opacity-50');
       if (sorted.some(t => t.id === old)) el.value = old;
       else el.value = '';
+      renderSavedCardTemplatePreview();
+    }
+    function renderSavedCardTemplatePreview() {
+      const select = document.getElementById('saved-card-template-select');
+      const preview = document.getElementById('saved-card-template-preview');
+      const heading = document.getElementById('saved-card-template-preview-heading');
+      const itemsHost = document.getElementById('saved-card-template-preview-items');
+      const categorySelect = document.getElementById('saved-card-template-category');
+      if (!select || !preview || !heading || !itemsHost || !categorySelect) return;
+      const template = savedCardTemplates.find(t => t.id === select.value);
+      if (!template) { preview.classList.add('hidden'); return; }
+      const isInfo = template.cardType === 'info';
+      heading.textContent = isInfo ? 'INFO-PUNKTE' : 'TO-DOS';
+      heading.style.color = 'var(--accent, #4f46e5)';
+      const tasks = Array.isArray(template.tasks) ? template.tasks : [];
+      itemsHost.innerHTML = tasks.length ? tasks.map((task, index) => {
+        const d = task.focusDuration;
+        let duration = '';
+        if (d && Number(d.amount) > 0) {
+          const unit = d.unit === 'hours' || d.unit === 'hour' ? 'Std.' : 'Min.';
+          duration = `<span class="text-slate-500 whitespace-nowrap">${escapeHtml(String(d.amount))} ${unit}</span>`;
+        }
+        return `<div class="grid grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-x-2 gap-y-0.5"><span class="font-semibold text-slate-600">${index + 1}.</span>${duration || '<span></span>'}<span class="min-w-0 break-words">${escapeHtml(String(task.label || ''))}</span></div>`;
+      }).join('') : '<p class="text-xs italic text-slate-400">Noch keine Einträge vorhanden.</p>';
+      const day = getActiveDayRecord(appState.selectedDayId);
+      const sections = getSectionsForDay(day);
+      const oldCategory = categorySelect.value;
+      categorySelect.innerHTML = sections.map(section => `<option value="${escapeHtml(section)}">${escapeHtml(section)}</option>`).join('');
+      if (sections.includes(oldCategory)) categorySelect.value = oldCategory;
+      else if (sections.includes(cardEditorState.section)) categorySelect.value = cardEditorState.section;
+      else categorySelect.value = sections[1] || sections[0] || '';
+      preview.classList.remove('hidden');
+    }
+    function addSelectedSavedCardTemplate() {
+      const select = document.getElementById('saved-card-template-select');
+      const categorySelect = document.getElementById('saved-card-template-category');
+      if (!select || !select.value) return;
+      const template = savedCardTemplates.find(t => t.id === select.value);
+      if (!template) return;
+      applySavedCardTemplate(template.id);
+      cardEditorState.section = categorySelect?.value || cardEditorState.section;
+      cardEditorState.mode = 'create';
+      cardEditorState.targetContext = 'day';
+      cardEditorState.editingBlockId = null;
+      cardEditorState.savedTemplateLocked = true;
+      saveCardFromEditor();
     }
     function applySavedCardTemplate(id) {
       if (!id) {
@@ -9827,8 +9886,7 @@
       modal.insertBefore(main,manager);
       modal.appendChild(footer);
       header.querySelector('#card-editor-modal-header > div:nth-child(2)')?.classList.remove('hidden');
-      const typeLabel=header.querySelector('#card-editor-modal-header > div:first-child span:first-child');
-      if(typeLabel)typeLabel.textContent='Kartentyp';
+      // Do not write into the first span: it is the decorative color marker in the modal header.
       savedTemplateManagerDomPrepared=false;
     }
     function setSavedTemplateFormVisible(visible) {
@@ -9838,14 +9896,12 @@
       const footer=document.getElementById('card-editor-footer');
       const manager=document.getElementById('saved-card-template-manager');
       const newButton=document.getElementById('saved-template-new-button');
-      const typeLabel=header?.querySelector('#card-editor-modal-header > div:first-child span:first-child');
       if(manager)manager.classList.remove('hidden');
       if(header)header.classList.toggle('hidden',!visible);
       if(main)main.classList.toggle('hidden',!visible);
       if(footer)footer.classList.toggle('hidden',!visible);
       const titleRow=header?.querySelector('#card-editor-modal-header > div:nth-child(2)');
       if(titleRow)titleRow.classList.add('hidden');
-      if(typeLabel)typeLabel.textContent='Kartentyp festlegen';
       if(newButton){newButton.disabled=!!visible;newButton.classList.toggle('opacity-45',!!visible);newButton.classList.toggle('cursor-not-allowed',!!visible);newButton.classList.toggle('cursor-pointer',!visible);}
       const picker=document.getElementById('saved-card-template-picker');
       if(picker)picker.classList.add('hidden');
@@ -12153,6 +12209,8 @@
         el.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       refreshSavedCardTemplatePicker();
+      const templatePreview = document.getElementById('saved-card-template-preview');
+      if (templatePreview) templatePreview.classList.toggle('hidden', !isTemplateView || !document.getElementById('saved-card-template-select')?.value);
     }
 
     function syncCardEditorModalDom(modalTitle, submitLabel, showDeleteZone) {
@@ -19497,4 +19555,11 @@
 <style id="card-editor-type-heading-spacing-adjustment">
   /* Match the vertical gap above the first wizard section to the gaps between later sections. */
   #card-editor-main-content #card-editor-type-heading { margin-top:14px!important; }
+</style>
+
+<style id="saved-card-template-preview-layout">
+  #saved-card-template-picker .saved-card-template-manage{font-size:17px!important;line-height:1!important}
+  #saved-card-template-preview{margin-top:2px;width:100%;flex:0 0 100%;box-sizing:border-box}
+  #saved-card-template-category{min-height:36px}
+  #saved-card-template-preview-items{line-height:1.45}
 </style>
