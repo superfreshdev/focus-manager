@@ -8226,6 +8226,11 @@
       return `${hh}:${mm}:${ss}`;
     }
 
+    function formatOvertimeDisplay(totalSeconds) {
+      const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+      return safe >= 7200 ? '02:00:00+' : formatHMS(safe);
+    }
+
     const defaultQuoteState = {
       enabled: true,
       alignment: 'left',
@@ -10114,6 +10119,7 @@
     let overtimeStartedAt = null;
     let timerInterval = null;
     let timerDeadlineAt = null;
+    let suspendedMinimizedFocusSession = null;
     const ACTIVE_FOCUS_SESSION_KEY = 'my_focus_manager_active_focus_session_v1';
     function persistActiveFocusSession() {
       try {
@@ -11630,7 +11636,7 @@
                 <div
                   id="minimized-overlay-timer-${block.id}"
                   class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none shrink-0"
-                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds)}</div>
+                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatOvertimeDisplay(overtimeSeconds) : formatHMS(timerSeconds)}</div>
                 <span id="minimized-overlay-overtime-badge-${block.id}" class="focus-overtime-badge ${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? '' : 'hidden'}" role="status">ÜBERZOGEN</span>
               </div>
               <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[10px] sm:text-[11px] text-slate-300/90 leading-snug mt-2">
@@ -15176,7 +15182,7 @@
       const completeButton = document.querySelector('#locked-in-complete-control > button');
       if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
       const overtimeVisible = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
-      const shownTime = overtimeVisible ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
+      const shownTime = overtimeVisible ? formatOvertimeDisplay(overtimeSeconds) : formatHMS(timerSeconds);
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
         displayEl.textContent = shownTime;
@@ -15197,9 +15203,9 @@
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
         const expired = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
         if (overlayTimerEl) {
-          overlayTimerEl.textContent = expired ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
+          overlayTimerEl.textContent = expired ? formatOvertimeDisplay(overtimeSeconds) : formatHMS(timerSeconds);
           overlayTimerEl.classList.toggle('focus-timer-expired-value', expired);
-          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatHMS(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
+          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatOvertimeDisplay(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
         }
         const overlayOvertimeBadgeEl = document.getElementById(`minimized-overlay-overtime-badge-${activeLockedTask.blockId}`);
         if (overlayOvertimeBadgeEl) {
@@ -15282,13 +15288,24 @@
         activeLockedTask.taskId === taskId;
 
       if (!isSameTask) {
+        // If a focus session is minimized, opening another task is only a preview.
+        // Keep the existing session so closing the preview restores the minimized timer.
+        if (activeLockedTask && hasTimerStarted && isLockedInMinimized) {
+          suspendedMinimizedFocusSession = {
+            activeLockedTask, timerSeconds, overtimeSeconds, overtimeStartedAt,
+            timerDeadlineAt, hasTimerStarted, isTimerRunning, isLockedInMinimized
+          };
+        } else {
+          suspendedMinimizedFocusSession = null;
+        }
         clearInterval(timerInterval);
+        timerInterval = null;
         isTimerRunning = false;
         hasTimerStarted = false;
         overtimeSeconds = 0;
         overtimeStartedAt = null;
         timerDeadlineAt = null;
-        persistActiveFocusSession();
+        if (!suspendedMinimizedFocusSession) persistActiveFocusSession();
         const durationInfo = getTaskAllocatedDurationInfo(task);
         timerSeconds = durationInfo.seconds;
         activeLockedTask = {
@@ -15341,17 +15358,43 @@
     }
 
     function closeLockedInModal() {
-      // X bricht nur die Fokus-Session ab; die zugrunde liegende To-do-Aufgabe bleibt erhalten.
+      // Closing an unstarted task preview restores the previously minimized focus session.
       clearInterval(timerInterval);
       timerInterval = null;
-      isTimerRunning = false;
-      hasTimerStarted = false;
-      overtimeSeconds = 0;
-      overtimeStartedAt = null;
-      timerDeadlineAt = null;
-      isLockedInMinimized = false;
-      activeLockedTask = null;
-      persistActiveFocusSession();
+      if (suspendedMinimizedFocusSession) {
+        const saved = suspendedMinimizedFocusSession;
+        suspendedMinimizedFocusSession = null;
+        activeLockedTask = saved.activeLockedTask;
+        timerSeconds = saved.timerSeconds;
+        overtimeStartedAt = saved.overtimeStartedAt;
+        timerDeadlineAt = saved.timerDeadlineAt;
+        hasTimerStarted = saved.hasTimerStarted;
+        isTimerRunning = saved.isTimerRunning;
+        isLockedInMinimized = true;
+        overtimeSeconds = overtimeStartedAt !== null
+          ? Math.max(0, Math.floor((Date.now() - overtimeStartedAt) / 1000)) : 0;
+        if (isTimerRunning && timerDeadlineAt !== null) {
+          timerSeconds = Math.max(0, Math.ceil((timerDeadlineAt - Date.now()) / 1000));
+          if (timerSeconds <= 0) {
+            timerSeconds = 0;
+            isTimerRunning = false;
+            timerDeadlineAt = null;
+            overtimeStartedAt = Date.now();
+            overtimeSeconds = 0;
+          }
+        }
+        persistActiveFocusSession();
+        ensureFocusTimerTicker();
+      } else {
+        isTimerRunning = false;
+        hasTimerStarted = false;
+        overtimeSeconds = 0;
+        overtimeStartedAt = null;
+        timerDeadlineAt = null;
+        isLockedInMinimized = false;
+        activeLockedTask = null;
+        persistActiveFocusSession();
+      }
       document.getElementById('locked-in-modal').classList.add('hidden');
       syncBodyScrollLock();
       renderDayContent();
@@ -15370,6 +15413,7 @@
         syncLockedInModalUi();
         return;
       }
+      suspendedMinimizedFocusSession = null;
       isTimerRunning = true;
       hasTimerStarted = true;
       timerDeadlineAt = Date.now() + Math.max(0, timerSeconds) * 1000;
@@ -15381,6 +15425,7 @@
     }
 
     function resetFocusTimer() {
+      suspendedMinimizedFocusSession = null;
       clearInterval(timerInterval);
       isTimerRunning = false;
       hasTimerStarted = false;
@@ -15414,6 +15459,7 @@
     }
 
     function confirmCompleteLockedInTask(confirmed) {
+      if (confirmed) suspendedMinimizedFocusSession = null;
       if (!confirmed) {
         const control = document.getElementById('locked-in-complete-control');
         if (control) control.innerHTML = `<button type="button" onclick="completeLockedInTask()" class="locked-in-complete-button w-full py-2 px-3.5 rounded-[4px] text-xs font-semibold text-white transition cursor-pointer">${appLanguage==='en'?'✓ Complete Task':'✓ Aufgabe abschließen'}</button>`;
