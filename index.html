@@ -3507,6 +3507,9 @@
       flex:0 0 35.5px !important;
     }
 
+    #template-assignment-overview {
+      padding:8px 12px 8px 3px !important;
+    }
     #template-assignment-overview ol {
       padding:8px 6px !important;
     }
@@ -9611,14 +9614,14 @@
                         onclick="openEditTemplateCardModal(${activeIdx}, ${cardIdx})"
                         title="Bearbeiten"
                         aria-label="Bearbeiten"
-                        class="text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 p-1 rounded-[3px] cursor-pointer transition"
+                        class="inline-flex items-center justify-center w-7 h-7 border border-slate-300 rounded-[4px] text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 cursor-pointer transition"
                       >${EDIT_ICON_SVG}</button>
                       <button
                         type="button"
                         onclick="deleteTemplateCard(${activeIdx}, ${cardIdx})"
                         title="Löschen"
                         aria-label="Löschen"
-                        class="text-slate-500 hover:text-rose-600 hover:bg-rose-50 p-1 rounded-[3px] cursor-pointer transition"
+                        class="inline-flex items-center justify-center w-7 h-7 border border-slate-300 rounded-[4px] text-slate-500 hover:text-rose-600 hover:bg-rose-50 cursor-pointer transition"
                       >${TRASH_ICON_SVG}</button>
                     </div>
                   </div>
