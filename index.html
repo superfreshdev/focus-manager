@@ -15314,19 +15314,16 @@
     }
 
     function closeLockedInModal() {
-      // X verwirft eine nur vorgemerkte neue Aufgabe. Eine bereits laufende
-      // Session bleibt aktiv und wird wieder in ihrer minimierten Ansicht gezeigt.
-      if (pendingLockedTask) {
-        pendingLockedTask = null;
-        isLockedInMinimized = !!activeLockedTask && hasTimerStarted;
-        persistActiveFocusSession();
-        document.getElementById('locked-in-modal').classList.add('hidden');
-        syncBodyScrollLock();
-        syncLockedInModalUi();
-        renderDayContent();
+      // Eine nur vorgemerkte andere Aufgabe wird beim Schließen verworfen.
+      // Läuft die tatsächlich aktive Session, entspricht X dem Minimieren.
+      pendingLockedTask = null;
+      if (isTimerRunning) {
+        minimizeLockedInModal();
         return;
       }
-      // X bricht nur die Fokus-Session ab; die zugrunde liegende To-do-Aufgabe bleibt erhalten.
+
+      // Bei pausierter oder noch nicht gestarteter Session bleibt das bisherige
+      // Schließ-/Reset-Verhalten bestehen: X beendet die Session vollständig.
       clearInterval(timerInterval);
       timerInterval = null;
       isTimerRunning = false;
