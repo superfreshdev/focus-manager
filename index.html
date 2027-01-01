@@ -3502,6 +3502,7 @@
     #btn-settings { overflow:visible !important; padding:8px !important; }
     #btn-settings svg { width:20px !important; height:20px !important; display:block; overflow:visible !important; }
     #general-use-template-select.template-select-clean { background-position:right 10px center !important; }
+    #general-use-template-select { padding:8px 30px 8px 8px !important; }
     #general-use-template-select + button {
       width:35.5px !important;
       flex:0 0 35.5px !important;
@@ -8243,6 +8244,13 @@
       return `${hh}:${mm}:${ss}`;
     }
 
+    // Overtime is intentionally capped visually at two hours; the underlying
+    // elapsed-time calculation remains clock-based and is not reset or paused.
+    function formatFocusOvertime(totalSeconds) {
+      const safe = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+      return safe >= 7200 ? '02:00:00+' : formatHMS(safe);
+    }
+
     const defaultQuoteState = {
       enabled: true,
       alignment: 'left',
@@ -10077,6 +10085,7 @@
     }
 
     let activeLockedTask = null;
+    let pendingLockedTask = null;
     let timerSeconds = DEFAULT_LOCKED_IN_SECONDS;
     let overtimeSeconds = 0;
     let overtimeStartedAt = null;
@@ -11598,7 +11607,7 @@
                 <div
                   id="minimized-overlay-timer-${block.id}"
                   class="tabular-nums-timer font-mono text-[17px] sm:text-lg font-bold tracking-wider text-white leading-none shrink-0"
-                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds)}</div>
+                >${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? formatFocusOvertime(overtimeSeconds) : formatHMS(timerSeconds)}</div>
                 <span id="minimized-overlay-overtime-badge-${block.id}" class="focus-overtime-badge ${hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null ? '' : 'hidden'}" role="status">ÜBERZOGEN</span>
               </div>
               <p class="focus-task-clamp minimized-focus-description w-full min-w-0 text-[10px] sm:text-[11px] text-slate-300/90 leading-snug mt-2">
@@ -13075,17 +13084,25 @@
       // Im normalen Betrieb nur einmal über alle gespeicherten Wochen laufen.
       // Tagesnavigation darf nicht jedes Mal sämtliche historischen Notizen zählen.
       if (window.__fmFastBootActive) {
-        // Nur ein Zähler aus einem vollständigen, aktuellen Snapshot darf sofort erscheinen.
-        // Alte Cache-Versionen bleiben bis zum IndexedDB-Abgleich verborgen.
+        // Bei file:// kann IndexedDB je nach Browser-/Datei-Origin nicht verfügbar
+        // sein. In diesem Fall den im Startzustand tatsächlich vorhandenen Bestand
+        // anzeigen, statt den Header-Zähler bis zur nie erfolgenden Hydration zu verstecken.
         const cachedCount = Number(appState.bootHeaderNoteCount);
         if (badge && appState.bootHeaderNoteCountVersion === 2 && Number.isFinite(cachedCount) && cachedCount >= 0) {
           badge.textContent = String(cachedCount);
+        } else {
+          let availableDated = 0;
+          Object.values(appState.weeksStore || {}).forEach((week) => {
+            Object.values((week && week.days) || {}).forEach((dayRecord) => {
+              if (dayRecord && Array.isArray(dayRecord.todayNotes)) availableDated += dayRecord.todayNotes.length;
+            });
+          });
+          const availableGeneral = Array.isArray(appState.generalNotes) ? appState.generalNotes.length : 0;
+          if (badge) badge.textContent = String(availableGeneral + availableDated);
+        }
+        if (badge) {
           badge.style.visibility = 'visible';
           badge.removeAttribute('aria-busy');
-        } else if (badge) {
-          badge.textContent = '';
-          badge.style.visibility = 'hidden';
-          badge.setAttribute('aria-busy', 'true');
         }
         return;
       }
@@ -15103,8 +15120,11 @@
       if (minimizeLabel) minimizeLabel.textContent = appLanguage==='en' ? 'Minimize' : 'Minimieren';
       const completeButton = document.querySelector('#locked-in-complete-control > button');
       if (completeButton) completeButton.textContent = appLanguage==='en' ? '✓ Complete Task' : '✓ Aufgabe abschließen';
-      const overtimeVisible = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
-      const shownTime = overtimeVisible ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
+      const previewingAnotherTask = !!pendingLockedTask;
+      const overtimeVisible = !previewingAnotherTask && hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
+      const shownTime = previewingAnotherTask
+        ? formatHMS(pendingLockedTask.allocatedSeconds)
+        : (overtimeVisible ? formatFocusOvertime(overtimeSeconds) : formatHMS(timerSeconds));
       const displayEl = document.getElementById('focus-timer-display');
       if (displayEl) {
         displayEl.textContent = shownTime;
@@ -15125,9 +15145,9 @@
         const overlayTimerEl = document.getElementById(`minimized-overlay-timer-${activeLockedTask.blockId}`);
         const expired = hasTimerStarted && timerSeconds <= 0 && overtimeStartedAt !== null;
         if (overlayTimerEl) {
-          overlayTimerEl.textContent = expired ? formatHMS(overtimeSeconds) : formatHMS(timerSeconds);
+          overlayTimerEl.textContent = expired ? formatFocusOvertime(overtimeSeconds) : formatHMS(timerSeconds);
           overlayTimerEl.classList.toggle('focus-timer-expired-value', expired);
-          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatHMS(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
+          overlayTimerEl.setAttribute('aria-label', expired ? `Überzogen: ${formatFocusOvertime(overtimeSeconds)}` : `Verbleibende Zeit: ${formatHMS(timerSeconds)}`);
         }
         const overlayOvertimeBadgeEl = document.getElementById(`minimized-overlay-overtime-badge-${activeLockedTask.blockId}`);
         if (overlayOvertimeBadgeEl) {
@@ -15150,7 +15170,12 @@
 
       const toggleBtn = document.getElementById('btn-timer-toggle');
       if (toggleBtn) {
-        toggleBtn.textContent = isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? (appLanguage==='en'?'▶ Resume':'▶ Fortsetzen') : (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten'));
+        // Bei einer nur vorgemerkten anderen Aufgabe gehört der globale
+        // Timerstatus weiterhin zur alten Session. Das neue Popup muss deshalb
+        // unabhängig davon immer den Start der neuen Aufgabe anbieten.
+        toggleBtn.textContent = previewingAnotherTask
+          ? (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten')
+          : (isTimerRunning ? '⏸ Pause' : (hasTimerStarted ? (appLanguage==='en'?'▶ Resume':'▶ Fortsetzen') : (appLanguage==='en'?'▶ Start Focus':'▶ Fokus starten')));
       }
 
       const minimizeBtn = document.getElementById('btn-locked-in-minimize');
@@ -15209,30 +15234,47 @@
         activeLockedTask.blockId === blockId &&
         activeLockedTask.taskId === taskId;
 
-      if (!isSameTask) {
-        clearInterval(timerInterval);
-        isTimerRunning = false;
-        hasTimerStarted = false;
-        overtimeSeconds = 0;
-        overtimeStartedAt = null;
-        timerDeadlineAt = null;
-        persistActiveFocusSession();
+      // Beim Öffnen einer anderen Aufgabe wird eine neue Session nur vorgemerkt.
+      // Die laufende Session bleibt unverändert, bis ausdrücklich „Fokus starten“
+      // gewählt wird. X verwirft lediglich diese Vorschau.
+      if (activeLockedTask && !isSameTask && hasTimerStarted) {
         const durationInfo = getTaskAllocatedDurationInfo(task);
-        timerSeconds = durationInfo.seconds;
-        activeLockedTask = {
+        pendingLockedTask = {
           weekId: activeWeek.weekId,
           dayKey: appState.selectedDayId,
           blockId,
           taskId,
           taskLabel: task.label,
-          allocatedLabel: durationInfo.label
+          allocatedLabel: durationInfo.label,
+          allocatedSeconds: durationInfo.seconds
         };
-        const focusNoteInput = document.getElementById('focus-note-input');
-        if (focusNoteInput) focusNoteInput.value = '';
-        const focusNoteView = document.getElementById('locked-in-note-view');
-        const focusMainView = document.getElementById('locked-in-main-view');
-        if (focusNoteView) focusNoteView.classList.add('hidden');
-        if (focusMainView) focusMainView.classList.remove('hidden');
+      } else {
+        pendingLockedTask = null;
+        if (!isSameTask) {
+          clearInterval(timerInterval);
+          isTimerRunning = false;
+          hasTimerStarted = false;
+          overtimeSeconds = 0;
+          overtimeStartedAt = null;
+          timerDeadlineAt = null;
+          persistActiveFocusSession();
+          const durationInfo = getTaskAllocatedDurationInfo(task);
+          timerSeconds = durationInfo.seconds;
+          activeLockedTask = {
+            weekId: activeWeek.weekId,
+            dayKey: appState.selectedDayId,
+            blockId,
+            taskId,
+            taskLabel: task.label,
+            allocatedLabel: durationInfo.label
+          };
+          const focusNoteInput = document.getElementById('focus-note-input');
+          if (focusNoteInput) focusNoteInput.value = '';
+          const focusNoteView = document.getElementById('locked-in-note-view');
+          const focusMainView = document.getElementById('locked-in-main-view');
+          if (focusNoteView) focusNoteView.classList.add('hidden');
+          if (focusMainView) focusMainView.classList.remove('hidden');
+        }
       }
 
       isLockedInMinimized = false;
@@ -15251,6 +15293,9 @@
 
     function minimizeLockedInModal(force = false) {
       if (!force && !isTimerRunning && !hasTimerStarted) return;
+      // Eine nur vorgemerkte Aufgabe wird beim Minimieren verworfen; sichtbar
+      // bleibt ausschließlich die tatsächlich aktive Fokus-Session.
+      pendingLockedTask = null;
       isLockedInMinimized = true;
       persistActiveFocusSession();
       document.getElementById('locked-in-modal').classList.add('hidden');
@@ -15269,6 +15314,18 @@
     }
 
     function closeLockedInModal() {
+      // X verwirft eine nur vorgemerkte neue Aufgabe. Eine bereits laufende
+      // Session bleibt aktiv und wird wieder in ihrer minimierten Ansicht gezeigt.
+      if (pendingLockedTask) {
+        pendingLockedTask = null;
+        isLockedInMinimized = !!activeLockedTask && hasTimerStarted;
+        persistActiveFocusSession();
+        document.getElementById('locked-in-modal').classList.add('hidden');
+        syncBodyScrollLock();
+        syncLockedInModalUi();
+        renderDayContent();
+        return;
+      }
       // X bricht nur die Fokus-Session ab; die zugrunde liegende To-do-Aufgabe bleibt erhalten.
       clearInterval(timerInterval);
       timerInterval = null;
@@ -15287,6 +15344,29 @@
 
     function toggleFocusTimer(event) {
       if (event) event.stopPropagation();
+      if (pendingLockedTask) {
+        const nextTask = pendingLockedTask;
+        pendingLockedTask = null;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isTimerRunning = false;
+        hasTimerStarted = false;
+        overtimeSeconds = 0;
+        overtimeStartedAt = null;
+        timerDeadlineAt = null;
+        activeLockedTask = {
+          weekId: nextTask.weekId,
+          dayKey: nextTask.dayKey,
+          blockId: nextTask.blockId,
+          taskId: nextTask.taskId,
+          taskLabel: nextTask.taskLabel,
+          allocatedLabel: nextTask.allocatedLabel
+        };
+        timerSeconds = nextTask.allocatedSeconds;
+        const focusNoteInput = document.getElementById('focus-note-input');
+        if (focusNoteInput) focusNoteInput.value = '';
+        persistActiveFocusSession();
+      }
       if (hasTimerStarted && timerSeconds <= 0 && !isTimerRunning) return;
       if (isTimerRunning) {
         refreshFocusTimerFromClock();
@@ -15309,6 +15389,7 @@
     }
 
     function resetFocusTimer() {
+      pendingLockedTask = null;
       clearInterval(timerInterval);
       isTimerRunning = false;
       hasTimerStarted = false;
@@ -15329,6 +15410,7 @@
     }
 
     function completeLockedInTask() {
+      pendingLockedTask = null;
       const control = document.getElementById('locked-in-complete-control');
       if (!control) return;
       control.innerHTML = `
@@ -18743,7 +18825,44 @@
     console.error('Focus Manager konnte nicht gestartet bzw. vervollständigt werden:', error);
     const message=document.createElement('div');
     message.style.cssText='margin:24px;padding:18px;border:1px solid #fca5a5;border-radius:8px;background:#fff1f2;color:#991b1b;font:14px/1.5 system-ui,sans-serif';
-    message.textContent='Der Focus Manager konnte seinen IndexedDB-Speicher nicht vollständig initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browserspeichereinstellungen. Details: '+(error.message||error);
+
+    if (window.location && (window.location.protocol === 'file:' || window.location.protocol === 'content:' || !window.location.host)) {
+      const heading=document.createElement('div');
+      heading.textContent='Hinweis zur lokalen Ausführung';
+      heading.style.cssText='font-weight:700;margin-bottom:8px;font-size:15px';
+      message.appendChild(heading);
+
+      const intro=document.createElement('p');
+      intro.textContent='Der Focus Manager wurde direkt als lokale HTML-Datei geöffnet. In diesem Modus kann der Browser den Zugriff auf IndexedDB aus Sicherheitsgründen einschränken. Dadurch stehen möglicherweise nicht alle Speicherfunktionen zur Verfügung.';
+      intro.style.cssText='margin:0';
+      message.appendChild(intro);
+
+      const details=document.createElement('details');
+      details.style.cssText='margin-top:12px';
+      const summary=document.createElement('summary');
+      summary.textContent='Mehr lesen';
+      summary.style.cssText='cursor:pointer;text-align:right;font-size:12px;font-weight:600;list-style-position:inside';
+      details.appendChild(summary);
+
+      const explanation=document.createElement('p');
+      explanation.textContent='Öffne den Focus Manager über eine Webadresse, beispielsweise GitHub Pages oder einen anderen Webserver. Dort kann IndexedDB regulär verwendet werden.';
+      explanation.style.cssText='margin:12px 0 0';
+      details.appendChild(explanation);
+
+      const technicalTitle=document.createElement('p');
+      technicalTitle.textContent='Technische Details';
+      technicalTitle.style.cssText='font-weight:700;margin:12px 0 4px;font-size:12px';
+      details.appendChild(technicalTitle);
+
+      const technical=document.createElement('code');
+      technical.textContent=(error && error.message) ? error.message : String(error);
+      technical.style.cssText='display:block;overflow-wrap:anywhere;white-space:normal;font-size:11px;line-height:1.45';
+      details.appendChild(technical);
+      message.appendChild(details);
+    } else {
+      message.textContent='Der Focus Manager konnte seinen IndexedDB-Speicher nicht vollständig initialisieren. Deine bisherigen lokalen Daten wurden nicht absichtlich gelöscht. Bitte lade die Seite erneut oder prüfe die Browserspeichereinstellungen. Details: '+(error.message||error);
+    }
+
     (document.body||document.documentElement).appendChild(message);
   }
 
